@@ -48,8 +48,13 @@
         if ((mine.plans || []).length) {
           $("ccoNotice").hidden = true; $("ccoBody").hidden = false;
           $("ccoTitle").textContent = "Action Plan Saya"; document.title = "Rescue-Net | Action Plan Saya";
-          Array.prototype.forEach.call($("ccoBody").children, function (el) { el.hidden = el.id !== "cc-action-plan"; });
-          ["ccoOrg", "ccoEvent", "ccoSub", "ccoPlanJump"].forEach(function (id) { if ($(id)) $(id).hidden = true; });
+          Array.prototype.forEach.call($("ccoBody").children, function (el) {
+            var actionPanel = el.id === "cc-action-plan";
+            el.hidden = !actionPanel; el.style.display = actionPanel ? "" : "none";
+          });
+          ["ccoOrg", "ccoEvent", "ccoSub", "ccoPlanJump"].forEach(function (id) {
+            if ($(id)) { $(id).hidden = true; $(id).style.display = "none"; }
+          });
           var create = document.querySelector("#cc-action-plan .cco-plan-create"); if (create) create.hidden = true;
           window.RN_CCO_PIC_TASKS = mine;
           window.dispatchEvent(new CustomEvent("cco:pic-tasks", { detail: mine }));

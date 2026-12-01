@@ -4,7 +4,7 @@
   "use strict";
   var BASE = location.origin + "/rescue-net-frappe/api/method/rescue_net.api_org_cc.";
   var Q = new URLSearchParams(location.search);
-  var ORG = Q.get("org") || "", EVENT = Q.get("event") || "", timer = null, sibuk = false;
+  var ORG = Q.get("org") || "", EVENT = Q.get("event") || "", SUB = Q.get("sub") === "1", timer = null, sibuk = false;
   var $ = function (id) { return document.getElementById(id); };
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var LBL = { critical: "kritis", urgent: "urgent", active: "aktif", normal: "normal", self_reported: "lapor mandiri", verified: "terverifikasi",
@@ -50,7 +50,8 @@
     sel.innerHTML = orgs.map(function (o) { return '<option value="' + E(o.id) + '">' + E(o.title) + " · " + E(o.peran) + "</option>"; }).join("");
     if (!ORG || !orgs.some(function (o) { return o.id === ORG; })) ORG = orgs[0].id;
     sel.value = ORG;
-    sel.onchange = function () { ORG = sel.value; EVENT = ""; muat(true); };
+    sel.onchange = function () { ORG = sel.value; EVENT = ""; SUB = false; muat(true); };
+    $("ccoSubBox").onchange = function () { SUB = $("ccoSubBox").checked; muat(true); };
     $("ccoEvent").onchange = function () { EVENT = $("ccoEvent").value; muat(true); };
     await muat(true);
     timer = setInterval(function () { if (!document.hidden) muat(false); }, 30000);
@@ -59,14 +60,17 @@
   async function muat(penuh) {
     if (sibuk) return; sibuk = true;
     try {
-      var p = { organization: ORG }; if (EVENT) p.disaster_event = EVENT;
+      var p = { organization: ORG, include_children: SUB ? 1 : 0 }; if (EVENT) p.disaster_event = EVENT;
       var d = await get("dashboard", p);
-      history.replaceState(null, "", "cc-organisasi.html?org=" + encodeURIComponent(ORG) + (EVENT ? "&event=" + encodeURIComponent(EVENT) : ""));
+      history.replaceState(null, "", "cc-organisasi.html?org=" + encodeURIComponent(ORG) + (EVENT ? "&event=" + encodeURIComponent(EVENT) : "") + (SUB ? "&sub=1" : ""));
       render(d, penuh);
     } catch (e) {
       notice("<p>" + E(e.message) + "</p>");
     } finally { sibuk = false; }
   }
+
+  function orgTag(x, o) { return SUB && x && x !== o ? ' <small class="cco-org">' + E(x) + "</small>" : ""; }
+  function link(href, html) { return href ? '<a href="' + E(href) + '">' + html + "</a>" : html; }
 
   function render(d, penuh) {
     $("ccoNotice").hidden = true; $("ccoBody").hidden = false;
@@ -78,21 +82,30 @@
         return '<option value="' + E(e.id) + '">' + E(e.title) + "</option>"; }).join("");
       $("ccoEvent").value = d.disaster_event || "";
     }
+    var anak = o.anak || [];
+    $("ccoSub").hidden = !anak.length;
+    $("ccoSubBox").checked = SUB;
+    $("ccoSubLbl").textContent = "Termasuk " + anak.length + " organisasi di bawahnya";
+    $("ccoScope").innerHTML = SUB
+      ? "Menampilkan <b>" + E(o.title) + "</b> + organisasi di bawahnya: " + anak.map(function (a) { return E(a.title); }).join(", ") + ". Tiap baris diberi nama organisasinya."
+      : "Menampilkan data <b>" + E(o.title) + "</b> saja." + (anak.length ? " Centang \"Termasuk organisasi di bawahnya\" untuk melihat juga " + anak.map(function (a) { return E(a.title); }).join(", ") + "." : "");
+    $("ccoProgNew").href = "program-khusus.html?org=" + encodeURIComponent(o.id) + "&event=" + encodeURIComponent(EVENT || ((d.events || [])[0] || {}).id || "") + "#buat-program";
     $("ccoUpdated").textContent = "● Live · " + String(d.diperbarui).slice(11, 16);
     var r = d.ringkasan || {};
     var kpi = [
-      ["Posko", r.posko, r.posko_kritis ? r.posko_kritis + " kritis/urgent" : "semua normal", r.posko_kritis ? "merah" : ""],
-      ["Anggota", r.anggota_disetujui, r.anggota_menunggu ? r.anggota_menunggu + " menunggu persetujuan" : "tidak ada yang menunggu", r.anggota_menunggu ? "kuning" : ""],
-      ["Relawan aktif", r.relawan_aktif, n(r.penugasan_relawan) + " penugasan"],
-      ["Pengungsi", r.pengungsi, "di shelter organisasi"],
-      ["Porsi dapur", r.porsi, "total dimasak"],
-      ["Pasien", r.pasien, "dilayani posko medis"],
-      ["Kebutuhan terbuka", r.kebutuhan_terbuka, "permintaan logistik", r.kebutuhan_terbuka ? "kuning" : ""],
-      ["Kiriman berjalan", r.kiriman_berjalan, n(r.kiriman_diterima) + " diterima · " + n(r.kiriman_keluar) + " keluar"],
-      ["Laporan warga", r.laporan_warga, r.laporan_menunggu ? r.laporan_menunggu + " belum diverifikasi" : "terverifikasi", r.laporan_menunggu ? "kuning" : ""],
-      ["Orang hilang / ditemukan", n(r.dicari) + " / " + n(r.ditemukan), "laporan SAR"]
+      ["Posko", r.posko, r.posko_kritis ? r.posko_kritis + " kritis/urgent" : "semua normal", r.posko_kritis ? "merah" : "", "#cc-posko"],
+      ["Anggota", r.anggota_disetujui, r.anggota_menunggu ? r.anggota_menunggu + " menunggu persetujuan" : "tidak ada yang menunggu", r.anggota_menunggu ? "kuning" : "", "#cc-anggota"],
+      ["Relawan aktif", r.relawan_aktif, n(r.penugasan_relawan) + " penugasan", "", "management-relawan.html"],
+      ["Pengungsi", r.pengungsi, "di shelter organisasi", "", "#cc-posko"],
+      ["Porsi dapur", r.porsi, "total dimasak", "", "#cc-posko"],
+      ["Pasien", r.pasien, "dilayani posko medis", "", "#cc-posko"],
+      ["Kebutuhan terbuka", r.kebutuhan_terbuka, "permintaan logistik", r.kebutuhan_terbuka ? "kuning" : "", "#cc-kebutuhan"],
+      ["Kiriman berjalan", r.kiriman_berjalan, n(r.kiriman_diterima) + " diterima · " + n(r.kiriman_keluar) + " keluar", "", "#cc-kiriman"],
+      ["Program khusus", r.program, "Rp " + n(r.program_dana) + " terkumpul", "", "#cc-program"],
+      ["Laporan warga", r.laporan_warga, r.laporan_menunggu ? r.laporan_menunggu + " belum diverifikasi" : "terverifikasi", r.laporan_menunggu ? "kuning" : "", "laporan-masyarakat.html"],
+      ["Orang hilang / ditemukan", n(r.dicari) + " / " + n(r.ditemukan), "laporan SAR", "", "search-found.html" + (EVENT ? "?event=" + encodeURIComponent(EVENT) : "")]
     ];
-    $("ccoKpi").innerHTML = kpi.map(function (k) { return '<div class="cco-kpi ' + (k[3] || "") + '"><small>' + E(k[0]) + "</small><b>" + (typeof k[1] === "string" ? E(k[1]) : n(k[1])) + "</b><small>" + E(k[2]) + "</small></div>"; }).join("");
+    $("ccoKpi").innerHTML = kpi.map(function (k) { return '<a class="cco-kpi ' + (k[3] || "") + '" href="' + E(k[4]) + '"><small>' + E(k[0]) + "</small><b>" + (typeof k[1] === "string" ? E(k[1]) : n(k[1])) + "</b><small>" + E(k[2]) + "</small></a>"; }).join("");
 
     var ak = d.perlu_tindakan || [];
     $("ccoAksi").innerHTML = ak.length ? ak.map(function (a) {
@@ -101,33 +114,34 @@
 
     var ps = d.posko || [];
     $("ccoPosko").innerHTML = "<tr><th>Posko</th><th>Status</th><th>Kebutuhan</th><th>Kiriman jalan</th><th>Update</th></tr>" + (ps.map(function (p) {
-      return '<tr><td><a href="' + E(p.href) + '">' + E(p.title) + '</a><br><small class="small">' + E(p.type_label || p.type) + (p.organisasi && p.organisasi !== o.title ? " · " + E(p.organisasi) : "") + (p.kota ? " · " + E(p.kota) : "") + "</small></td>" +
+      return '<tr class="cco-klik" data-href="' + E(p.href) + '"><td><a href="' + E(p.href) + '">' + E(p.title) + '</a><br><small class="small">' + E(p.type_label || p.type) + (SUB && p.organisasi && p.organisasi !== o.title ? " · <b>" + E(p.organisasi) + "</b>" : "") + (p.kota ? " · " + E(p.kota) : "") + "</small></td>" +
         '<td><span class="cco-chip ' + E(p.status) + '">' + E(L(p.status)) + '</span><br><small class="small">' + E(L(p.verifikasi)) + "</small></td><td>" + n(p.kebutuhan) + "</td><td>" + n(p.kiriman_jalan) + "</td><td>" + umur(p.update_jam) + " lalu</td></tr>"; }).join("") || '<tr><td colspan="5">Belum ada posko.</td></tr>');
 
     var nd = d.kebutuhan || [];
     $("ccoNeeds").innerHTML = "<tr><th>Barang</th><th>Jumlah</th><th>Posko</th><th>Umur</th></tr>" + (nd.map(function (x) {
-      return "<tr><td>" + E(x.barang) + (x.status === "needs_review" ? ' <span class="cco-chip">perlu dicek</span>' : "") + "</td><td>" + n(x.jumlah) + " " + E(x.satuan || "") + "</td><td>" + E(x.posko) + "</td><td>" + umur(x.umur_jam) + "</td></tr>"; }).join("") || '<tr><td colspan="4">Tidak ada kebutuhan terbuka.</td></tr>');
+      return '<tr class="cco-klik" data-href="' + E(x.href) + '"><td>' + link(x.href, E(x.barang)) + (x.status === "needs_review" ? ' <span class="cco-chip">perlu dicek</span>' : "") + "</td><td>" + n(x.jumlah) + " " + E(x.satuan || "") + "</td><td>" + link(x.href, E(x.posko)) + orgTag(x.organisasi, o.title) + "</td><td>" + umur(x.umur_jam) + "</td></tr>"; }).join("") || '<tr><td colspan="4">Tidak ada kebutuhan terbuka.</td></tr>');
 
     var fl = d.kiriman || [];
     $("ccoFlows").innerHTML = "<tr><th>Barang</th><th>Dari → Ke</th><th>Status</th><th>Sejak</th></tr>" + (fl.map(function (x) {
-      return "<tr><td>" + E(x.barang || "(barang tanpa nama)") + "<br><small class=\"small\">" + n(x.jumlah) + " " + E(x.satuan || "") + "</small></td><td>" + E(x.dari) + " → " + E(x.ke) + '</td><td><span class="cco-chip">' + E(L(x.status)) + "</span></td><td>" + umur(x.umur_jam) + "</td></tr>"; }).join("") || '<tr><td colspan="4">Tidak ada kiriman berjalan.</td></tr>');
+      return '<tr class="cco-klik" data-href="' + E(x.href) + '"><td>' + link(x.href, E(x.barang || "(barang tanpa nama)")) + "<br><small class=\"small\">" + n(x.jumlah) + " " + E(x.satuan || "") + "</small></td><td>" + E(x.dari) + " → " + E(x.ke) + '</td><td><span class="cco-chip">' + E(L(x.status)) + "</span></td><td>" + umur(x.umur_jam) + "</td></tr>"; }).join("") || '<tr><td colspan="4">Tidak ada kiriman berjalan.</td></tr>');
 
     var m = d.anggota || {}, ps2 = m.per_peran || {};
-    $("ccoMembers").innerHTML = '<p class="small">Disetujui: <b>' + n((m.per_status || {}).approved) + "</b> · menunggu: <b>" + n((m.per_status || {}).pending) + "</b> · ditolak: " + n((m.per_status || {}).rejected) +
+    $("ccoMembers").innerHTML = '<p class="small"><a href="koordinasi-organisasi.html#koMemberSection">Kelola anggota →</a><br>Disetujui: <b>' + n((m.per_status || {}).approved) + "</b> · menunggu: <b>" + n((m.per_status || {}).pending) + "</b> · ditolak: " + n((m.per_status || {}).rejected) +
       "<br>Peran: " + Object.keys(ps2).map(function (k) { return E(L(k)) + " " + n(ps2[k]); }).join(" · ") + "</p>" +
-      ((m.menunggu || []).length ? "<b>Menunggu persetujuan</b>" + m.menunggu.map(function (x) { return '<div class="small">• ' + E(x.nama) + " (" + E(L(x.peran)) + ") · " + E(x.organisasi) + " · " + umur(x.jam) + ' lalu</div>'; }).join("") +
+      ((m.menunggu || []).length ? "<b>Menunggu persetujuan</b>" + m.menunggu.map(function (x) { return '<div class="small">• ' + link(x.href, E(x.nama)) + " (" + E(L(x.peran)) + ") · " + E(x.organisasi) + " · " + umur(x.jam) + ' lalu</div>'; }).join("") +
         '<p><a class="btn mini" href="koordinasi-organisasi.html">Proses di Koordinasi Organisasi →</a></p>' : "") +
-      ((m.baru || []).length ? "<b>Anggota terbaru</b>" + m.baru.map(function (x) { return '<div class="small">• ' + E(x.nama) + " (" + E(L(x.peran)) + ") · " + E(x.waktu) + "</div>"; }).join("") : "");
+      ((m.baru || []).length ? "<b>Anggota terbaru</b>" + m.baru.map(function (x) { return '<div class="small">• ' + link(x.href, E(x.nama)) + " (" + E(L(x.peran)) + ") · " + E(x.waktu) + "</div>"; }).join("") : "");
 
     var rel = d.relawan || {}, lap = d.laporan || {};
-    $("ccoRel").innerHTML = '<p class="small"><b>Relawan:</b> ' + (Object.keys(rel).map(function (k) { return E(L(k)) + " " + n(rel[k]); }).join(" · ") || "belum ada penugasan") +
-      '</p><p class="small"><b>Laporan warga:</b> ' + (Object.keys(lap).map(function (k) { return E(L(k)) + " " + n(lap[k]); }).join(" · ") || "belum ada") + "</p>";
+    $("ccoRel").innerHTML = '<p class="small"><a href="management-relawan.html"><b>Relawan →</b></a> ' + (Object.keys(rel).map(function (k) { return E(L(k)) + " " + n(rel[k]); }).join(" · ") || "belum ada penugasan") +
+      '</p><p class="small"><a href="laporan-masyarakat.html"><b>Laporan warga →</b></a> ' + (Object.keys(lap).map(function (k) { return E(L(k)) + " " + n(lap[k]); }).join(" · ") || "belum ada") + "</p>";
 
     var pr = d.program || [];
     $("ccoProg").innerHTML = pr.length ? pr.map(function (x) {
       var pct = x.target ? Math.min(100, Math.round((x.terkumpul || 0) * 100 / x.target)) : 0;
-      return '<div style="margin-bottom:8px"><b>' + E(x.title) + '</b> <span class="cco-chip">' + E(x.status) + '</span><div class="small">Terkumpul Rp ' + n(x.terkumpul) + " dari Rp " + n(x.target) + " (" + pct + "%) · " + n(x.donatur) + " donatur · progres " + n(x.progres) + "%</div></div>"; }).join("")
-      : '<p class="small">Belum ada program donasi organisasi.</p>';
+      return '<a class="cco-prog" href="' + E(x.href) + '"><b>' + E(x.title) + '</b> <span class="cco-chip">' + E(L(x.status)) + "</span>" + (x.publik ? "" : ' <span class="cco-chip">belum publik</span>') + orgTag(x.organisasi, o.title) +
+        '<div class="small">Terkumpul Rp ' + n(x.terkumpul) + " dari Rp " + n(x.target) + " (" + pct + "%) · " + n(x.donatur) + " donatur" + (x.donasi_menunggu ? " · <b>" + n(x.donasi_menunggu) + " donasi menunggu konfirmasi</b>" : "") + " · progres " + n(x.progres) + "%" + (x.update_terakhir ? "<br>Terakhir: " + E(x.update_terakhir) : "") + "</div></a>"; }).join("")
+      : '<p class="small">Belum ada program khusus milik organisasi ini.</p>';
 
     var it = d.aktivitas || [], sum = d.aktivitas_per_jenis || {};
     $("ccoFeedSum").textContent = Object.keys(sum).slice(0, 4).map(function (k) { return k + " " + sum[k]; }).join(" · ");
@@ -135,6 +149,12 @@
       return "<div><small>" + E(x.waktu) + " · " + E(x.label || x.jenis) + (x.bencana ? " · " + E(x.bencana) : "") + "</small><br>" + (x.href ? '<a href="' + E(x.href) + '">' + E(x.teks) + "</a>" : E(x.teks)) + "</div>"; }).join("")
       : '<p class="small">Belum ada aktivitas.</p>';
   }
+
+  // seluruh baris tabel bisa diklik ke detail
+  document.addEventListener("click", function (e) {
+    var tr = e.target.closest && e.target.closest("tr.cco-klik");
+    if (tr && !e.target.closest("a") && tr.getAttribute("data-href")) location.href = tr.getAttribute("data-href");
+  });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mulai); else mulai();
 })();

@@ -1283,14 +1283,26 @@ function setupProgramForm() {
   if (!form) return;
   const sel = document.getElementById("ownerSelect");
   const msg = document.getElementById("programFormMsg");
-  RN_FRAPPE.call("rescue_net.api_community_cluster.my_memberships", {})
-    .then(r => {
-      const orgs = ((r && r.memberships) || []).filter(m => m.status === "approved");
-      sel.innerHTML = orgs.length
-        ? orgs.map(m => `<option value="${safe(m.organization)}">${safe(m.organization_title || m.organization)}</option>`).join("")
-        : '<option value="">Anda belum menjadi anggota organisasi yang disetujui</option>';
-    })
-    .catch(() => { sel.innerHTML = '<option value="">Login dulu untuk membuat program</option>'; });
+  // owner 2026-12-01: pembuat program memilih organisasi penyelenggara (Super Admin: semua organisasi);
+  // program lalu tampil di Control Centre Organisasi itu. ?org=<id> dari CC memilihkan otomatis.
+  const pilihOrg = new URLSearchParams(location.search).get("org") || "";
+  Promise.all([
+    RN_FRAPPE.call("rescue_net.api_community_cluster.my_memberships", {}).catch(() => null),
+    RN_FRAPPE.call("rescue_net.api_org_cc.my_orgs", {}).catch(() => null)
+  ]).then(([r, cc]) => {
+    if (!r && !cc) throw new Error("login");
+    const seen = new Map();
+    ((r && r.memberships) || []).filter(m => m.status === "approved")
+      .forEach(m => seen.set(m.organization, String(m.organization_title || m.organization).replace("[SIMULASI] ", "")));
+    ((cc && cc.orgs) || []).forEach(o => { if (!seen.has(o.id)) seen.set(o.id, o.title); });
+    const orgs = [...seen.entries()].sort((x, y) => x[1].localeCompare(y[1], "id"));
+    sel.innerHTML = orgs.length
+      ? '<option value="">— Pilih organisasi penyelenggara —</option>' + orgs.map(([id, t]) => `<option value="${safe(id)}">${safe(t)}</option>`).join("")
+      : '<option value="">Anda belum menjadi anggota organisasi yang disetujui</option>';
+    if (orgs.length === 1) sel.value = orgs[0][0];
+    if (pilihOrg && seen.has(pilihOrg)) sel.value = pilihOrg;
+    if (location.hash === "#buat-program") { const box = document.getElementById("buat-program"); if (box) box.scrollIntoView({ block: "start" }); }
+  }).catch(() => { sel.innerHTML = '<option value="">Login dulu untuk membuat program</option>'; });
   const ch = document.getElementById("createChannel"), kbw = document.getElementById("createKbWrap");
   if (ch && kbw) ch.addEventListener("change", () => { kbw.hidden = ch.value !== "kitabisa"; form.kitabisa_url.required = ch.value === "kitabisa"; });
   form.addEventListener("submit", async e => {

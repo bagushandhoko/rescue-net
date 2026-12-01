@@ -18,6 +18,12 @@
     .cco-kpi{background:#fff;border:1px solid #eadfdb;border-radius:14px;padding:12px 14px}
     .cco-kpi b{display:block;font-size:24px;line-height:1.1;color:#2a1f1b}.cco-kpi small{color:#6b5d57}
     .cco-kpi.merah b{color:#b42318}.cco-kpi.kuning b{color:#b54708}
+    a.cco-kpi{display:block;text-decoration:none;color:inherit;cursor:pointer}a.cco-kpi:hover{border-color:#c2410c;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+    tr.cco-klik{cursor:pointer}tr.cco-klik:hover td{background:#fff7f2}
+    a.cco-prog{display:block;margin-bottom:8px;padding:8px;border:1px solid #eadfdb;border-radius:10px;text-decoration:none;color:inherit}a.cco-prog:hover{border-color:#c2410c}
+    .cco-org{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:6px;padding:0 6px;font-size:11px}
+    .cco-sub{display:inline-flex;align-items:center;gap:6px;font-size:13px}.cco-scope{margin:0 0 10px}
+    #cc-program h3{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
     .cco-row{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
     @media (max-width:900px){.cco-row{grid-template-columns:1fr}}
     .cco-card{background:#fff;border:1px solid #eadfdb;border-radius:14px;padding:14px;margin-bottom:12px}
@@ -85,24 +91,26 @@
       <div class="cco-bar">
         <select id="ccoOrg" aria-label="Organisasi"></select>
         <select id="ccoEvent" aria-label="Bencana"><option value="">Semua bencana</option></select>
+        <label class="cco-sub" id="ccoSub" hidden><input type="checkbox" id="ccoSubBox"> <span id="ccoSubLbl">Termasuk organisasi di bawahnya</span></label>
         <span class="status-pill" id="ccoUpdated">Memuat…</span>
       </div>
     </header>
 
     <section id="ccoNotice" class="cco-card" hidden></section>
     <div id="ccoBody" hidden>
+      <p class="small cco-scope" id="ccoScope"></p>
       <div class="cco-grid" id="ccoKpi"></div>
       <div class="cco-row">
         <div>
           <section class="cco-card"><h3>⚠️ Perlu tindakan</h3><div class="cco-aksi" id="ccoAksi"></div></section>
-          <section class="cco-card"><h3>🏕️ Posko organisasi</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoPosko"></table></div></section>
+          <section class="cco-card" id="cc-posko"><h3>🏕️ Posko organisasi</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoPosko"></table></div></section>
           <section class="cco-card" id="cc-kebutuhan"><h3>📦 Kebutuhan terbuka</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoNeeds"></table></div></section>
-          <section class="cco-card"><h3>🚚 Kiriman logistik berjalan</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoFlows"></table></div></section>
+          <section class="cco-card" id="cc-kiriman"><h3>🚚 Kiriman logistik berjalan</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoFlows"></table></div></section>
         </div>
         <div>
-          <section class="cco-card"><h3>👥 Anggota</h3><div id="ccoMembers"></div></section>
+          <section class="cco-card" id="cc-anggota"><h3>👥 Anggota</h3><div id="ccoMembers"></div></section>
           <section class="cco-card"><h3>🙋 Relawan &amp; 📣 Laporan warga</h3><div id="ccoRel"></div></section>
-          <section class="cco-card"><h3>💝 Program donasi</h3><div id="ccoProg"></div></section>
+          <section class="cco-card" id="cc-program"><h3>💝 Program khusus organisasi <a class="btn mini" id="ccoProgNew" href="program-khusus.html#buat-program">+ Buat program khusus</a></h3><div id="ccoProg"></div></section>
           <section class="cco-card"><h3>🕒 Aktivitas terbaru <small class="small" id="ccoFeedSum"></small></h3><div class="cco-feed cco-scroll" id="ccoFeed"></div></section>
         </div>
       </div>
@@ -114,7 +122,7 @@
 <script src="../assets/js/rn-drill-banner.js?v=kb-20261101"></script>
 <script src="../assets/js/rn-ui.js?v=fix-20261120c"></script>
 <script src="../assets/js/rn-verif-badge.js?v=vbadge-20261008"></script>
-<script src="../assets/js/cc-organisasi.js?v=cco-20261201"></script>
+<script src="../assets/js/cc-organisasi.js?v=cco-20261201b"></script>
 <script src="../assets/js/session-role.js?v=pill-20261201"></script>
 <script src="../assets/js/rn-public-header.js?v=publik-20261124"></script>
 <script src="../assets/js/rn-layout-mode.js?v=huruf100-20261111"></script>

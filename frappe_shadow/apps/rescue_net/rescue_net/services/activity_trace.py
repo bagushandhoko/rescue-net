@@ -59,7 +59,7 @@ def _can_see_details(org):
         "RN Organization Membership", {"user_account": actor.name, "organization": org, "status": "approved"}))
 
 
-def collect(event, scope="all", scope_id=None, kind=None, limit=200):
+def collect(event, scope="all", scope_id=None, kind=None, limit=200, include_children=True, all_programs=False):
     """scope: all | organisasi (scope_id=org, incl. child orgs) | posko (scope_id=posko) | masyarakat."""
     poskos = {p.name: p for p in frappe.get_all("RN Posko", filters={"disaster_event": event},
                                                 fields=["name", "title", "organization"], limit_page_length=3000)}
@@ -73,7 +73,7 @@ def collect(event, scope="all", scope_id=None, kind=None, limit=200):
         return see[org]
 
     if scope == "organisasi":
-        orgs = _org_tree(scope_id)
+        orgs = _org_tree(scope_id) if include_children else {scope_id}
         in_scope = {n for n, p in poskos.items() if p.organization in orgs}
     elif scope == "posko":
         in_scope = {scope_id} if scope_id in poskos else set()
@@ -146,7 +146,8 @@ def collect(event, scope="all", scope_id=None, kind=None, limit=200):
         progs = {k: v for k, v in progs.items() if v.owner_type == "organization" and v.owner_id in orgs}
     elif scope == "posko":
         progs = {k: v for k, v in progs.items() if v.owner_type == "posko" and v.owner_id == scope_id}
-    progs = {k: v for k, v in progs.items() if v.public_visibility == "summary_public"}
+    if not all_programs:  # all_programs: Control Centre Organisasi (pengurus) juga melihat program internal/terbatas
+        progs = {k: v for k, v in progs.items() if v.public_visibility == "summary_public"}
     if progs:
         for d in _rows("RN Cash Donation", {"donor_program": ["in", list(progs)], "status": "received"},
                        ["donor_program", "amount", "confirmed_at", "creation"]):

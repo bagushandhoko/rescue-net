@@ -353,6 +353,39 @@
       </div>
     </section>
 
+      <section class="panel" id="buat-program" data-login-only>
+        <h3>Buat Program Khusus / Donasi</h3>
+        <p class="rn-muted" style="font-size:13px">Pilih organisasi penyelenggara: program akan tampil di Control Centre Organisasi itu. Bisa dipakai lembaga/ortom anggota organisasi (mis. LAZISMU). Setelah dibuat, Anda menjadi pemrakarsa: isi rekening, QRIS, dan konfirmasi donasi di panel "Kelola Program Anda".</p>
+        <form class="rn-form" id="programForm" autocomplete="off">
+          <label>Atas nama organisasi
+            <select name="owner_id" id="ownerSelect" required><option value="">Memuat organisasi Anda…</option></select>
+          </label>
+          <label>Nama Program
+            <input name="program_name" required maxlength="140" placeholder="mis. Masker N95 &amp; Oksigen untuk Warga Terdampak Asap">
+          </label>
+          <label>Deskripsi singkat
+            <textarea name="description" rows="3" placeholder="Apa yang dibantu, untuk siapa, bagaimana dana dipakai"></textarea>
+          </label>
+          <label>Sasaran / penerima manfaat
+            <input name="target_beneficiaries" placeholder="mis. 15.000 warga Kab. Siak">
+          </label>
+          <label>Lokasi sasaran
+            <input name="target_location" placeholder="mis. Kab. Siak &amp; Pelalawan">
+          </label>
+          <label>Target dana (Rp)
+            <input name="budget_target" type="number" min="0" step="1000" placeholder="mis. 50000000">
+          </label>
+          <label>Cara pengelolaan donasi
+            <select name="donation_channel" id="createChannel"><option value="sendiri">Dikelola sendiri (rekening/QRIS lembaga)</option><option value="kitabisa">Melalui Kitabisa (link campaign)</option></select>
+          </label>
+          <label id="createKbWrap" hidden>Link campaign Kitabisa
+            <input name="kitabisa_url" type="url" placeholder="https://kitabisa.com/campaign/namacampaign">
+          </label>
+          <p class="rn-muted" style="font-size:13px">Program tampil publik setelah organisasi terverifikasi. Rekening &amp; QRIS hanya tampil ke publik bila pemrakarsa terverifikasi — jangan minta transfer lewat pesan pribadi.</p>
+          <div class="form-actions"><button class="btn primary" type="submit">Buat Program</button><span class="form-message" id="programFormMsg"></span></div>
+        </form>
+      </section>
+
     <details class="panel rn-input-drawer" data-login-only>
       <summary><h3>Buat Program & Pembaruan Progres (Form Lama)</h3></summary>
 
@@ -379,38 +412,6 @@
           <div class="event-list" id="programListLegacy"></div>
         </div>
 
-        <aside class="panel" data-login-only>
-          <h3>Buat Program Donasi</h3>
-          <p class="rn-muted" style="font-size:13px">Untuk lembaga/ortom anggota organisasi (mis. LAZISMU). Setelah dibuat, Anda menjadi pemrakarsa: isi rekening, QRIS, dan konfirmasi donasi di panel "Kelola Program Anda".</p>
-          <form class="rn-form" id="programForm" autocomplete="off">
-            <label>Atas nama organisasi
-              <select name="owner_id" id="ownerSelect" required><option value="">Memuat organisasi Anda…</option></select>
-            </label>
-            <label>Nama Program
-              <input name="program_name" required maxlength="140" placeholder="mis. Masker N95 &amp; Oksigen untuk Warga Terdampak Asap">
-            </label>
-            <label>Deskripsi singkat
-              <textarea name="description" rows="3" placeholder="Apa yang dibantu, untuk siapa, bagaimana dana dipakai"></textarea>
-            </label>
-            <label>Sasaran / penerima manfaat
-              <input name="target_beneficiaries" placeholder="mis. 15.000 warga Kab. Siak">
-            </label>
-            <label>Lokasi sasaran
-              <input name="target_location" placeholder="mis. Kab. Siak &amp; Pelalawan">
-            </label>
-            <label>Target dana (Rp)
-              <input name="budget_target" type="number" min="0" step="1000" placeholder="mis. 50000000">
-            </label>
-            <label>Cara pengelolaan donasi
-              <select name="donation_channel" id="createChannel"><option value="sendiri">Dikelola sendiri (rekening/QRIS lembaga)</option><option value="kitabisa">Melalui Kitabisa (link campaign)</option></select>
-            </label>
-            <label id="createKbWrap" hidden>Link campaign Kitabisa
-              <input name="kitabisa_url" type="url" placeholder="https://kitabisa.com/campaign/namacampaign">
-            </label>
-            <p class="rn-muted" style="font-size:13px">Program tampil publik setelah organisasi terverifikasi. Rekening &amp; QRIS hanya tampil ke publik bila pemrakarsa terverifikasi — jangan minta transfer lewat pesan pribadi.</p>
-            <div class="form-actions"><button class="btn primary" type="submit">Buat Program</button><span class="form-message" id="programFormMsg"></span></div>
-          </form>
-        </aside>
       </section>
 
       <section class="panel" data-owner-only>
@@ -499,7 +500,7 @@
 <script src="../assets/vendor/leaflet/leaflet.js"></script>
 <script src="../assets/js/rn-map-fullscreen.js?v=mapfs-20261023"></script>
 <script src="../assets/js/rn-ui.js?v=fix-20261120c"></script>
-<script src="../assets/js/program-khusus.js?v=qris-samping-20261124"></script>
+<script src="../assets/js/program-khusus.js?v=org-20261201"></script>
 <script src="../assets/js/rn-frappe-client.js?v=files-20261102"></script>
 <script src="../assets/js/rn-owner-only.js?v=owneronly-20261108"></script>
 <script src="../assets/js/rn-offline-outbox.js?v=offbtn-20261019"></script>

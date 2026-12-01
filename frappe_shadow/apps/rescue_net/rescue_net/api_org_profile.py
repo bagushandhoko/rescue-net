@@ -63,7 +63,7 @@ def _count_by_posko(doctype, poskos, extra=None):
 
 @frappe.whitelist(allow_guest=True)
 @rate_limit(limit=120, seconds=60)
-def org_profile(organization, disaster_event=None):
+def org_profile(organization, disaster_event=None, include_children=1):
     if not organization or not frappe.db.exists(ORG, organization):
         frappe.throw("Organisasi tidak ditemukan.")
     root = _org_rows([organization])[organization]
@@ -72,6 +72,8 @@ def org_profile(organization, disaster_event=None):
 
     child_names = frappe.get_all(ORG, filters={"parent_organization": organization}, pluck="name")
     child_names = [c for c in child_names if c != organization]
+    if not cint(include_children):  # Control Centre Organisasi: default hanya organisasi itu sendiri (owner 2026-12-01)
+        child_names = []
     orgs = _org_rows([organization] + child_names)
     for c in list(child_names):
         if str(orgs[c].status or "").lower() in ("rejected", "suspended"):

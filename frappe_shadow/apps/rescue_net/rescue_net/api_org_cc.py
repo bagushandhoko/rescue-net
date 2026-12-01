@@ -86,7 +86,10 @@ def my_orgs():
 
 @frappe.whitelist()
 @rate_limit(limit=120, seconds=60)
-def dashboard(organization, disaster_event=None):
+def dashboard(organization, disaster_event=None, include_children=0):
+    """include_children=0 (bawaan, owner 2026-12-01 "pilih BNPB kok data organisasi lain muncul"): hanya data
+    organisasi itu sendiri. include_children=1: ikut organisasi di bawahnya (komando terpusat), tiap baris diberi
+    nama organisasinya."""
     actor = _actor()
     if not organization or not frappe.db.exists(ORG, organization):
         frappe.throw("Organisasi tidak ditemukan.")
@@ -96,9 +99,11 @@ def dashboard(organization, disaster_event=None):
     from rescue_net.services import activity_trace
 
     event = disaster_event or None
-    pub = org_profile(organization, event)
-    orgs = _tree(organization)
-    org_title = {o.name: _bersih(o.title) for o in frappe.get_all(ORG, filters={"name": ["in", list(orgs)]},
+    sub = 1 if cint(include_children) else 0
+    pub = org_profile(organization, event, include_children=sub)
+    semua = _tree(organization)
+    orgs = semua if sub else {organization}
+    org_title = {o.name: _bersih(o.title) for o in frappe.get_all(ORG, filters={"name": ["in", list(semua)]},
                                                                   fields=["name", "title"])}
 
     pf = {"organization": ["in", list(orgs)]}
@@ -119,10 +124,10 @@ def dashboard(organization, disaster_event=None):
                                                                   fields=["name", "title", "username"])}
     st_mem = Counter(m.status for m in mem)
     peran_mem = Counter(m.membership_role for m in mem if m.status == "approved")
-    menunggu = [{"id": m.name, "nama": nama.get(m.user_account) or m.user_account, "peran": m.membership_role,
+    menunggu = [{"id": m.name, "href": "koordinasi-organisasi.html#koMemberSection", "nama": nama.get(m.user_account) or m.user_account, "peran": m.membership_role,
                  "organisasi": org_title.get(m.organization), "sejak": str(m.requested_at or m.creation)[:16],
                  "jam": _jam(m.requested_at or m.creation)} for m in mem if m.status == "pending"][:30]
-    baru = [{"nama": nama.get(m.user_account) or m.user_account, "peran": m.membership_role,
+    baru = [{"href": "koordinasi-organisasi.html#koMemberSection", "nama": nama.get(m.user_account) or m.user_account, "peran": m.membership_role,
              "waktu": str(m.approved_at or m.creation)[:16]} for m in mem if m.status == "approved"][:8]
 
     # ---- relawan, kebutuhan, kiriman, laporan ------------------------------------------------------------------
@@ -163,7 +168,7 @@ def dashboard(organization, disaster_event=None):
     aksi = []
     if menunggu:
         aksi.append({"level": "kuning", "teks": f"{len(menunggu)} permohonan anggota menunggu persetujuan",
-                     "href": "koordinasi-organisasi.html#anggota"})
+                     "href": "koordinasi-organisasi.html#koMemberSection"})
     for p in poskos:
         if (p.operational_status or "") in ("critical", "urgent"):
             aksi.append({"level": "merah" if p.operational_status == "critical" else "kuning",
@@ -172,7 +177,7 @@ def dashboard(organization, disaster_event=None):
     lama = [f for f in flows if (_jam(f.modified) or 0) > 48]
     if lama:
         aksi.append({"level": "kuning", "teks": f"{len(lama)} kiriman logistik belum selesai lebih dari 48 jam",
-                     "href": "lacak-logistik.html"})
+                     "href": ("lacak-logistik.html?flow=" + lama[0].name) if len(lama) == 1 else "#cc-kiriman"})
     tua = [n for n in needs if (_jam(n.creation) or 0) > 72]
     if tua:
         aksi.append({"level": "kuning", "teks": f"{len(tua)} kebutuhan terbuka lebih dari 3 hari", "href": "#cc-kebutuhan"})
@@ -184,14 +189,53 @@ def dashboard(organization, disaster_event=None):
         aksi.append({"level": "biru", "teks": f"{len(belum_v)} posko masih 'self reported' (belum terverifikasi)",
                      "href": "kelola-posko.html"})
 
+    # ---- program khusus / donasi milik organisasi (owner 2026-12-01; pengurus melihat juga yang internal) ------------
+    pfil = {"owner_type": "organization", "owner_id": ["in", list(orgs)], "status": ["!=", "cancelled"]}
+    if event:
+        pfil["disaster_event"] = event
+    prog_rows = frappe.get_all("RN Donor Program", filters=pfil,
+                               fields=["name", "program_name", "status", "budget_target", "budget_received", "disaster_event",
+                                       "owner_id", "public_visibility", "target_location", "program_type", "creation"],
+                               order_by="creation desc", limit_page_length=200)
+    pids = [x.name for x in prog_rows] or [""]
+    don = {}
+    for d in frappe.get_all("RN Cash Donation", filters={"donor_program": ["in", pids]},
+                            fields=["donor_program", "amount", "status"], limit_page_length=0):
+        r0 = don.setdefault(d.donor_program, {"n": 0, "dana": 0.0, "menunggu": 0})
+        if d.status in ("received", "confirmed"):
+            r0["n"] += 1
+            r0["dana"] += flt(d.amount)
+        elif d.status in ("pending", "submitted", "pending_confirmation"):
+            r0["menunggu"] += 1
+    prog_upd = {}
+    for u in frappe.get_all("RN Donor Program Update", filters={"program": ["in", pids]},
+                            fields=["program", "update_title", "progress_percent", "creation"], order_by="creation desc",
+                            limit_page_length=0):
+        prog_upd.setdefault(u.program, u)
+    program = []
+    for x in prog_rows:
+        dn, up = don.get(x.name, {}), prog_upd.get(x.name)
+        program.append({"id": x.name, "title": _bersih(x.program_name), "status": x.status, "lokasi": x.target_location,
+                        "organisasi": org_title.get(x.owner_id), "publik": (x.public_visibility or "") == "summary_public",
+                        "target": flt(x.budget_target), "terkumpul": max(flt(x.budget_received), dn.get("dana", 0)),
+                        "donatur": dn.get("n", 0), "donasi_menunggu": dn.get("menunggu", 0),
+                        "progres": cint(up.progress_percent) if up else 0,
+                        "update_terakhir": _bersih(up.update_title) if up else None,
+                        "href": "program-khusus.html?program=" + x.name + (("&event=" + x.disaster_event) if x.disaster_event else "")})
+    tunggu_don = sum(p["donasi_menunggu"] for p in program)
+    if tunggu_don:
+        aksi.append({"level": "kuning", "teks": f"{tunggu_don} donasi program menunggu konfirmasi",
+                     "href": next(p["href"] for p in program if p["donasi_menunggu"]) + "&kelola=1"})
+
     # ---- aktivitas (rincian, anggota boleh lihat organisasi tertutupnya) ---------------------------------------------
-    ev_list = sorted({p.disaster_event for p in poskos if p.disaster_event})
+    ev_list = sorted({p.disaster_event for p in poskos if p.disaster_event} | {x.disaster_event for x in prog_rows if x.disaster_event})
     if event:
         ev_list = [event]
     items, sums = [], Counter()
     for ev in ev_list[:12]:
         try:
-            out = activity_trace.collect(ev, "organisasi", organization, limit=60)
+            out = activity_trace.collect(ev, "organisasi", organization, limit=60, include_children=bool(sub),
+                                         all_programs=True)
         except Exception:
             continue
         evt = frappe.db.get_value("RN Disaster Event", ev, "title") or ev
@@ -201,10 +245,13 @@ def dashboard(organization, disaster_event=None):
         for c in out.get("counts") or []:
             sums[c.get("label") or c.get("jenis")] += cint(c.get("n"))
     items.sort(key=lambda x: x.get("waktu") or "", reverse=True)
+    ev_semua = {p.disaster_event for p in frappe.get_all(POSKO, filters={"organization": ["in", list(orgs)]},
+                                                         fields=["disaster_event"], limit_page_length=1000) if p.disaster_event}
+    ev_semua |= {p.disaster_event for p in frappe.get_all("RN Donor Program", filters={"owner_type": "organization",
+                 "owner_id": ["in", list(orgs)]}, fields=["disaster_event"], limit_page_length=1000) if p.disaster_event}
     events = [{"id": e.name, "title": _bersih(e.title), "status": e.event_status}
-              for e in frappe.get_all("RN Disaster Event", filters={"name": ["in", sorted({p.disaster_event for p in frappe.get_all(
-                  POSKO, filters={"organization": ["in", list(orgs)]}, fields=["disaster_event"], limit_page_length=1000)
-                  if p.disaster_event}) or [""]]}, fields=["name", "title", "event_status"], order_by="creation desc")]
+              for e in frappe.get_all("RN Disaster Event", filters={"name": ["in", sorted(ev_semua) or [""]]},
+                                      fields=["name", "title", "event_status"], order_by="creation desc")]
 
     root = frappe.db.get_value(ORG, organization, ["title", "privacy_mode", "verification_status", "status",
                                                    "organization_type", "contact_person"], as_dict=True)
@@ -212,24 +259,27 @@ def dashboard(organization, disaster_event=None):
         "organisasi": {"id": organization, "title": _bersih(root.title), "terbuka": (root.privacy_mode or "") == "open",
                        "verifikasi": root.verification_status, "status": root.status, "jenis": root.organization_type,
                        "anak": [{"id": n, "title": t} for n, t in org_title.items() if n != organization]},
+        "include_children": sub,
         "disaster_event": event, "events": events,
         "ringkasan": dict(pub.get("totals") or {}, **{
             "anggota_disetujui": st_mem.get("approved", 0), "anggota_menunggu": st_mem.get("pending", 0),
             "relawan_aktif": sum(v for k, v in rel.items() if k in ("accepted", "checked_in", "in_progress")),
             "relawan_selesai": rel.get("completed", 0), "kiriman_berjalan": len(flows),
             "laporan_warga": len(rep_rows), "laporan_menunggu": len(rep_tunggu),
+            "program": len(program), "program_dana": sum(p["terkumpul"] for p in program),
             "posko_kritis": sum(1 for p in poskos if (p.operational_status or "") in ("critical", "urgent"))}),
         "anggota": {"per_status": dict(st_mem), "per_peran": dict(peran_mem), "menunggu": menunggu, "baru": baru},
         "relawan": dict(rel),
         "laporan": dict(rep),
-        "kebutuhan": [{"posko": ptitle.get(n.posko), "barang": n.item_name, "jumlah": flt(n.quantity), "satuan": n.unit,
+        "kebutuhan": [{"id": n.name, "href": next((t["href"] for t in tabel if t["id"] == n.posko), "posko-detail.html?id=" + n.posko),
+                       "organisasi": next((t["organisasi"] for t in tabel if t["id"] == n.posko), None), "posko": ptitle.get(n.posko), "barang": n.item_name, "jumlah": flt(n.quantity), "satuan": n.unit,
                        "status": n.need_status, "umur_jam": _jam(n.creation)} for n in needs[:40]],
-        "kiriman": [{"dari": ptitle.get(f.source_posko) or "Luar organisasi / donatur",
+        "kiriman": [{"id": f.name, "href": "lacak-logistik.html?flow=" + f.name, "dari": ptitle.get(f.source_posko) or "Luar organisasi / donatur",
                      "ke": ptitle.get(f.destination_posko) or "Luar organisasi", "barang": f.item_name,
                      "jumlah": flt(f.quantity), "satuan": f.unit, "status": f.flow_status,
                      "umur_jam": _jam(f.modified)} for f in flows[:40]],
         "posko": tabel, "peran_posko": [dict(r, metrics=dict(r.get("metrics") or {})) for r in (pub.get("roles") or [])] if isinstance(pub.get("roles"), list) else [dict(v, metrics=dict(v.get("metrics") or {})) for v in (pub.get("roles") or {}).values()],
-        "program": pub.get("programs") or [],
+        "program": program,
         "perlu_tindakan": aksi,
         "aktivitas": items[:80], "aktivitas_per_jenis": dict(sums),
         "diperbarui": str(now_datetime())[:19],

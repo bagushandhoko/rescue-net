@@ -1017,6 +1017,32 @@ def account_status():
 RESET_LINK_TTL_SEC = 60 * 60
 
 
+def _kirim_langsung(to, subject, html):
+    """Kirim email lewat Email Account keluar bawaan memakai smtplib.
+    Antrean email Frappe di RN gagal menyusun HTML (backend tanpa sites/assets -> bundled_asset None)."""
+    import smtplib
+    from email.message import EmailMessage
+
+    name = frappe.db.get_value("Email Account", {"enable_outgoing": 1, "default_outgoing": 1}, "name")
+    acc = frappe.get_doc("Email Account", name)
+    m = EmailMessage()
+    m["From"] = f"{acc.email_account_name or 'Rescue-Net'} <{acc.email_id}>"
+    m["To"] = to
+    m["Subject"] = subject
+    m.set_content(re.sub(r"<[^>]+>", "", html.replace("</p>", "\n\n")))
+    m.add_alternative(html, subtype="html")
+    port = int(acc.smtp_port or 587)
+    if acc.use_ssl_for_outgoing or port == 465:
+        srv = smtplib.SMTP_SSL(acc.smtp_server, port, timeout=20)
+    else:
+        srv = smtplib.SMTP(acc.smtp_server, port, timeout=20)
+        if acc.use_tls:
+            srv.starttls()
+    srv.login(acc.login_id or acc.email_id, acc.get_password())
+    srv.send_message(m)
+    srv.quit()
+
+
 def _sha256(text):
     import hashlib
 
@@ -1049,16 +1075,15 @@ def lupa_password(email=None):
         }, update_modified=False)
         link = frappe.utils.get_url("/rescue-net/pages/reset-password.html?key=" + key)
         nama = frappe.db.get_value("User", user, "full_name") or user
-        frappe.sendmail(
-            recipients=[frappe.db.get_value("User", user, "email") or user],
-            subject="Rescue-Net: buat password baru",
-            message=(
+        _kirim_langsung(
+            frappe.db.get_value("User", user, "email") or user,
+            "Rescue-Net: buat password baru",
+            (
                 f"<p>Halo {frappe.utils.escape_html(nama)},</p>"
                 "<p>Ada permintaan membuat password baru untuk akun Rescue-Net Anda. "
                 f"Klik tautan berikut (berlaku 1 jam):</p><p><a href=\"{link}\">{link}</a></p>"
                 "<p>Jika Anda tidak meminta ini, abaikan email ini; password lama tetap berlaku.</p>"
             ),
-            delayed=False,
         )
     except Exception:
         frappe.clear_messages()

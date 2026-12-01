@@ -1024,14 +1024,14 @@ def _sha256(text):
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
-@rate_limit(limit=5, seconds=60 * 60)
+@rate_limit(limit=10, seconds=60 * 60)
 def lupa_password(email=None):
     """Kirim tautan buat password baru ke email (owner: beri tahu bila email tidak terdaftar)."""
     pesan = {"ok": True, "message": "Tautan untuk membuat password baru sudah dikirim ke email Anda."}
     email = (email or "").strip().lower()
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 140:
         return {"ok": False, "message": "Format email tidak valid."}
-    # owner 2026-12-01: tampilkan "Email tidak terdaftar" (dibatasi rate limit 5/jam)
+    # owner 2026-12-01: tampilkan "Email tidak terdaftar" (dibatasi rate limit 10/jam per IP)
     terdaftar = frappe.db.get_value("User", {"email": email, "enabled": 1}, "name")
     if not terdaftar or terdaftar in ("Administrator", "Guest"):
         return {"ok": False, "message": "Email tidak terdaftar."}

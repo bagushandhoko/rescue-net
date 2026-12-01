@@ -2558,3 +2558,8 @@ body {
 @media (min-width: 1024px) {
   .cc-header .cc-event-pick { display: none !important; }
 }
+
+/* owner 2026-12-01: prioritas bisa diklik ke detail */
+a.cc-priority-item.cc-pri-link { text-decoration: none; color: inherit; cursor: pointer; }
+a.cc-priority-item.cc-pri-link:hover { background: rgba(194, 65, 12, .06); }
+a.cc-priority-item.cc-pri-link strong::after { content: " →"; opacity: .55; }

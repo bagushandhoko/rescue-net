@@ -712,6 +712,7 @@ def _build_context(disaster_event_id, public=False):
             "type": "open_needs",
             "message":
                 f"{open_needs} kebutuhan masih aktif.",
+            "url": f"kebutuhan-publik.html?event={resolved_event or ''}",
         })
 
     unavailable = [
@@ -727,6 +728,7 @@ def _build_context(disaster_event_id, public=False):
             "message":
                 f"{len(unavailable)} resource "
                 "tidak available.",
+            "url": f"resource-profile.html?event={resolved_event or ''}",
         })
 
     recovery_active = [
@@ -842,6 +844,7 @@ def _build_context(disaster_event_id, public=False):
                 "urutkan berdasarkan urgensi dan bukti."
             ),
             "priority": "high",
+            "url": f"kebutuhan-publik.html?event={resolved_event or ''}",
         })
 
     summary["alert_count"] = len(alerts)

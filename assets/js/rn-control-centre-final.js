@@ -1672,7 +1672,7 @@ function renderPriority(ctx) {
     items.length
       ? items.map(
           (row,index) => `
-            <div class="cc-priority-item">
+            <${row.url ? "a" : "div"} class="cc-priority-item${row.url ? " cc-pri-link" : ""}"${row.url ? ` href="${safe(row.url)}" title="Buka detail"` : ""}>
 
               <span>
                 ${index + 1}
@@ -1704,7 +1704,7 @@ function renderPriority(ctx) {
                 return t ? `<em class="cc-pri-tag ${t[0]}">${t[1]}</em>` : "<i></i>";
               })()}
 
-            </div>
+            </${row.url ? "a" : "div"}>
           `
         ).join("")
       : `

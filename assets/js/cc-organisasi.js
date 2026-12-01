@@ -163,18 +163,18 @@
   // ---- peta GIS: posko (warna status) + armada (posisi terakhir) ----
   var MAP = null, LAY = null, FIT = "";
   function peta(d) {
-    var el = $("ccoMap"); if (!el || !window.L) return;
+    var el = $("ccoMap"), LF = window.L; if (!el || !LF || !LF.map) return;  // L = label lokal, Leaflet = window.L
     if (!MAP) {
-      MAP = L.map(el, { scrollWheelZoom: false });
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(MAP);
-      LAY = L.layerGroup().addTo(MAP);
+      MAP = LF.map(el, { scrollWheelZoom: false });
+      LF.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(MAP);
+      LAY = LF.layerGroup().addTo(MAP);
     }
     LAY.clearLayers();
     var pts = [], WR = { critical: "#b42318", urgent: "#d97706", active: "#15803d", normal: "#15803d" };
     (d.posko || []).forEach(function (p) {
       if (p.lat == null || p.lng == null) return;
       pts.push([p.lat, p.lng]);
-      L.circleMarker([p.lat, p.lng], { radius: 8, color: "#fff", weight: 2, fillColor: WR[p.status] || "#2563eb", fillOpacity: .95 })
+      LF.circleMarker([p.lat, p.lng], { radius: 8, color: "#fff", weight: 2, fillColor: WR[p.status] || "#2563eb", fillOpacity: .95 })
         .bindPopup("<b>" + E(p.title) + "</b><br>" + E(p.type_label || p.type) + " · " + E(L(p.status)) + (p.alamat ? "<br>" + E(p.alamat) : "") +
           "<br>Kebutuhan " + n(p.kebutuhan) + " · kiriman jalan " + n(p.kiriman_jalan) + '<br><a href="' + E(p.href) + '">Buka detail →</a>').addTo(LAY);
     });
@@ -182,7 +182,7 @@
     (d.armada || []).forEach(function (a) {
       if (a.lat == null || a.lng == null) return;
       pts.push([a.lat, a.lng]);
-      L.marker([a.lat, a.lng], { icon: L.divIcon({ className: "cco-pin", html: IK[a.moda] || "🚜", iconSize: [26, 26] }) })
+      LF.marker([a.lat, a.lng], { icon: LF.divIcon({ className: "cco-pin", html: IK[a.moda] || "🚜", iconSize: [26, 26] }) })
         .bindPopup("<b>" + E(a.title) + "</b><br>" + E(a.dari || "") + " → " + E(a.ke || "") + "<br>" + E(L(a.status)) + '<br><a href="' + E(a.href) + '">Buka detail →</a>').addTo(LAY);
     });
     $("ccoMapInfo").textContent = (d.posko || []).filter(function (p) { return p.lat != null; }).length + " posko · " + (d.armada || []).filter(function (a) { return a.lat != null; }).length + " armada di peta";

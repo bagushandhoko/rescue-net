@@ -9,6 +9,7 @@ internal: anggota menunggu persetujuan, kebutuhan terbuka, kiriman tertahan, lap
 dan daftar "Perlu tindakan"."""
 
 from collections import Counter
+import json
 
 import frappe
 from frappe.rate_limiter import rate_limit
@@ -448,16 +449,94 @@ def _action_pic_rows(scope):
     return out, posko_title
 
 
+def _action_checklist(raw):
+    try:
+        rows = json.loads(raw or "[]") if isinstance(raw, str) else (raw or [])
+    except Exception:
+        frappe.throw("Checklist tidak terbaca.")
+    if not isinstance(rows, list) or len(rows) > 30:
+        frappe.throw("Checklist maksimal 30 langkah.")
+    result = []
+    for row in rows:
+        text = (row.get("text") if isinstance(row, dict) else row)
+        text = (text or "").strip()
+        if text:
+            result.append({"text": text[:180], "done": bool(row.get("done")) if isinstance(row, dict) else False})
+    return result
+
+
+def _action_related_titles(rows):
+    specs = {
+        "recovery": ("RN Recovery Project", "project_name", "related_recovery_project"),
+        "program": ("RN Donor Program", "program_name", "related_donor_program"),
+        "flow": ("RN Distribution Flow", "title", "related_flow"),
+    }
+    out = {kind: {} for kind in specs}
+    for kind, (doctype, label_field, plan_field) in specs.items():
+        ids = sorted({getattr(row, plan_field, None) for row in rows if getattr(row, plan_field, None)})
+        if not ids:
+            continue
+        fields = ["name", label_field, "item_name", "source_posko", "destination_posko"] if kind == "flow" else ["name", label_field]
+        for item in frappe.get_all(doctype, filters={"name": ["in", ids]}, fields=fields, limit_page_length=1000):
+            title = getattr(item, label_field, None) or getattr(item, "item_name", None) or item.name
+            if kind == "flow":
+                title = _bersih(title) + " · " + _bersih(item.source_posko or "") + " → " + _bersih(item.destination_posko or "")
+            out[kind][item.name] = _bersih(title)
+    return out
+
+
+def _action_todo_description(title, progress, checklist, posko="", recovery="", program="", flow=""):
+    lines = ["Action Plan [{0}%]: {1}".format(int(progress), title)]
+    for label, value in (("Posko", posko), ("Program pemulihan", recovery),
+                         ("Program tanggap darurat", program), ("Kiriman logistik", flow)):
+        if value:
+            lines.append(label + ": " + value)
+    if checklist:
+        lines.append("Checklist:")
+        lines.extend(("[x] " if x.get("done") else "[ ] ") + x.get("text", "") for x in checklist)
+    lines.append("Buka Action Plan Saya: https://rescue-net.online/rescue-net/pages/cc-organisasi.html")
+    return "\n".join(lines)
+
+
 @frappe.whitelist()
 @rate_limit(limit=60, seconds=60)
-def action_plan_options(root_organization, include_children=0):
+def action_plan_options(root_organization, include_children=0, disaster_event=None):
     actor = _actor()
     scope = _action_scope(actor, root_organization, include_children)
     people, _ = _action_pic_rows(scope)
-    poskos = frappe.get_all(POSKO, filters={"organization": ["in", list(scope)]},
+    posko_filters = {"organization": ["in", list(scope)]}
+    if disaster_event:
+        posko_filters["disaster_event"] = disaster_event
+    poskos = frappe.get_all(POSKO, filters=posko_filters,
                             fields=["name", "title", "organization", "disaster_event"], order_by="title asc", limit_page_length=1000)
-    return {"pic": people, "posko": [{"id": p.name, "title": _bersih(p.title), "organization": p.organization,
-                                       "event": p.disaster_event} for p in poskos]}
+    posko_ids = [p.name for p in poskos]
+    project_filters = {"owner_type": "organization", "owner_id": ["in", list(scope)], "is_deleted": 0}
+    program_filters = {"owner_type": "organization", "owner_id": ["in", list(scope)]}
+    if disaster_event:
+        project_filters["disaster_event"] = disaster_event
+        program_filters["disaster_event"] = disaster_event
+    recovery = frappe.get_all("RN Recovery Project", filters=project_filters,
+                              fields=["name", "project_name", "owner_id", "disaster_event"],
+                              order_by="modified desc", limit_page_length=500)
+    programs = frappe.get_all("RN Donor Program", filters=program_filters,
+                              fields=["name", "program_name", "owner_id", "disaster_event", "status"],
+                              order_by="modified desc", limit_page_length=500)
+    flows = []
+    if posko_ids:
+        flow_filters = {"disaster_event": disaster_event} if disaster_event else {}
+        flows = frappe.get_all("RN Distribution Flow", filters=flow_filters,
+                               or_filters=[{"source_posko": ["in", posko_ids]}, {"destination_posko": ["in", posko_ids]}],
+                               fields=["name", "title", "source_posko", "destination_posko", "disaster_event", "item_name", "quantity"],
+                               order_by="modified desc", limit_page_length=500)
+    return {
+        "pic": people,
+        "posko": [{"id": p.name, "title": _bersih(p.title), "organization": p.organization, "event": p.disaster_event} for p in poskos],
+        "recovery": [{"id": p.name, "title": _bersih(p.project_name), "organization": p.owner_id, "event": p.disaster_event} for p in recovery],
+        "program": [{"id": p.name, "title": _bersih(p.program_name), "organization": p.owner_id, "event": p.disaster_event,
+                     "status": p.status} for p in programs if p.status not in ("cancelled", "completed")],
+        "flows": [{"id": f.name, "title": _bersih(f.title or f.item_name) + " · " + _bersih(f.source_posko or "") + " → " + _bersih(f.destination_posko or ""),
+                   "event": f.disaster_event} for f in flows],
+    }
 
 
 @frappe.whitelist()
@@ -470,12 +549,17 @@ def action_plan_list(root_organization, disaster_event=None, include_children=0)
         filters["disaster_event"] = disaster_event
     fields = ["name", "disaster_event", "project_name", "project_type", "owner_id", "posko", "target_description",
               "location", "priority", "progress_percent", "status", "start_date", "target_finish_date", "pic_name",
+              "pic_account", "related_recovery_project", "related_donor_program", "related_flow", "checklist_json",
               "pic_phone", "notes", "modified"]
     rows = frappe.get_all("RN Recovery Project", filters=filters, fields=fields,
                           order_by="target_finish_date asc, modified desc", limit_page_length=500)
     ids = [p.name for p in rows]
     if not ids:
         return {"plans": []}
+    linked_titles = _action_related_titles(rows)
+    posko_ids = sorted({p.posko for p in rows if p.posko})
+    posko_titles = {p.name: _bersih(p.title) for p in frappe.get_all(POSKO, filters={"name": ["in", posko_ids or [""]]},
+                                                                      fields=["name", "title"], limit_page_length=1000)}
     todos = frappe.get_all("ToDo", filters={"reference_type": "RN Recovery Project", "reference_name": ["in", ids]},
                            fields=["reference_name", "allocated_to", "date", "priority", "status", "modified"],
                            order_by="modified desc", limit_page_length=1000)
@@ -499,10 +583,17 @@ def action_plan_list(root_organization, disaster_event=None, include_children=0)
         t, u = todo_by_plan.get(p.name), update_by_plan.get(p.name)
         plans.append({"id": p.name, "event": p.disaster_event, "title": _bersih(p.project_name), "type": p.project_type,
                       "organization": p.owner_id, "organization_title": orgnames.get(p.owner_id, ""),
-                      "posko": p.posko, "location": p.location or "", "target": p.target_description or "",
+                      "posko": p.posko or "", "posko_title": posko_titles.get(p.posko, ""),
+                      "location": p.location or "", "target": p.target_description or "",
                       "priority": p.priority or "medium", "progress": flt(p.progress_percent), "status": p.status or "planned",
                       "target_date": str(p.target_finish_date or ""), "pic": p.pic_name or (names.get(t.allocated_to) if t else "") or "Belum ditunjuk",
-                      "pic_account": t.allocated_to if t else "", "todo_status": t.status if t else "",
+                      "pic_account": p.pic_account or (t.allocated_to if t else ""), "todo_status": t.status if t else "",
+                      "related_recovery_project": p.related_recovery_project or "",
+                      "related_recovery_project_title": linked_titles["recovery"].get(p.related_recovery_project, ""),
+                      "related_donor_program": p.related_donor_program or "",
+                      "related_donor_program_title": linked_titles["program"].get(p.related_donor_program, ""),
+                      "related_flow": p.related_flow or "", "related_flow_title": linked_titles["flow"].get(p.related_flow, ""),
+                      "checklist": _action_checklist(p.checklist_json),
                       "last_update": _bersih(u.update_title) if u else "", "last_update_notes": _bersih(u.update_notes) if u else "",
                       "last_update_by": u.created_by_user if u else "", "modified": str(p.modified or "")[:19]})
     return {"plans": plans}
@@ -524,8 +615,13 @@ def action_plan_my_tasks():
     rows = frappe.get_all("RN Recovery Project", filters={"name": ["in", ids], "is_deleted": 0},
                           fields=["name", "disaster_event", "project_name", "project_type", "owner_id", "posko",
                                   "target_description", "location", "priority", "progress_percent", "status",
-                                  "target_finish_date", "pic_name", "modified"],
+                                  "target_finish_date", "pic_name", "pic_account", "related_recovery_project", "related_donor_program",
+                                  "related_flow", "checklist_json", "modified"],
                           order_by="target_finish_date asc, modified desc", limit_page_length=500)
+    linked_titles = _action_related_titles(rows)
+    posko_ids = sorted({p.posko for p in rows if p.posko})
+    posko_titles = {p.name: _bersih(p.title) for p in frappe.get_all(POSKO, filters={"name": ["in", posko_ids or [""]]},
+                                                                      fields=["name", "title"], limit_page_length=1000)}
     plans = []
     for p in rows:
         if p.status in ("completed", "cancelled"):
@@ -533,10 +629,17 @@ def action_plan_my_tasks():
         t = todo_by_id.get(p.name)
         plans.append({"id": p.name, "event": p.disaster_event, "title": _bersih(p.project_name),
                       "type": p.project_type, "organization": p.owner_id, "organization_title": "",
-                      "posko": p.posko or "", "location": p.location or "", "target": p.target_description or "",
+                      "posko": p.posko or "", "posko_title": posko_titles.get(p.posko, ""),
+                      "location": p.location or "", "target": p.target_description or "",
                       "priority": p.priority or "medium", "progress": flt(p.progress_percent),
                       "status": p.status or "planned", "target_date": str(p.target_finish_date or (t.date if t else "")),
-                      "pic": p.pic_name or "", "pic_account": frappe.session.user, "todo_status": t.status if t else "",
+                      "pic": p.pic_name or "", "pic_account": p.pic_account or frappe.session.user, "todo_status": t.status if t else "",
+                      "related_recovery_project": p.related_recovery_project or "",
+                      "related_recovery_project_title": linked_titles["recovery"].get(p.related_recovery_project, ""),
+                      "related_donor_program": p.related_donor_program or "",
+                      "related_donor_program_title": linked_titles["program"].get(p.related_donor_program, ""),
+                      "related_flow": p.related_flow or "", "related_flow_title": linked_titles["flow"].get(p.related_flow, ""),
+                      "checklist": _action_checklist(p.checklist_json),
                       "last_update": "", "last_update_notes": "", "last_update_by": "",
                       "modified": str(p.modified or "")[:19]})
     return {"plans": plans}
@@ -546,7 +649,8 @@ def action_plan_my_tasks():
 @rate_limit(limit=20, seconds=60)
 def action_plan_create(root_organization, target_organization, disaster_event, project_name, project_type,
                        pic_account, target_finish_date, include_children=0, posko=None, target_description=None,
-                       priority="medium", notes=None):
+                       priority="medium", notes=None, related_recovery_project=None, related_donor_program=None,
+                       related_flow=None, checklist_json=None):
     actor = _actor()
     scope = _action_scope(actor, root_organization, include_children)
     if target_organization not in scope:
@@ -557,6 +661,23 @@ def action_plan_create(root_organization, target_organization, disaster_event, p
         p = frappe.db.get_value(POSKO, posko, ["organization", "disaster_event", "title", "address", "city_name"], as_dict=True)
         if not p or p.organization not in scope or (p.disaster_event and p.disaster_event != disaster_event):
             frappe.throw("Posko tidak cocok dengan organisasi atau bencana terpilih.")
+    if related_recovery_project:
+        r = frappe.db.get_value("RN Recovery Project", related_recovery_project,
+                                ["owner_type", "owner_id", "disaster_event", "project_name", "is_deleted"], as_dict=True)
+        if not r or r.owner_type != "organization" or r.owner_id not in scope or r.disaster_event != disaster_event or r.is_deleted:
+            frappe.throw("Program pemulihan tidak cocok dengan organisasi atau bencana.")
+    if related_donor_program:
+        dp = frappe.db.get_value("RN Donor Program", related_donor_program,
+                                 ["owner_type", "owner_id", "disaster_event", "program_name", "status"], as_dict=True)
+        if not dp or dp.owner_type != "organization" or dp.owner_id not in scope or dp.disaster_event != disaster_event or dp.status in ("cancelled", "completed"):
+            frappe.throw("Program tanggap darurat tidak cocok dengan organisasi atau bencana.")
+    if related_flow:
+        flow = frappe.db.get_value("RN Distribution Flow", related_flow,
+                                   ["disaster_event", "source_posko", "destination_posko", "title", "item_name"], as_dict=True)
+        valid_poskos = set(frappe.get_all(POSKO, filters={"organization": ["in", list(scope)]}, pluck="name"))
+        if not flow or flow.disaster_event != disaster_event or not ({flow.source_posko, flow.destination_posko} & valid_poskos):
+            frappe.throw("Rencana/kiriman logistik tidak terkait dengan posko organisasi dan bencana ini.")
+    checklist = _action_checklist(checklist_json)
     people, _ = _action_pic_rows({target_organization})
     pic = next((x for x in people if x["account"] == pic_account), None)
     if not pic:
@@ -578,6 +699,11 @@ def action_plan_create(root_organization, target_organization, disaster_event, p
     doc.owner_type = "organization"
     doc.owner_id = target_organization
     doc.posko = posko
+    doc.pic_account = pic_account
+    doc.related_recovery_project = related_recovery_project
+    doc.related_donor_program = related_donor_program
+    doc.related_flow = related_flow
+    doc.checklist_json = json.dumps(checklist, ensure_ascii=False)
     doc.target_description = (target_description or "").strip()
     doc.location = (p.address or p.city_name or _bersih(p.title)) if posko else ""
     doc.priority = priority
@@ -591,8 +717,13 @@ def action_plan_create(root_organization, target_organization, disaster_event, p
     doc.observed_at = now_datetime()
     doc.version = 1
     doc.insert(ignore_permissions=True)
-    todo = frappe.get_doc({"doctype": "ToDo", "description": "Action Plan: " + project_name +
-                           "\nBuka Action Plan Saya: https://rescue-net.online/rescue-net/pages/cc-organisasi.html",
+    todo_description = _action_todo_description(
+        project_name, 0, checklist,
+        _bersih(p.title) if posko else "",
+        _bersih(r.project_name) if related_recovery_project else "",
+        _bersih(dp.program_name) if related_donor_program else "",
+        _bersih(flow.title or flow.item_name) if related_flow else "")
+    todo = frappe.get_doc({"doctype": "ToDo", "description": todo_description,
                            "allocated_to": user, "date": str(target_finish_date), "priority": _ACTION_PRIORITY[priority],
                            "reference_type": "RN Recovery Project", "reference_name": doc.name, "status": "Open"})
     todo.insert(ignore_permissions=True)
@@ -601,13 +732,16 @@ def action_plan_create(root_organization, target_organization, disaster_event, p
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=30, seconds=60)
-def action_plan_update(root_organization, project_id, progress, update_title, status=None, update_notes=None):
+def action_plan_update(root_organization, project_id, progress, update_title, status=None, update_notes=None,
+                       checklist_state=None, include_children=0):
     actor = _actor()
     if not root_organization or not frappe.db.exists(ORG, root_organization):
         frappe.throw("Organisasi tidak ditemukan.")
-    scope = set(_tree(root_organization))
+    scope = set(_tree(root_organization)) if cint(include_children) else {root_organization}
     p = frappe.db.get_value("RN Recovery Project", project_id,
-                            ["name", "owner_type", "owner_id", "disaster_event", "progress_percent", "status", "version"], as_dict=True)
+                            ["name", "owner_type", "owner_id", "disaster_event", "project_name", "posko", "pic_account",
+                             "related_recovery_project", "related_donor_program", "related_flow", "checklist_json",
+                             "progress_percent", "status", "version"], as_dict=True)
     if not p or p.owner_type != "organization" or p.owner_id not in scope:
         frappe.throw("Action Plan tidak ditemukan pada organisasi ini.", frappe.PermissionError)
     assigned = frappe.db.exists("ToDo", {"reference_type": "RN Recovery Project", "reference_name": p.name,
@@ -621,8 +755,28 @@ def action_plan_update(root_organization, project_id, progress, update_title, st
     status = (status or p.status or "in_progress").lower()
     if status not in _ACTION_STATUS:
         frappe.throw("Status Action Plan tidak valid.")
+    checklist = _action_checklist(p.checklist_json)
+    if checklist_state not in (None, ""):
+        try:
+            state = json.loads(checklist_state) if isinstance(checklist_state, str) else checklist_state
+        except Exception:
+            frappe.throw("Checklist progres tidak terbaca.")
+        if not isinstance(state, list) or len(state) != len(checklist) or any(not isinstance(x, bool) for x in state):
+            frappe.throw("Checklist progres tidak sesuai dengan rencana.")
+        for item, done in zip(checklist, state):
+            item["done"] = done
+        if checklist:
+            progress = round(100 * sum(1 for item in checklist if item["done"]) / len(checklist))
+            status = "completed" if progress == 100 else ("in_progress" if progress > 0 else "planned")
     if status == "completed":
         progress = 100
+        for item in checklist:
+            item["done"] = True
+    elif progress >= 100:
+        progress = 100
+        status = "completed"
+        for item in checklist:
+            item["done"] = True
     update_title = (update_title or "").strip()
     if not update_title:
         frappe.throw("Ringkasan progres wajib diisi.")
@@ -638,11 +792,18 @@ def action_plan_update(root_organization, project_id, progress, update_title, st
     upd.observed_at = now_datetime()
     upd.insert(ignore_permissions=True)
     frappe.db.set_value("RN Recovery Project", p.name,
-                        {"progress_percent": progress, "status": status, "version": int(p.version or 1) + 1,
-                         "observed_at": now_datetime()}, update_modified=True)
+                        {"progress_percent": progress, "status": status,
+                         "checklist_json": json.dumps(checklist, ensure_ascii=False),
+                         "version": int(p.version or 1) + 1, "observed_at": now_datetime()}, update_modified=True)
     todo_status = "Closed" if status == "completed" else ("Cancelled" if status == "cancelled" else "Open")
+    posko_title = frappe.db.get_value(POSKO, p.posko, "title") if p.posko else ""
+    recovery_title = frappe.db.get_value("RN Recovery Project", p.related_recovery_project, "project_name") if p.related_recovery_project else ""
+    program_title = frappe.db.get_value("RN Donor Program", p.related_donor_program, "program_name") if p.related_donor_program else ""
+    flow_title = frappe.db.get_value("RN Distribution Flow", p.related_flow, "title") if p.related_flow else ""
+    description = _action_todo_description(p.project_name, progress, checklist, _bersih(posko_title),
+                                           _bersih(recovery_title), _bersih(program_title), _bersih(flow_title))
     for t in frappe.get_all("ToDo", filters={"reference_type": "RN Recovery Project", "reference_name": p.name,
                                               "status": ["in", ["Open", "Closed"]]}, fields=["name", "allocated_to"]):
         if manager or t.allocated_to == frappe.session.user:
-            frappe.db.set_value("ToDo", t.name, "status", todo_status, update_modified=True)
+            frappe.db.set_value("ToDo", t.name, {"status": todo_status, "description": description}, update_modified=True)
     return {"status": "updated", "progress": progress, "project_status": status, "update": upd.name}

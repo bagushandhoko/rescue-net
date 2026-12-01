@@ -4,8 +4,10 @@
   var METHOD = "rescue_net.api_org_cc.";
   var $ = function (id) { return document.getElementById(id); };
   var E = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var LABEL = { planned: "Rencana", in_progress: "Dikerjakan", completed: "Selesai", on_hold: "Ditunda", cancelled: "Dibatalkan", high: "Tinggi", medium: "Sedang", low: "Rendah" };
-  var CACHE = { org: "", sub: false, options: null, plans: [], dashboard: null, picMode: false, planOrg: {} }, loading = false;
+  var LABEL = { planned: "Rencana", in_progress: "Dikerjakan", completed: "Selesai", on_hold: "Ditunda", cancelled: "Dibatalkan",
+    deploy_posko: "Pengerahan / aktivasi posko", logistics_shipment: "Rencana pengiriman logistik", member_deployment: "Penugasan anggota",
+    emergency_program: "Program tanggap darurat", pemulihan: "Program pemulihan", high: "Tinggi", medium: "Sedang", low: "Rendah" };
+  var CACHE = { org: "", sub: false, event: "", options: null, plans: [], dashboard: null, picMode: false, planOrg: {} }, loading = false;
   function api(name, data, method) { return window.RN_FRAPPE.call(METHOD + name, data || {}, { method: method || "GET" }); }
   function val(id) { return $(id) ? $(id).value : ""; }
   function rootScope() { return { root_organization: val("ccoOrg"), include_children: $("ccoSubBox") && $("ccoSubBox").checked ? 1 : 0 }; }
@@ -33,9 +35,7 @@
     if (val("ccoEvent")) events = events.filter(function (x) { return x.id === val("ccoEvent"); });
     fillSelect("ccoPlanEvent", events.map(function (x) { return { id: x.id, title: x.title }; }), "Pilih bencana");
     if (val("ccoEvent")) $("ccoPlanEvent").value = val("ccoEvent");
-    fillSelect("ccoPlanPosko", (opt.posko || []).filter(function (p) { return !val("ccoPlanEvent") || p.event === val("ccoPlanEvent"); })
-      .map(function (x) { return { id: x.id, title: x.title }; }), "Tanpa posko tertentu");
-    filterPicOptions();
+    currentPlanData();
   }
   function renderPlans(rows) {
     var box = $("ccoActionPlanList"), sum = $("ccoActionPlanSummary"); if (!box || !sum) return;
@@ -45,15 +45,26 @@
     sum.innerHTML = '<div class="cco-plan-stats"><span><b>' + rows.length + '</b> total</span><span><b>' + open + '</b> berjalan/rencana</span><span><b>' + done + '</b> selesai</span>' + (late ? '<span class="cco-plan-late"><b>' + late + '</b> terlambat</span>' : "") + "</div>";
     box.innerHTML = rows.length ? rows.map(function (p) {
       var pct = Math.max(0, Math.min(100, Math.round(Number(p.progress || 0))));
+      var checklist = Array.isArray(p.checklist) ? p.checklist : [];
+      var checklistHtml = checklist.length ? '<div class="cco-plan-checklist"><b>Checklist</b><ul>' + checklist.map(function (x, i) {
+        return '<li><label><input type="checkbox" name="checklist_item" value="' + i + '"' + (x.done ? " checked" : "") + '> ' + E(x.text) + '</label></li>';
+      }).join("") + "</ul></div>" : "";
+      var linked = [
+        p.related_recovery_project_title ? "Pemulihan: " + p.related_recovery_project_title : "",
+        p.related_donor_program_title ? "Program darurat: " + p.related_donor_program_title : "",
+        p.related_flow_title ? "Logistik: " + p.related_flow_title : ""
+      ].filter(Boolean);
       return '<article class="cco-plan-card"><div class="cco-plan-top"><div><b>' + E(p.title) + '</b> <span class="cco-chip ' + statusClass(p.status) + '">' + E(LABEL[p.status] || p.status) + '</span>' +
         (CACHE.sub && p.organization_title ? ' <small class="cco-org">' + E(p.organization_title) + '</small>' : "") +
-        '<div class="small">' + E(p.type || "Kegiatan") + (p.posko ? " · " + E(p.posko) : p.location ? " · " + E(p.location) : "") + "</div></div>" +
+        '<div class="small">' + E(p.type || "Kegiatan") + (p.posko ? " · " + E(p.posko_title || p.posko) : p.location ? " · " + E(p.location) : "") + "</div></div>" +
         '<span class="cco-plan-due' + (p.target_date && new Date(p.target_date + "T23:59:59") < new Date() && !["completed", "cancelled"].includes(p.status) ? " cco-plan-late" : "") + '">' + E(dueText(p.target_date)) + "</span></div>" +
         (p.target ? '<p class="small cco-plan-target">' + E(p.target) + "</p>" : "") +
+        (linked.length ? '<div class="cco-plan-meta">' + linked.map(E).join(" · ") + "</div>" : "") +
         '<div class="cco-plan-meta">PIC: <b>' + E(p.pic || "Belum ditunjuk") + "</b> · Prioritas " + E(LABEL[p.priority] || p.priority || "Sedang") + "</div>" +
         '<div class="cco-plan-progress"><span style="width:' + pct + '%"></span></div><div class="cco-plan-meta">Progres <b>' + pct + "%</b>" + (p.last_update ? " · Terakhir: " + E(p.last_update) : "") + "</div>" +
-        '<details class="cco-plan-update"><summary>Catat progres Action Plan</summary><form data-plan-update="' + E(p.id) + '"><div class="cco-plan-form-grid">' +
-        '<label>Progres (%)<input name="progress" type="number" min="0" max="100" value="' + pct + '" required></label>' +
+        '<details class="cco-plan-update"><summary>Laporkan progres / checklist</summary><form data-plan-update="' + E(p.id) + '"><div class="cco-plan-form-grid">' +
+        checklistHtml +
+        '<label>Progres (%)<input name="progress" type="number" min="0" max="100" value="' + pct + '"' + (checklist.length ? " readonly" : "") + ' required></label>' +
         '<label>Status<select name="status"><option value="planned"' + (p.status === "planned" ? " selected" : "") + '>Rencana</option><option value="in_progress"' + (p.status === "in_progress" ? " selected" : "") + '>Dikerjakan</option><option value="on_hold"' + (p.status === "on_hold" ? " selected" : "") + '>Ditunda</option><option value="completed"' + (p.status === "completed" ? " selected" : "") + '>Selesai</option></select></label>' +
         '<label class="cco-plan-wide">Ringkasan progres<input name="update_title" required placeholder="Contoh: tenda keluarga mulai dipasang"></label>' +
         '<label class="cco-plan-wide">Catatan<textarea name="update_notes" rows="2" placeholder="Rincian, kendala, atau kebutuhan tindak lanjut"></textarea></label></div><div class="cco-plan-submit"><button class="btn mini" type="submit">Simpan progres</button><span role="status"></span></div></form></details></article>';
@@ -64,9 +75,9 @@
     var scope = rootScope(), ev = val("ccoEvent");
     loading = true;
     try {
-      if (!CACHE.options || CACHE.org !== scope.root_organization || CACHE.sub !== !!scope.include_children) {
-        CACHE.options = await api("action_plan_options", scope);
-        CACHE.org = scope.root_organization; CACHE.sub = !!scope.include_children;
+      if (!CACHE.options || CACHE.org !== scope.root_organization || CACHE.sub !== !!scope.include_children || CACHE.event !== ev) {
+        CACHE.options = await api("action_plan_options", Object.assign({}, scope, { disaster_event: ev }));
+        CACHE.org = scope.root_organization; CACHE.sub = !!scope.include_children; CACHE.event = ev;
       }
       CACHE.dashboard = d;
       fillFormOptions(d, CACHE.options);
@@ -87,11 +98,26 @@
   function currentPlanData() {
     if (!CACHE.options) return;
     var target = val("ccoPlanOrg"), event = val("ccoPlanEvent");
-    fillSelect("ccoPlanPosko", (CACHE.options.posko || []).filter(function (p) {
-      return p.organization === target && (!event || p.event === event);
-    }).map(function (p) { return { id: p.id, title: p.title }; }), "Tanpa posko tertentu");
+    function byScope(rows) { return (rows || []).filter(function (x) {
+      return (!x.organization || x.organization === target) && (!event || !x.event || x.event === event);
+    }).map(function (x) { return { id: x.id, title: x.title }; }); }
+    fillSelect("ccoPlanPosko", byScope(CACHE.options.posko), "Tanpa posko tertentu");
+    fillSelect("ccoPlanRecovery", byScope(CACHE.options.recovery), "Tidak ditautkan");
+    fillSelect("ccoPlanProgram", byScope(CACHE.options.program), "Tidak ditautkan");
+    fillSelect("ccoPlanFlow", byScope(CACHE.options.flows), "Tidak ditautkan");
     filterPicOptions();
   }
+  document.addEventListener("change", function (e) {
+    if (!e.target.matches("input[name=checklist_item]")) return;
+    var form = e.target.closest("form[data-plan-update]");
+    if (!form) return;
+    var items = Array.prototype.slice.call(form.querySelectorAll("input[name=checklist_item]"));
+    var done = items.filter(function (x) { return x.checked; }).length;
+    var progress = form.querySelector("input[name=progress]");
+    if (progress && items.length) progress.value = Math.round(done * 100 / items.length);
+    var status = form.querySelector("select[name=status]");
+    if (status && items.length) status.value = done === items.length ? "completed" : done ? "in_progress" : "planned";
+  });
   document.addEventListener("submit", async function (e) {
     var form = e.target;
     if (form.id === "ccoPlanCreateForm") {
@@ -102,7 +128,10 @@
         await api("action_plan_create", Object.assign({}, scope, { target_organization: val("ccoPlanOrg"), disaster_event: val("ccoPlanEvent"),
           project_name: form.project_name.value.trim(), project_type: form.project_type.value, posko: val("ccoPlanPosko") || null,
           pic_account: val("ccoPlanPic"), target_finish_date: form.target_finish_date.value,
-          target_description: form.target_description.value.trim(), priority: form.priority.value, notes: form.notes.value.trim() }), "POST");
+          target_description: form.target_description.value.trim(), priority: form.priority.value, notes: form.notes.value.trim(),
+          related_recovery_project: val("ccoPlanRecovery") || null, related_donor_program: val("ccoPlanProgram") || null,
+          related_flow: val("ccoPlanFlow") || null,
+          checklist_json: JSON.stringify(form.checklist.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean)) }), "POST");
         form.reset(); currentDashboard(); msg.textContent = "Rencana tersimpan dan tugas sudah diberikan ke PIC.";
       } catch (err) { msg.textContent = "Gagal menyimpan: " + (err.message || err); }
       finally { button.disabled = false; }
@@ -116,6 +145,7 @@
         var sc = CACHE.picMode ? { root_organization: CACHE.planOrg[planId], include_children: 0 } : rootScope();
         await api("action_plan_update", Object.assign({}, sc, { project_id: planId, progress: form.progress.value,
           status: form.status.value, update_title: form.update_title.value.trim(), update_notes: form.update_notes.value.trim(),
+          checklist_state: JSON.stringify(Array.prototype.map.call(form.querySelectorAll("input[name=checklist_item]"), function (x) { return x.checked; })),
           include_children: sc.include_children }), "POST");
         status.textContent = "Progres tersimpan.";
         if (CACHE.picMode) {

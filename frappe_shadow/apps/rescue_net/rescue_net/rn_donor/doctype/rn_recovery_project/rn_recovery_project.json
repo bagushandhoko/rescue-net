@@ -13,6 +13,10 @@
   "owner_id",
   "posko",
   "target_description",
+  "checklist_json",
+  "related_flow",
+  "related_donor_program",
+  "related_recovery_project",
   "location",
   "priority",
   "target_amount",
@@ -21,6 +25,7 @@
   "status",
   "start_date",
   "target_finish_date",
+  "pic_account",
   "pic_name",
   "pic_phone",
   "notes",
@@ -161,6 +166,35 @@
    "label": "Deleted At",
    "fieldtype": "Datetime",
    "read_only": 1
+  },
+  {
+   "fieldname": "pic_account",
+   "label": "PIC Account",
+   "fieldtype": "Link",
+   "options": "RN User Account"
+  },
+  {
+   "fieldname": "related_recovery_project",
+   "label": "Related Recovery Project",
+   "fieldtype": "Link",
+   "options": "RN Recovery Project"
+  },
+  {
+   "fieldname": "related_donor_program",
+   "label": "Related Emergency Program",
+   "fieldtype": "Link",
+   "options": "RN Donor Program"
+  },
+  {
+   "fieldname": "related_flow",
+   "label": "Related Distribution Flow",
+   "fieldtype": "Link",
+   "options": "RN Distribution Flow"
+  },
+  {
+   "fieldname": "checklist_json",
+   "label": "Action Checklist",
+   "fieldtype": "Long Text"
   }
  ],
  "permissions": [

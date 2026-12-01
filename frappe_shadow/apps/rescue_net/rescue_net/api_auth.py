@@ -1008,3 +1008,75 @@ def account_status():
         "rn_status": rn_status,
         "registered": sm or rn_status == "active",
     }
+
+
+# ---- Lupa password lewat email (owner 2026-12-01) ----
+# Halaman /update-password bawaan Frappe tidak terbuka di domain publik (nginx hanya
+# meneruskan rescue_net.api_*), jadi tautan reset mengarah ke pages/reset-password.html.
+# Kunci disimpan dengan format yang sama dengan Frappe (User.reset_password_key = sha256).
+RESET_LINK_TTL_SEC = 60 * 60
+
+
+def _sha256(text):
+    import hashlib
+
+    return hashlib.sha256((text or "").encode()).hexdigest()
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=5, seconds=60 * 60)
+def lupa_password(email=None):
+    """Kirim tautan buat password baru ke email. Jawaban selalu sama (tidak membocorkan akun)."""
+    pesan = {"ok": True, "message": "Jika email ini terdaftar, tautan untuk membuat password baru sudah dikirim."}
+    email = (email or "").strip().lower()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 140:
+        return pesan
+    try:
+        user = frappe.db.get_value("User", {"email": email, "enabled": 1}, "name")
+        if not user or user in ("Administrator", "Guest"):
+            return pesan
+        key = frappe.generate_hash(length=40)
+        frappe.db.set_value("User", user, {
+            "reset_password_key": _sha256(key),
+            "last_reset_password_key_generated_on": now_datetime(),
+        }, update_modified=False)
+        link = frappe.utils.get_url("/rescue-net/pages/reset-password.html?key=" + key)
+        nama = frappe.db.get_value("User", user, "full_name") or user
+        frappe.sendmail(
+            recipients=[frappe.db.get_value("User", user, "email") or user],
+            subject="Rescue-Net: buat password baru",
+            message=(
+                f"<p>Halo {frappe.utils.escape_html(nama)},</p>"
+                "<p>Ada permintaan membuat password baru untuk akun Rescue-Net Anda. "
+                f"Klik tautan berikut (berlaku 1 jam):</p><p><a href=\"{link}\">{link}</a></p>"
+                "<p>Jika Anda tidak meminta ini, abaikan email ini; password lama tetap berlaku.</p>"
+            ),
+            delayed=False,
+        )
+    except Exception:
+        frappe.clear_messages()
+        frappe.log_error(title="RN lupa_password gagal", message=frappe.get_traceback())
+    return pesan
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=10, seconds=60 * 60)
+def reset_password_key(key=None, new_password=None):
+    """Simpan password baru memakai kunci dari email lupa password."""
+    from frappe.utils import get_datetime
+    from frappe.utils.password import update_password
+
+    key = (key or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9]{20,64}", key):
+        frappe.throw("Tautan tidak valid. Minta tautan baru dari halaman Masuk.")
+    row = frappe.db.get_value("User", {"reset_password_key": _sha256(key)},
+                              ["name", "enabled", "last_reset_password_key_generated_on"], as_dict=True)
+    if not row or not row.enabled:
+        frappe.throw("Tautan tidak valid atau sudah dipakai. Minta tautan baru dari halaman Masuk.")
+    dibuat = row.last_reset_password_key_generated_on
+    if not dibuat or (now_datetime() - get_datetime(dibuat)).total_seconds() > RESET_LINK_TTL_SEC:
+        frappe.throw("Tautan sudah kedaluwarsa (lebih dari 1 jam). Minta tautan baru dari halaman Masuk.")
+    _check_password_strength(new_password)
+    update_password(row.name, new_password, logout_all_sessions=True)
+    frappe.db.set_value("User", row.name, "reset_password_key", "", update_modified=False)
+    return {"ok": True, "message": "Password baru tersimpan. Silakan masuk."}

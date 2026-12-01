@@ -382,10 +382,24 @@
       forgot.addEventListener("click", function (e) {
         e.preventDefault();
         var input = document.querySelector('#loginForm input[name="email"]');
-        var email = input ? input.value : "";
-        window.location.href =
-          FRAPPE_BASE + "/update-password" +
-          (email ? "?email=" + encodeURIComponent(email) : "");
+        var email = input ? String(input.value || "").trim() : "";
+        if (!email || email.indexOf("@") < 1) {
+          setMessage("loginMessage", "Isi email akun Anda di kolom Email, lalu klik \"Lupa password?\" lagi.", true);
+          if (input) input.focus();
+          return;
+        }
+        setMessage("loginMessage", "Mengirim tautan reset…");
+        frappeRequest("/api/method/rescue_net.api_auth.lupa_password", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ email: email }).toString()
+        }).then(function () {
+          setMessage("loginMessage", "Jika email ini terdaftar, tautan untuk membuat password baru sudah dikirim. Periksa kotak masuk dan folder spam.");
+        }).catch(function (err) {
+          setMessage("loginMessage", err && err.status === 429
+            ? "Terlalu sering. Coba lagi beberapa menit lagi."
+            : "Gagal mengirim. Coba lagi nanti.", true);
+        });
       });
     }
 

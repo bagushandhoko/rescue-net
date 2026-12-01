@@ -110,7 +110,8 @@ def dashboard(organization, disaster_event=None, include_children=0):
     if event:
         pf["disaster_event"] = event
     poskos = frappe.get_all(POSKO, filters=pf, fields=["name", "title", "posko_type", "organization", "operational_status",
-                                                       "verification_status", "disaster_event", "city_name", "modified"],
+                                                       "verification_status", "disaster_event", "city_name", "modified", "latitude",
+                                                       "longitude", "address"],
                             limit_page_length=500)
     names = [p.name for p in poskos] or [""]
     ptitle = {p.name: _bersih(p.title) for p in poskos}
@@ -162,7 +163,7 @@ def dashboard(organization, disaster_event=None, include_children=0):
                       "kebutuhan": need_by.get(p.name, 0), "kiriman_jalan": flow_by.get(p.name, 0),
                       "metrics": r.get("metrics") or {}, "href": (r.get("href") or "posko-detail.html") + "?id=" + p.name
                       + (("&event=" + (event or p.disaster_event or "")) if (event or p.disaster_event) else ""),
-                      "update_jam": _jam(p.modified)})
+                      "update_jam": _jam(p.modified), "lat": p.latitude, "lng": p.longitude, "alamat": p.address})
 
     # ---- perlu tindakan -------------------------------------------------------------------------------------------
     aksi = []
@@ -227,6 +228,30 @@ def dashboard(organization, disaster_event=None, include_children=0):
         aksi.append({"level": "kuning", "teks": f"{tunggu_don} donasi program menunggu konfirmasi",
                      "href": next(p["href"] for p in program if p["donasi_menunggu"]) + "&kelola=1"})
 
+    # ---- armada (helikopter, kapal, truk, lowbed) & alat berat milik organisasi (owner 2026-12-01) -----------------
+    armada = []
+    for a in frappe.get_all("RN Transport Space", filters={"coordination_posko": ["in", names], "transport_status": ["!=", "cancelled"]},
+                            fields=["name", "title", "transport_type", "transport_status", "position_lat", "position_lng",
+                                    "route_origin", "route_destination", "capacity_weight_kg", "carries_heavy_equipment",
+                                    "coordination_posko", "modified"], order_by="modified desc", limit_page_length=100):
+        armada.append({"id": a.name, "title": _bersih(a.title), "moda": a.transport_type, "status": a.transport_status,
+                       "lat": a.position_lat, "lng": a.position_lng, "dari": a.route_origin, "ke": a.route_destination,
+                       "kapasitas_kg": flt(a.capacity_weight_kg), "alat_berat": cint(a.carries_heavy_equipment),
+                       "posko": ptitle.get(a.coordination_posko), "update_jam": _jam(a.modified),
+                       "href": next((t["href"] for t in tabel if t["id"] == a.coordination_posko), "posko-detail.html?id=" + a.coordination_posko)})
+    alat = []
+    for r in frappe.get_all("RN Resource Profile", filters={"owner_type": "organization", "owner_id": ["in", list(orgs)]},
+                            fields=["name", "resource_name", "resource_type", "category", "quantity", "unit", "availability_status",
+                                    "current_location", "owner_id", "disaster_event"], order_by="modified desc", limit_page_length=200):
+        if event and r.disaster_event and r.disaster_event != event:
+            continue
+        alat.append({"id": r.name, "nama": _bersih(r.resource_name), "jenis": r.resource_type, "kategori": r.category,
+                     "jumlah": flt(r.quantity), "satuan": r.unit, "status": r.availability_status, "lokasi": r.current_location,
+                     "organisasi": org_title.get(r.owner_id),
+                     "href": "resource-profile.html" + (("?event=" + (event or r.disaster_event)) if (event or r.disaster_event) else "")})
+    heli = sum(int(x["jumlah"] or 1) for x in alat if (x["kategori"] or "") == "helikopter") or sum(1 for a in armada if a["moda"] == "udara")
+    berat = sum(int(x["jumlah"] or 1) for x in alat if (x["jenis"] or "") in ("heavy_equipment", "alat_berat"))
+
     # ---- aktivitas (rincian, anggota boleh lihat organisasi tertutupnya) ---------------------------------------------
     ev_list = sorted({p.disaster_event for p in poskos if p.disaster_event} | {x.disaster_event for x in prog_rows if x.disaster_event})
     if event:
@@ -266,6 +291,7 @@ def dashboard(organization, disaster_event=None, include_children=0):
             "relawan_aktif": sum(v for k, v in rel.items() if k in ("accepted", "checked_in", "in_progress")),
             "relawan_selesai": rel.get("completed", 0), "kiriman_berjalan": len(flows),
             "laporan_warga": len(rep_rows), "laporan_menunggu": len(rep_tunggu),
+            "helikopter": heli, "alat_berat": berat, "armada_jalan": sum(1 for a in armada if a["status"] == "in_transit"),
             "program": len(program), "program_dana": sum(p["terkumpul"] for p in program),
             "posko_kritis": sum(1 for p in poskos if (p.operational_status or "") in ("critical", "urgent"))}),
         "anggota": {"per_status": dict(st_mem), "per_peran": dict(peran_mem), "menunggu": menunggu, "baru": baru},
@@ -279,7 +305,7 @@ def dashboard(organization, disaster_event=None, include_children=0):
                      "jumlah": flt(f.quantity), "satuan": f.unit, "status": f.flow_status,
                      "umur_jam": _jam(f.modified)} for f in flows[:40]],
         "posko": tabel, "peran_posko": [dict(r, metrics=dict(r.get("metrics") or {})) for r in (pub.get("roles") or [])] if isinstance(pub.get("roles"), list) else [dict(v, metrics=dict(v.get("metrics") or {})) for v in (pub.get("roles") or {}).values()],
-        "program": program,
+        "program": program, "armada": armada, "alat": alat,
         "perlu_tindakan": aksi,
         "aktivitas": items[:80], "aktivitas_per_jenis": dict(sums),
         "diperbarui": str(now_datetime())[:19],

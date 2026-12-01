@@ -6,6 +6,7 @@
   <link rel="manifest" href="../manifest.webmanifest">
   <meta name="theme-color" content="#ef523d">
   <title>Rescue-Net | Control Centre Organisasi</title>
+  <link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="../assets/css/style.css?v=warna-20261122">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,6 +23,7 @@
     tr.cco-klik{cursor:pointer}tr.cco-klik:hover td{background:#fff7f2}
     a.cco-prog{display:block;margin-bottom:8px;padding:8px;border:1px solid #eadfdb;border-radius:10px;text-decoration:none;color:inherit}a.cco-prog:hover{border-color:#c2410c}
     .cco-org{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:6px;padding:0 6px;font-size:11px}
+    .cco-pin{font-size:20px;line-height:26px;text-align:center;background:none;border:0}
     .cco-sub{display:inline-flex;align-items:center;gap:6px;font-size:13px}.cco-scope{margin:0 0 10px}
     #cc-program h3{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
     .cco-row{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
@@ -100,11 +102,14 @@
     <div id="ccoBody" hidden>
       <p class="small cco-scope" id="ccoScope"></p>
       <div class="cco-grid" id="ccoKpi"></div>
+      <section class="cco-card" id="cc-peta"><h3>🗺️ Peta operasi (GIS) <small class="small" id="ccoMapInfo"></small></h3><div id="ccoMap" style="height:360px;border-radius:10px"></div>
+        <p class="small">● hijau aktif · ● oranye urgent · ● merah kritis · 🚁 helikopter · 🚢 kapal · 🚚 truk/darat. Klik penanda untuk detail.</p></section>
       <div class="cco-row">
         <div>
           <section class="cco-card"><h3>⚠️ Perlu tindakan</h3><div class="cco-aksi" id="ccoAksi"></div></section>
           <section class="cco-card" id="cc-posko"><h3>🏕️ Posko organisasi</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoPosko"></table></div></section>
           <section class="cco-card" id="cc-kebutuhan"><h3>📦 Kebutuhan terbuka</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoNeeds"></table></div></section>
+          <section class="cco-card" id="cc-armada"><h3>🚁 Armada &amp; 🚜 alat berat</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoArmada"></table></div><div class="cco-scroll" style="margin-top:10px"><table class="cco-tbl" id="ccoAlat"></table></div></section>
           <section class="cco-card" id="cc-kiriman"><h3>🚚 Kiriman logistik berjalan</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoFlows"></table></div></section>
         </div>
         <div>
@@ -122,7 +127,8 @@
 <script src="../assets/js/rn-drill-banner.js?v=kb-20261101"></script>
 <script src="../assets/js/rn-ui.js?v=fix-20261120c"></script>
 <script src="../assets/js/rn-verif-badge.js?v=vbadge-20261008"></script>
-<script src="../assets/js/cc-organisasi.js?v=cco-20261201b"></script>
+<script src="../assets/vendor/leaflet/leaflet.js"></script>
+<script src="../assets/js/cc-organisasi.js?v=cco-20261201c"></script>
 <script src="../assets/js/session-role.js?v=pill-20261201"></script>
 <script src="../assets/js/rn-public-header.js?v=publik-20261124"></script>
 <script src="../assets/js/rn-layout-mode.js?v=huruf100-20261111"></script>

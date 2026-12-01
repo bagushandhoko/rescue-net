@@ -9,7 +9,7 @@
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var LBL = { critical: "kritis", urgent: "urgent", active: "aktif", normal: "normal", self_reported: "lapor mandiri", verified: "terverifikasi",
     community_verified: "diverifikasi komunitas", official_verified: "terverifikasi resmi", planned: "direncanakan", assigned_pickup: "menunggu dijemput",
-    dispatched: "diberangkatkan", in_transit: "dalam perjalanan", arrived: "tiba", stock_transferred: "stok dipindah", open: "terbuka",
+    dispatched: "diberangkatkan", in_transit: "dalam perjalanan", available: "siaga", reserved: "dipesan", arrived: "tiba", stock_transferred: "stok dipindah", open: "terbuka",
     needs_review: "perlu dicek", accepted: "diterima", checked_in: "hadir", in_progress: "bertugas", completed: "selesai", cancelled: "batal",
     submitted: "baru masuk", pending_verification: "menunggu verifikasi", rejected: "ditolak", approved: "disetujui", pending: "menunggu",
     owner: "pemilik", deputy: "wakil", staff: "staf", member: "anggota" };
@@ -97,7 +97,9 @@
       ["Anggota", r.anggota_disetujui, r.anggota_menunggu ? r.anggota_menunggu + " menunggu persetujuan" : "tidak ada yang menunggu", r.anggota_menunggu ? "kuning" : "", "#cc-anggota"],
       ["Relawan aktif", r.relawan_aktif, n(r.penugasan_relawan) + " penugasan", "", "management-relawan.html"],
       ["Pengungsi", r.pengungsi, "di shelter organisasi", "", "#cc-posko"],
-      ["Porsi dapur", r.porsi, "total dimasak", "", "#cc-posko"],
+      ["Dapur umum (porsi)", r.porsi, "total dimasak", "", "#cc-posko"],
+      ["Helikopter", r.helikopter, n(r.armada_jalan) + " armada sedang jalan", "", "#cc-armada"],
+      ["Alat berat", r.alat_berat, "unit milik organisasi", "", "#cc-armada"],
       ["Pasien", r.pasien, "dilayani posko medis", "", "#cc-posko"],
       ["Kebutuhan terbuka", r.kebutuhan_terbuka, "permintaan logistik", r.kebutuhan_terbuka ? "kuning" : "", "#cc-kebutuhan"],
       ["Kiriman berjalan", r.kiriman_berjalan, n(r.kiriman_diterima) + " diterima · " + n(r.kiriman_keluar) + " keluar", "", "#cc-kiriman"],
@@ -106,6 +108,14 @@
       ["Orang hilang / ditemukan", n(r.dicari) + " / " + n(r.ditemukan), "laporan SAR", "", "search-found.html" + (EVENT ? "?event=" + encodeURIComponent(EVENT) : "")]
     ];
     $("ccoKpi").innerHTML = kpi.map(function (k) { return '<a class="cco-kpi ' + (k[3] || "") + '" href="' + E(k[4]) + '"><small>' + E(k[0]) + "</small><b>" + (typeof k[1] === "string" ? E(k[1]) : n(k[1])) + "</b><small>" + E(k[2]) + "</small></a>"; }).join("");
+
+    peta(d);
+    var am = d.armada || [], al = d.alat || [];
+    var IK = { udara: "🚁", laut: "🚢", darat: "🚚", lainnya: "🚜" };
+    $("ccoArmada").innerHTML = "<tr><th>Armada</th><th>Rute</th><th>Status</th><th>Update</th></tr>" + (am.map(function (x) {
+      return '<tr class="cco-klik" data-href="' + E(x.href) + '"><td>' + (IK[x.moda] || "🚚") + " " + link(x.href, E(x.title)) + (x.alat_berat ? ' <span class="cco-chip">angkut alat berat</span>' : "") + '<br><small class="small">' + E(x.posko || "") + (x.kapasitas_kg ? " · " + n(x.kapasitas_kg) + " kg" : "") + "</small></td><td>" + E(x.dari || "-") + " → " + E(x.ke || "-") + '</td><td><span class="cco-chip">' + E(L(x.status)) + "</span></td><td>" + umur(x.update_jam) + " lalu</td></tr>"; }).join("") || '<tr><td colspan="4">Belum ada armada tercatat.</td></tr>');
+    $("ccoAlat").innerHTML = "<tr><th>Alat / sumber daya</th><th>Jumlah</th><th>Lokasi kerja</th><th>Status</th></tr>" + (al.map(function (x) {
+      return '<tr class="cco-klik" data-href="' + E(x.href) + '"><td>' + link(x.href, E(x.nama)) + '<br><small class="small">' + E(x.kategori || x.jenis || "") + "</small>" + orgTag(x.organisasi, o.title) + "</td><td>" + n(x.jumlah) + " " + E(x.satuan || "") + "</td><td>" + E(x.lokasi || "-") + '</td><td><span class="cco-chip">' + E({ limited: "sedang bekerja", unavailable: "terpakai penuh", available: "siaga", maintenance: "perawatan" }[x.status] || x.status || "-") + "</span></td></tr>"; }).join("") || '<tr><td colspan="4">Belum ada alat tercatat.</td></tr>');
 
     var ak = d.perlu_tindakan || [];
     $("ccoAksi").innerHTML = ak.length ? ak.map(function (a) {
@@ -148,6 +158,37 @@
     $("ccoFeed").innerHTML = it.length ? it.map(function (x) {
       return "<div><small>" + E(x.waktu) + " · " + E(x.label || x.jenis) + (x.bencana ? " · " + E(x.bencana) : "") + "</small><br>" + (x.href ? '<a href="' + E(x.href) + '">' + E(x.teks) + "</a>" : E(x.teks)) + "</div>"; }).join("")
       : '<p class="small">Belum ada aktivitas.</p>';
+  }
+
+  // ---- peta GIS: posko (warna status) + armada (posisi terakhir) ----
+  var MAP = null, LAY = null, FIT = "";
+  function peta(d) {
+    var el = $("ccoMap"); if (!el || !window.L) return;
+    if (!MAP) {
+      MAP = L.map(el, { scrollWheelZoom: false });
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(MAP);
+      LAY = L.layerGroup().addTo(MAP);
+    }
+    LAY.clearLayers();
+    var pts = [], WR = { critical: "#b42318", urgent: "#d97706", active: "#15803d", normal: "#15803d" };
+    (d.posko || []).forEach(function (p) {
+      if (p.lat == null || p.lng == null) return;
+      pts.push([p.lat, p.lng]);
+      L.circleMarker([p.lat, p.lng], { radius: 8, color: "#fff", weight: 2, fillColor: WR[p.status] || "#2563eb", fillOpacity: .95 })
+        .bindPopup("<b>" + E(p.title) + "</b><br>" + E(p.type_label || p.type) + " · " + E(L(p.status)) + (p.alamat ? "<br>" + E(p.alamat) : "") +
+          "<br>Kebutuhan " + n(p.kebutuhan) + " · kiriman jalan " + n(p.kiriman_jalan) + '<br><a href="' + E(p.href) + '">Buka detail →</a>').addTo(LAY);
+    });
+    var IK = { udara: "🚁", laut: "🚢", darat: "🚚" };
+    (d.armada || []).forEach(function (a) {
+      if (a.lat == null || a.lng == null) return;
+      pts.push([a.lat, a.lng]);
+      L.marker([a.lat, a.lng], { icon: L.divIcon({ className: "cco-pin", html: IK[a.moda] || "🚜", iconSize: [26, 26] }) })
+        .bindPopup("<b>" + E(a.title) + "</b><br>" + E(a.dari || "") + " → " + E(a.ke || "") + "<br>" + E(L(a.status)) + '<br><a href="' + E(a.href) + '">Buka detail →</a>').addTo(LAY);
+    });
+    $("ccoMapInfo").textContent = (d.posko || []).filter(function (p) { return p.lat != null; }).length + " posko · " + (d.armada || []).filter(function (a) { return a.lat != null; }).length + " armada di peta";
+    var key = ORG + "|" + SUB + "|" + EVENT;
+    if (pts.length && FIT !== key) { FIT = key; MAP.fitBounds(pts, { padding: [24, 24], maxZoom: 12 }); }
+    setTimeout(function () { MAP.invalidateSize(); }, 50);
   }
 
   // seluruh baris tabel bisa diklik ke detail

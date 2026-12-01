@@ -57,6 +57,7 @@
     "auth.html": [M, "registrasi", "Registrasi akun & organisasi"],
     "organisasi-posko.html": [M, "organisasi", "Organisasi terbuka & tertutup"],
     "koordinasi-organisasi.html": [M, "organisasi", "Koordinasi organisasi (termasuk backup data organisasi)"],
+    "cc-organisasi.html": [M, "h-cc-organisasi", "Control Centre Organisasi"],
     "verification-approval.html": [M, "verifikasi", "Verifikasi berjenjang"],
     "tawarkan-alat.html": [M, "alat-kerja", "Recovery Program & Alat Kerja"],
     "penyedia-alat.html": [M, "alat-kerja", "Posko Alat Kerja & Tawarkan Alat"],

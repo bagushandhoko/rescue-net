@@ -22,6 +22,12 @@
         icon: "organisasi"
       },
       {
+        // owner 2026-12-01: dashboard khusus pengurus organisasi (pantau semua aktivitas organisasinya)
+        label: "Control Centre Organisasi",
+        href: "cc-organisasi.html",
+        icon: "organisasi"
+      },
+      {
         // owner 2026-11-22: menu khusus organisasi tertutup sesuai template operasi (BNPB/TNI/PMI)
         label: "Menu Instansi",
         href: "menu-instansi.html",

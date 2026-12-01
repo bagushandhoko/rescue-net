@@ -379,28 +379,60 @@
 
     var forgot = document.getElementById("forgotLink");
     if (forgot) {
-      forgot.addEventListener("click", function (e) {
-        e.preventDefault();
-        var input = document.querySelector('#loginForm input[name="email"]');
-        var email = input ? String(input.value || "").trim() : "";
+      // owner 2026-12-01: klik "Lupa password?" membuka kotak tepat di bawahnya (pesan terlihat di sana)
+      var box = null;
+      function buatKotak() {
+        box = document.createElement("div");
+        box.id = "forgotBox";
+        box.setAttribute("role", "region");
+        box.style.cssText = "margin:8px 0 12px;padding:12px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(255,255,255,.7)";
+        box.innerHTML =
+          '<div style="font-weight:700;margin-bottom:6px">Lupa password</div>' +
+          '<div style="font-size:13px;opacity:.8;margin-bottom:8px">Masukkan email akun Anda. Kami kirim tautan untuk membuat password baru.</div>' +
+          '<input type="email" id="forgotEmail" autocomplete="email" placeholder="nama@contoh.com" style="width:100%;box-sizing:border-box">' +
+          '<div style="display:flex;gap:8px;margin-top:8px">' +
+          '<button type="button" class="btn primary" id="forgotSend">Kirim tautan</button>' +
+          '<button type="button" class="btn" id="forgotClose">Tutup</button></div>' +
+          '<span class="form-message" id="forgotMessage" role="alert" style="display:block;margin-top:8px"></span>';
+        var row = forgot.closest("label") || forgot.parentNode;
+        row.parentNode.insertBefore(box, row.nextSibling);
+        box.querySelector("#forgotClose").addEventListener("click", function () { box.hidden = true; });
+        box.querySelector("#forgotEmail").addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") { ev.preventDefault(); kirim(); }
+        });
+        box.querySelector("#forgotSend").addEventListener("click", kirim);
+      }
+      function kirim() {
+        var inp = document.getElementById("forgotEmail");
+        var btn = document.getElementById("forgotSend");
+        var email = String(inp.value || "").trim();
         if (!email || email.indexOf("@") < 1) {
-          setMessage("loginMessage", "Isi email akun Anda di kolom Email, lalu klik \"Lupa password?\" lagi.", true);
-          if (input) input.focus();
-          return;
+          setMessage("forgotMessage", "Isi email akun Anda.", true); inp.focus(); return;
         }
-        setMessage("loginMessage", "Mengirim tautan reset…");
+        btn.disabled = true;
+        setMessage("forgotMessage", "Mengirim tautan… (beberapa detik)");
         frappeRequest("/api/method/rescue_net.api_auth.lupa_password", {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({ email: email }).toString()
         }).then(function (res) {
-          if (res && res.ok === false) { setMessage("loginMessage", res.message || "Layanan email belum aktif.", true); return; }
-          setMessage("loginMessage", "Tautan untuk membuat password baru sudah dikirim ke email Anda. Periksa kotak masuk dan folder spam.");
+          if (res && res.ok === false) { setMessage("forgotMessage", res.message || "Gagal mengirim.", true); return; }
+          setMessage("forgotMessage", "Tautan untuk membuat password baru sudah dikirim ke email Anda. Periksa kotak masuk dan folder spam.");
         }).catch(function (err) {
-          setMessage("loginMessage", err && err.status === 429
+          setMessage("forgotMessage", err && err.status === 429
             ? "Terlalu sering. Coba lagi beberapa menit lagi."
             : "Gagal mengirim. Coba lagi nanti.", true);
-        });
+        }).then(function () { btn.disabled = false; });
+      }
+      forgot.addEventListener("click", function (e) {
+        e.preventDefault();
+        if (!box) buatKotak();
+        box.hidden = false;
+        var main = document.querySelector('#loginForm input[name="email"]');
+        var inp = document.getElementById("forgotEmail");
+        if (main && main.value && !inp.value) inp.value = String(main.value).trim();
+        setMessage("forgotMessage", "");
+        inp.focus();
       });
     }
 

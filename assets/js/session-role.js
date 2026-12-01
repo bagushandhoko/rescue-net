@@ -367,9 +367,8 @@
               "pages/auth.html";
           }
 
-          pill.innerHTML =
-            `<a href="${href}">` +
-            "Login</a>";
+          // owner 2026-12-01: tamu tidak diberi pill "Login" di tengah — sudah ada Login/registrasi di header
+          pill.remove();
         }
       }
     );

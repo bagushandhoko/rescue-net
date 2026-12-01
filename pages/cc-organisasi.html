@@ -23,6 +23,11 @@
     tr.cco-klik{cursor:pointer}tr.cco-klik:hover td{background:#fff7f2}
     a.cco-prog{display:block;margin-bottom:8px;padding:8px;border:1px solid #eadfdb;border-radius:10px;text-decoration:none;color:inherit}a.cco-prog:hover{border-color:#c2410c}
     .cco-org{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:6px;padding:0 6px;font-size:11px}
+    .cco-pri{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;padding:9px 6px;border-bottom:1px solid #f1e7e3;color:inherit;text-decoration:none}
+    .cco-pri>span{width:24px;height:24px;border-radius:50%;background:#fde7dc;color:#9a3412;font-weight:800;display:grid;place-items:center;font-size:12px}
+    .cco-pri p{margin:2px 0 0;color:#6b5d57;font-size:13px}.cco-pri.link:hover{background:#fff7f2}
+    .cco-tag{font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+    .cco-tag.crit{background:#fee4e2;color:#b42318}.cco-tag.high{background:#fef0c7;color:#b54708}.cco-tag.med{background:#e0f2fe;color:#075985}
     .cco-pin{font-size:20px;line-height:26px;text-align:center;background:none;border:0}
     .cco-sub{display:inline-flex;align-items:center;gap:6px;font-size:13px}.cco-scope{margin:0 0 10px}
     #cc-program h3{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -106,7 +111,7 @@
         <p class="small">● hijau aktif · ● oranye urgent · ● merah kritis · 🚁 helikopter · 🚢 kapal · 🚚 truk/darat. Klik penanda untuk detail.</p></section>
       <div class="cco-row">
         <div>
-          <section class="cco-card"><h3>⚠️ Perlu tindakan</h3><div class="cco-aksi" id="ccoAksi"></div></section>
+          <section class="cco-card" id="cc-prioritas"><h3>🎯 Prioritas Keputusan Organisasi</h3><p class="small" style="margin:-4px 0 8px">Urut dari paling mendesak, khusus operasi organisasi ini. Klik untuk membuka detail.</p><div id="ccoAksi"></div><button type="button" class="btn mini" id="ccoPriMore" hidden></button></section>
           <section class="cco-card" id="cc-posko"><h3>🏕️ Posko organisasi</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoPosko"></table></div></section>
           <section class="cco-card" id="cc-kebutuhan"><h3>📦 Kebutuhan terbuka</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoNeeds"></table></div></section>
           <section class="cco-card" id="cc-armada"><h3>🚁 Armada &amp; 🚜 alat berat</h3><div class="cco-scroll"><table class="cco-tbl" id="ccoArmada"></table></div><div class="cco-scroll" style="margin-top:10px"><table class="cco-tbl" id="ccoAlat"></table></div></section>
@@ -128,7 +133,7 @@
 <script src="../assets/js/rn-ui.js?v=fix-20261120c"></script>
 <script src="../assets/js/rn-verif-badge.js?v=vbadge-20261008"></script>
 <script src="../assets/vendor/leaflet/leaflet.js"></script>
-<script src="../assets/js/cc-organisasi.js?v=cco-20261201d"></script>
+<script src="../assets/js/cc-organisasi.js?v=cco-20261201e"></script>
 <script src="../assets/js/session-role.js?v=pill-20261201"></script>
 <script src="../assets/js/rn-public-header.js?v=publik-20261124"></script>
 <script src="../assets/js/rn-layout-mode.js?v=huruf100-20261111"></script>

@@ -84,6 +84,83 @@ def my_orgs():
                      for n, p in kandidat.items() if n in rows], "super_admin": False}
 
 
+_URG = {"kritis": 0, "critical": 0, "darurat": 0, "tinggi": 1, "high": 1, "urgent": 1, "sedang": 2, "medium": 2, "normal": 2}
+
+
+def _prioritas(event, orgs, poskos, tabel, ptitle, needs, flows, menunggu, program, sub):
+    """Prioritas Keputusan operasi organisasi (owner 2026-12-01: pola sama dengan Control Centre bencana, tapi
+    khusus kerja organisasi). Tiap baris: title, reason, priority (critical/high/medium), url ke detail."""
+    href = {t["id"]: t["href"] for t in tabel}
+    org_of = {t["id"]: t["organisasi"] for t in tabel}
+    names = list(ptitle) or [""]
+    out = []
+
+    def add(pri, title, reason, url, posko=None):
+        out.append({"priority": pri, "title": title, "reason": reason, "url": url,
+                    "organisasi": org_of.get(posko) if (sub and posko) else None})
+
+    # 1. posko kritis / urgent
+    for p in poskos:
+        st = (p.operational_status or "").lower()
+        if st in ("critical", "urgent"):
+            add("critical" if st == "critical" else "high", f"Tangani posko {ptitle[p.name]}",
+                f"Status {st.upper()} - {p.city_name or 'lokasi tercatat'}; cek kebutuhan & personel.", href.get(p.name), p.name)
+    # 2. kebutuhan terbuka paling mendesak di posko organisasi
+    nmeta = {r.name: r for r in frappe.get_all("RN Logistic Need", filters={"name": ["in", [n.name for n in needs] or [""]]},
+                                              fields=["name", "urgency", "jiwa_terdampak"])}
+    def _u(n):
+        return _URG.get(str((nmeta.get(n.name) or {}).get("urgency") or "").lower(), 2)
+    for n in sorted(needs, key=lambda n: (_u(n), -(_jam(n.creation) or 0)))[:6]:
+        u = _u(n)
+        jw = cint((nmeta.get(n.name) or {}).get("jiwa_terdampak"))
+        add(["critical", "high", "medium"][min(u, 2)], f"Penuhi kebutuhan: {n.item_name}",
+            f"{flt(n.quantity):g} {n.unit or ''} untuk {ptitle.get(n.posko)}" + (f", {jw} jiwa" if jw else "")
+            + f" - terbuka {round((_jam(n.creation) or 0) / 24, 1):g} hari.", href.get(n.posko), n.posko)
+    # 3. shelter melebihi kapasitas (catatan terbaru per posko)
+    seen = set()
+    for r in frappe.get_all("RN Shelter Occupancy", filters={"posko": ["in", names]},
+                            fields=["posko", "capacity_total", "current_occupancy", "toilet_total", "toilet_functional"],
+                            order_by="observed_at desc, creation desc", limit_page_length=200):
+        if r.posko in seen:
+            continue
+        seen.add(r.posko)
+        if cint(r.capacity_total) and cint(r.current_occupancy) > cint(r.capacity_total):
+            add("high", f"Shelter penuh: {ptitle.get(r.posko)}",
+                f"{cint(r.current_occupancy)} jiwa dari kapasitas {cint(r.capacity_total)} - siapkan tenda/shelter tambahan.",
+                href.get(r.posko), r.posko)
+        if cint(r.toilet_total) and cint(r.toilet_functional) < cint(r.toilet_total):
+            add("medium", f"Perbaiki sanitasi: {ptitle.get(r.posko)}",
+                f"Toilet berfungsi {cint(r.toilet_functional)} dari {cint(r.toilet_total)}.", href.get(r.posko), r.posko)
+    # 4. pasien triase merah yang masih ditangani
+    merah = Counter(r.posko for r in frappe.get_all("RN Medical Case", filters={"posko": ["in", names], "triage_status": "red",
+                    "case_status": ["in", ["active", "evacuating", "admitted", "stabilized"]]}, fields=["posko"], limit_page_length=0))
+    for pk, n in merah.items():
+        add("critical", f"Rujuk/evakuasi {n} pasien merah", f"Pasien triase merah di {ptitle.get(pk)} - siapkan ambulans/heli & RS rujukan.",
+            href.get(pk), pk)
+    # 5. kiriman tertahan > 48 jam
+    for f in [f for f in flows if (_jam(f.modified) or 0) > 48][:4]:
+        add("high", f"Kiriman tertahan: {f.item_name or 'logistik'}",
+            f"{ptitle.get(f.source_posko) or 'Luar organisasi'} -> {ptitle.get(f.destination_posko) or 'luar organisasi'}, "
+            f"status {f.flow_status}, {round((_jam(f.modified) or 0) / 24, 1):g} hari.", "lacak-logistik.html?flow=" + f.name,
+            f.destination_posko if f.destination_posko in ptitle else f.source_posko)
+    # 6. orang hilang masih dicari
+    hil = Counter(r.posko for r in frappe.get_all("RN Missing Person Report", filters={"posko": ["in", names], "report_status": "missing"},
+                                                 fields=["posko"], limit_page_length=0))
+    for pk, n in hil.items():
+        add("high", f"Lanjutkan pencarian {n} orang hilang", f"Laporan masih terbuka di {ptitle.get(pk)}.",
+            "search-found.html" + (f"?event={event or (next((p.disaster_event for p in poskos if p.name == pk), '') or '')}"), pk)
+    # 7. anggota & donasi menunggu
+    if menunggu:
+        add("medium", f"Putuskan {len(menunggu)} permohonan anggota", "Calon anggota menunggu persetujuan pengurus.",
+            "koordinasi-organisasi.html#koMemberSection")
+    for pr in program:
+        if pr.get("donasi_menunggu"):
+            add("medium", f"Konfirmasi {pr['donasi_menunggu']} donasi: {pr['title']}", "Donasi masuk belum dikonfirmasi pemrakarsa.",
+                pr["href"] + "&kelola=1")
+    out.sort(key=lambda x: {"critical": 0, "high": 1, "medium": 2}.get(x["priority"], 3))
+    return out
+
+
 @frappe.whitelist()
 @rate_limit(limit=120, seconds=60)
 def dashboard(organization, disaster_event=None, include_children=0):
@@ -306,7 +383,7 @@ def dashboard(organization, disaster_event=None, include_children=0):
                      "umur_jam": _jam(f.modified)} for f in flows[:40]],
         "posko": tabel, "peran_posko": [dict(r, metrics=dict(r.get("metrics") or {})) for r in (pub.get("roles") or [])] if isinstance(pub.get("roles"), list) else [dict(v, metrics=dict(v.get("metrics") or {})) for v in (pub.get("roles") or {}).values()],
         "program": program, "armada": armada, "alat": alat,
-        "perlu_tindakan": aksi,
+        "perlu_tindakan": aksi, "prioritas": _prioritas(event, orgs, poskos, tabel, ptitle, needs, flows, menunggu, program, sub),
         "aktivitas": items[:80], "aktivitas_per_jenis": dict(sums),
         "diperbarui": str(now_datetime())[:19],
     }

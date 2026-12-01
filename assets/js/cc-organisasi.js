@@ -117,10 +117,7 @@
     $("ccoAlat").innerHTML = "<tr><th>Alat / sumber daya</th><th>Jumlah</th><th>Lokasi kerja</th><th>Status</th></tr>" + (al.map(function (x) {
       return '<tr class="cco-klik" data-href="' + E(x.href) + '"><td>' + link(x.href, E(x.nama)) + '<br><small class="small">' + E(x.kategori || x.jenis || "") + "</small>" + orgTag(x.organisasi, o.title) + "</td><td>" + n(x.jumlah) + " " + E(x.satuan || "") + "</td><td>" + E(x.lokasi || "-") + '</td><td><span class="cco-chip">' + E({ limited: "sedang bekerja", unavailable: "terpakai penuh", available: "siaga", maintenance: "perawatan" }[x.status] || x.status || "-") + "</span></td></tr>"; }).join("") || '<tr><td colspan="4">Belum ada alat tercatat.</td></tr>');
 
-    var ak = d.perlu_tindakan || [];
-    $("ccoAksi").innerHTML = ak.length ? ak.map(function (a) {
-      return '<a class="' + E(a.level) + '" href="' + E(a.href) + '"><span>' + ({ merah: "🔴", kuning: "🟠", biru: "🔵" }[a.level] || "•") + "</span><span>" + E(a.teks) + "</span></a>"; }).join("")
-      : '<p class="small">Tidak ada yang perlu ditindaklanjuti. 👍</p>';
+    renderPrioritas(d, o);
 
     var ps = d.posko || [];
     $("ccoPosko").innerHTML = "<tr><th>Posko</th><th>Status</th><th>Kebutuhan</th><th>Kiriman jalan</th><th>Update</th></tr>" + (ps.map(function (p) {
@@ -158,6 +155,20 @@
     $("ccoFeed").innerHTML = it.length ? it.map(function (x) {
       return "<div><small>" + E(x.waktu) + " · " + E(x.label || x.jenis) + (x.bencana ? " · " + E(x.bencana) : "") + "</small><br>" + (x.href ? '<a href="' + E(x.href) + '">' + E(x.teks) + "</a>" : E(x.teks)) + "</div>"; }).join("")
       : '<p class="small">Belum ada aktivitas.</p>';
+  }
+
+  // ---- Prioritas Keputusan operasi organisasi (pola sama dengan Control Centre bencana) ----
+  var PRI_ALL = false, PRI_TAG = { critical: ["crit", "Kritis"], high: ["high", "Tinggi"], medium: ["med", "Sedang"] };
+  function renderPrioritas(d, o) {
+    var all = d.prioritas || [], items = PRI_ALL ? all : all.slice(0, 5), more = $("ccoPriMore");
+    more.hidden = all.length <= 5;
+    more.innerHTML = PRI_ALL ? "Tampilkan 5 teratas &uarr;" : "Lihat semua prioritas (" + all.length + ") &rarr;";
+    more.onclick = function () { PRI_ALL = !PRI_ALL; renderPrioritas(d, o); };
+    $("ccoAksi").innerHTML = items.length ? items.map(function (x, i) {
+      var t = PRI_TAG[x.priority] || PRI_TAG.medium, tag = x.url ? "a" : "div";
+      return "<" + tag + ' class="cco-pri' + (x.url ? " link" : "") + '"' + (x.url ? ' href="' + E(x.url) + '" title="Buka detail"' : "") + "><span>" + (i + 1) + "</span><div><strong>" + E(x.title) + (x.url ? " →" : "") + "</strong>" +
+        orgTag(x.organisasi, o.title) + "<p>" + E(x.reason || "") + '</p></div><em class="cco-tag ' + t[0] + '">' + t[1] + "</em></" + tag + ">"; }).join("")
+      : '<p class="small">Tidak ada keputusan mendesak. Operasi organisasi berjalan normal. 👍</p>';
   }
 
   // ---- peta GIS: posko (warna status) + armada (posisi terakhir) ----

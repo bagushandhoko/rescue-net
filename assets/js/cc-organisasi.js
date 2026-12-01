@@ -43,7 +43,20 @@
     }
     var orgs = d.orgs || [];
     if (!orgs.length) {
-      notice('<h3>Belum ada organisasi yang Anda kelola</h3><p>Halaman ini untuk pemilik, wakil, atau staf organisasi yang sudah disetujui. Daftarkan atau minta bergabung lewat <a href="koordinasi-organisasi.html">Koordinasi Organisasi</a>.</p>');
+      try {
+        var mine = await get("action_plan_my_tasks");
+        if ((mine.plans || []).length) {
+          $("ccoNotice").hidden = true; $("ccoBody").hidden = false;
+          $("ccoTitle").textContent = "Action Plan Saya"; document.title = "Rescue-Net | Action Plan Saya";
+          Array.prototype.forEach.call($("ccoBody").children, function (el) { el.hidden = el.id !== "cc-action-plan"; });
+          ["ccoOrg", "ccoEvent", "ccoSub", "ccoPlanJump"].forEach(function (id) { if ($(id)) $(id).hidden = true; });
+          var create = document.querySelector("#cc-action-plan .cco-plan-create"); if (create) create.hidden = true;
+          window.RN_CCO_PIC_TASKS = mine;
+          window.dispatchEvent(new CustomEvent("cco:pic-tasks", { detail: mine }));
+          return;
+        }
+      } catch (e) {}
+      notice('<h3>Belum ada organisasi yang Anda kelola</h3><p>Halaman ini untuk pengurus organisasi. Bila Anda ditunjuk sebagai PIC Action Plan, buka tautan tugas dari pemberitahuan ToDo. Untuk keanggotaan, gunakan <a href="koordinasi-organisasi.html">Koordinasi Organisasi</a>.</p>');
       return;
     }
     var sel = $("ccoOrg");

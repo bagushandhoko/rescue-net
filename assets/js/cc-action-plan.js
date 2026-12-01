@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var E = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var LABEL = { planned: "Rencana", in_progress: "Dikerjakan", completed: "Selesai", on_hold: "Ditunda", cancelled: "Dibatalkan", high: "Tinggi", medium: "Sedang", low: "Rendah" };
-  var CACHE = { org: "", sub: false, options: null, plans: [], dashboard: null }, loading = false;
+  var CACHE = { org: "", sub: false, options: null, plans: [], dashboard: null, picMode: false, planOrg: {} }, loading = false;
   function api(name, data, method) { return window.RN_FRAPPE.call(METHOD + name, data || {}, { method: method || "GET" }); }
   function val(id) { return $(id) ? $(id).value : ""; }
   function rootScope() { return { root_organization: val("ccoOrg"), include_children: $("ccoSubBox") && $("ccoSubBox").checked ? 1 : 0 }; }
@@ -52,7 +52,7 @@
         (p.target ? '<p class="small cco-plan-target">' + E(p.target) + "</p>" : "") +
         '<div class="cco-plan-meta">PIC: <b>' + E(p.pic || "Belum ditunjuk") + "</b> · Prioritas " + E(LABEL[p.priority] || p.priority || "Sedang") + "</div>" +
         '<div class="cco-plan-progress"><span style="width:' + pct + '%"></span></div><div class="cco-plan-meta">Progres <b>' + pct + "%</b>" + (p.last_update ? " · Terakhir: " + E(p.last_update) : "") + "</div>" +
-        '<details class="cco-plan-update"><summary>Catat progres</summary><form data-plan-update="' + E(p.id) + '"><div class="cco-plan-form-grid">' +
+        '<details class="cco-plan-update"><summary>Catat progres Action Plan</summary><form data-plan-update="' + E(p.id) + '"><div class="cco-plan-form-grid">' +
         '<label>Progres (%)<input name="progress" type="number" min="0" max="100" value="' + pct + '" required></label>' +
         '<label>Status<select name="status"><option value="planned"' + (p.status === "planned" ? " selected" : "") + '>Rencana</option><option value="in_progress"' + (p.status === "in_progress" ? " selected" : "") + '>Dikerjakan</option><option value="on_hold"' + (p.status === "on_hold" ? " selected" : "") + '>Ditunda</option><option value="completed"' + (p.status === "completed" ? " selected" : "") + '>Selesai</option></select></label>' +
         '<label class="cco-plan-wide">Ringkasan progres<input name="update_title" required placeholder="Contoh: tenda keluarga mulai dipasang"></label>' +
@@ -71,7 +71,7 @@
       CACHE.dashboard = d;
       fillFormOptions(d, CACHE.options);
       var res = await api("action_plan_list", Object.assign({}, scope, { disaster_event: ev }));
-      CACHE.plans = res.plans || []; renderPlans(CACHE.plans);
+      CACHE.plans = res.plans || []; CACHE.plans.forEach(function (p) { CACHE.planOrg[p.id] = p.organization; }); renderPlans(CACHE.plans);
     } catch (e) {
       $("ccoActionPlanList").innerHTML = '<p class="small">Rencana aksi belum dapat dimuat: ' + E(e.message || e) + "</p>";
     } finally { loading = false; }
@@ -113,11 +113,15 @@
       e.preventDefault(); var status = form.querySelector("[role=status]"); var btn = form.querySelector("button[type=submit]");
       status.textContent = "Menyimpan progres…"; btn.disabled = true;
       try {
-        var sc = rootScope();
+        var sc = CACHE.picMode ? { root_organization: CACHE.planOrg[planId], include_children: 0 } : rootScope();
         await api("action_plan_update", Object.assign({}, sc, { project_id: planId, progress: form.progress.value,
           status: form.status.value, update_title: form.update_title.value.trim(), update_notes: form.update_notes.value.trim(),
           include_children: sc.include_children }), "POST");
-        status.textContent = "Progres tersimpan."; currentDashboard();
+        status.textContent = "Progres tersimpan.";
+        if (CACHE.picMode) {
+          var mine = await api("action_plan_my_tasks", {}); CACHE.plans = mine.plans || [];
+          CACHE.plans.forEach(function (p) { CACHE.planOrg[p.id] = p.organization; }); renderPlans(CACHE.plans);
+        } else currentDashboard();
       } catch (err) { status.textContent = "Gagal: " + (err.message || err); }
       finally { btn.disabled = false; }
     }
@@ -127,6 +131,16 @@
   });
   var f = $("ccoPlanEvent"); if (f) f.addEventListener("change", currentPlanData);
   var s = $("ccoPlanOrg"); if (s) s.addEventListener("change", currentPlanData);
+  function showPicTasks(mine) {
+    if (!mine || !Array.isArray(mine.plans)) return;
+    CACHE.picMode = true; CACHE.plans = mine.plans;
+    CACHE.plans.forEach(function (p) { CACHE.planOrg[p.id] = p.organization; });
+    var create = document.querySelector("#cc-action-plan .cco-plan-create"); if (create) create.hidden = true;
+    $("ccoActionPlanSummary").innerHTML = '<div class="cco-plan-stats"><span>Daftar tugas yang dialokasikan langsung kepada Anda.</span></div>';
+    renderPlans(CACHE.plans);
+  }
   window.addEventListener("cco:dashboard", function (e) { if (e.detail) refresh(e.detail); });
+  window.addEventListener("cco:pic-tasks", function (e) { if (e.detail) showPicTasks(e.detail); });
+  if (window.RN_CCO_PIC_TASKS) showPicTasks(window.RN_CCO_PIC_TASKS);
   var tries = 0, first = setInterval(function () { tries++; if (val("ccoOrg") && $("ccoBody") && !$("ccoBody").hidden) { clearInterval(first); currentDashboard(); } else if (tries > 60) clearInterval(first); }, 500);
 })();

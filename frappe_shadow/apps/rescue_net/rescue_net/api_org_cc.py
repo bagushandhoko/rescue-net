@@ -508,6 +508,40 @@ def action_plan_list(root_organization, disaster_event=None, include_children=0)
     return {"plans": plans}
 
 
+@frappe.whitelist()
+@rate_limit(limit=60, seconds=60)
+def action_plan_my_tasks():
+    """Daftar Action Plan yang ditugaskan langsung ke akun login; tanpa akses dashboard organisasi."""
+    if frappe.session.user == "Guest":
+        frappe.throw("Login dulu.", frappe.PermissionError)
+    todos = frappe.get_all("ToDo", filters={"allocated_to": frappe.session.user,
+                           "reference_type": "RN Recovery Project", "status": "Open"},
+                           fields=["reference_name", "date", "priority"], order_by="date asc", limit_page_length=500)
+    ids = list({t.reference_name for t in todos if t.reference_name})
+    if not ids:
+        return {"plans": []}
+    todo_by_id = {t.reference_name: t for t in todos}
+    rows = frappe.get_all("RN Recovery Project", filters={"name": ["in", ids], "is_deleted": 0},
+                          fields=["name", "disaster_event", "project_name", "project_type", "owner_id", "posko",
+                                  "target_description", "location", "priority", "progress_percent", "status",
+                                  "target_finish_date", "pic_name", "modified"],
+                          order_by="target_finish_date asc, modified desc", limit_page_length=500)
+    plans = []
+    for p in rows:
+        if p.status in ("completed", "cancelled"):
+            continue
+        t = todo_by_id.get(p.name)
+        plans.append({"id": p.name, "event": p.disaster_event, "title": _bersih(p.project_name),
+                      "type": p.project_type, "organization": p.owner_id, "organization_title": "",
+                      "posko": p.posko or "", "location": p.location or "", "target": p.target_description or "",
+                      "priority": p.priority or "medium", "progress": flt(p.progress_percent),
+                      "status": p.status or "planned", "target_date": str(p.target_finish_date or (t.date if t else "")),
+                      "pic": p.pic_name or "", "pic_account": frappe.session.user, "todo_status": t.status if t else "",
+                      "last_update": "", "last_update_notes": "", "last_update_by": "",
+                      "modified": str(p.modified or "")[:19]})
+    return {"plans": plans}
+
+
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=20, seconds=60)
 def action_plan_create(root_organization, target_organization, disaster_event, project_name, project_type,
@@ -557,7 +591,8 @@ def action_plan_create(root_organization, target_organization, disaster_event, p
     doc.observed_at = now_datetime()
     doc.version = 1
     doc.insert(ignore_permissions=True)
-    todo = frappe.get_doc({"doctype": "ToDo", "description": "Action Plan: " + project_name,
+    todo = frappe.get_doc({"doctype": "ToDo", "description": "Action Plan: " + project_name +
+                           "\nBuka Action Plan Saya: https://rescue-net.online/rescue-net/pages/cc-organisasi.html",
                            "allocated_to": user, "date": str(target_finish_date), "priority": _ACTION_PRIORITY[priority],
                            "reference_type": "RN Recovery Project", "reference_name": doc.name, "status": "Open"})
     todo.insert(ignore_permissions=True)

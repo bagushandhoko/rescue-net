@@ -395,7 +395,7 @@
           body: new URLSearchParams({ email: email }).toString()
         }).then(function (res) {
           if (res && res.ok === false) { setMessage("loginMessage", res.message || "Layanan email belum aktif.", true); return; }
-          setMessage("loginMessage", "Jika email ini terdaftar, tautan untuk membuat password baru sudah dikirim. Periksa kotak masuk dan folder spam.");
+          setMessage("loginMessage", "Tautan untuk membuat password baru sudah dikirim ke email Anda. Periksa kotak masuk dan folder spam.");
         }).catch(function (err) {
           setMessage("loginMessage", err && err.status === 429
             ? "Terlalu sering. Coba lagi beberapa menit lagi."

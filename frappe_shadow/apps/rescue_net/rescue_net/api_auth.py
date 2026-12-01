@@ -1026,12 +1026,15 @@ def _sha256(text):
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=5, seconds=60 * 60)
 def lupa_password(email=None):
-    """Kirim tautan buat password baru ke email. Jawaban selalu sama (tidak membocorkan akun)."""
-    pesan = {"ok": True, "message": "Jika email ini terdaftar, tautan untuk membuat password baru sudah dikirim."}
+    """Kirim tautan buat password baru ke email (owner: beri tahu bila email tidak terdaftar)."""
+    pesan = {"ok": True, "message": "Tautan untuk membuat password baru sudah dikirim ke email Anda."}
     email = (email or "").strip().lower()
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 140:
-        return pesan
-    # jujur bila pengirim email belum disetel (tidak membocorkan apakah akun ada)
+        return {"ok": False, "message": "Format email tidak valid."}
+    # owner 2026-12-01: tampilkan "Email tidak terdaftar" (dibatasi rate limit 5/jam)
+    terdaftar = frappe.db.get_value("User", {"email": email, "enabled": 1}, "name")
+    if not terdaftar or terdaftar in ("Administrator", "Guest"):
+        return {"ok": False, "message": "Email tidak terdaftar."}
     if not frappe.db.exists("Email Account", {"enable_outgoing": 1, "default_outgoing": 1}):
         return {"ok": False, "message": "Layanan email Rescue-Net belum aktif, jadi tautan reset belum bisa dikirim. "
                                         "Hubungi admin untuk reset password."}
@@ -1060,6 +1063,7 @@ def lupa_password(email=None):
     except Exception:
         frappe.clear_messages()
         frappe.log_error(title="RN lupa_password gagal", message=frappe.get_traceback())
+        return {"ok": False, "message": "Gagal mengirim email. Coba lagi nanti atau hubungi admin."}
     return pesan
 
 

@@ -45,6 +45,8 @@
     .cco-feed div{padding:6px 0;border-bottom:1px dashed #eadfdb;font-size:13px}.cco-feed small{color:#6b5d57}
     .cco-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
     .cco-bar select{min-width:220px}
+    .cco-plan-stats{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.cco-plan-stats span{background:#f7f5f2;border:1px solid #eee4df;border-radius:9px;padding:6px 10px;font-size:12px}.cco-plan-card{border:1px solid #eadfdb;border-radius:12px;padding:12px;margin:8px 0}.cco-plan-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cco-plan-due{white-space:nowrap;font-size:12px;color:#5e524c}.cco-plan-late{color:#b42318!important}.cco-plan-meta,.cco-plan-target{font-size:12px;color:#61534d;margin:6px 0}.cco-plan-progress{height:8px;background:#f1e7e3;border-radius:8px;overflow:hidden;margin-top:10px}.cco-plan-progress span{display:block;height:100%;background:#16836a;border-radius:8px}.cco-plan-update{margin-top:10px;border-top:1px solid #eee4df;padding-top:8px}.cco-plan-update summary{cursor:pointer;color:#8f321f;font-weight:700}.cco-plan-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}.cco-plan-form-grid label{display:grid;gap:4px;font-size:12px}.cco-plan-form-grid input,.cco-plan-form-grid select,.cco-plan-form-grid textarea{width:100%;min-width:0;box-sizing:border-box}.cco-plan-wide{grid-column:1/-1}.cco-plan-submit{display:flex;gap:10px;align-items:center;margin-top:8px}.cco-plan-create{margin-top:10px;border-top:1px solid #eee4df;padding-top:8px}.cco-plan-create summary{cursor:pointer;font-weight:800;color:#8f321f}.cco-plan-late{font-weight:700}
+    @media(max-width:600px){.cco-plan-form-grid{grid-template-columns:minmax(0,1fr)}.cco-plan-wide{grid-column:auto}.cco-plan-top{display:block}.cco-plan-due{display:block;margin-top:4px;white-space:normal}}
   </style>
 </head>
 <body>
@@ -96,6 +98,7 @@
         <p class="subtitle">Pantau semua aktivitas organisasi Anda (termasuk organisasi di bawahnya): posko, anggota, relawan, logistik, kebutuhan, laporan warga, program donasi, dan kegiatan terbaru.</p>
       </div>
       <div class="cco-bar">
+        <a class="btn mini" id="ccoPlanJump" href="#cc-action-plan">Action Plan</a>
         <select id="ccoOrg" aria-label="Organisasi"></select>
         <select id="ccoEvent" aria-label="Bencana"><option value="">Semua bencana</option></select>
         <label class="cco-sub" id="ccoSub" hidden><input type="checkbox" id="ccoSubBox"> <span id="ccoSubLbl">Termasuk organisasi di bawahnya</span></label>
@@ -107,6 +110,18 @@
     <div id="ccoBody" hidden>
       <p class="small cco-scope" id="ccoScope"></p>
       <div class="cco-grid" id="ccoKpi"></div>
+      <section class="cco-card" id="cc-action-plan"><div class="panel-header"><div><h3>🗂️ Action Plan Organisasi</h3><p class="small">Rencana dan progres kegiatan organisasi: shelter, dapur umum, logistik, kesehatan, dan pemulihan.</p></div><span class="small">PIC · target selesai · progres</span></div><div id="ccoActionPlanSummary"></div><div id="ccoActionPlanList"><p class="small">Memuat rencana aksi…</p></div>
+        <details class="cco-plan-create"><summary>+ Tambah Action Plan</summary><form id="ccoPlanCreateForm" class="cco-plan-form-grid" style="margin-top:10px">
+          <label>Organisasi pelaksana<select id="ccoPlanOrg" required></select></label><label>Bencana<select id="ccoPlanEvent" required></select></label>
+          <label>Nama kegiatan<input name="project_name" required maxlength="140" placeholder="Penyediaan shelter sementara"></label>
+          <label>Jenis kegiatan<select name="project_type"><option value="shelter">Shelter / hunian sementara</option><option value="dapur_umum">Persiapan dapur umum</option><option value="logistik">Logistik</option><option value="kesehatan">Kesehatan</option><option value="air_sanitasi">Air dan sanitasi</option><option value="pemulihan">Pemulihan / rekonstruksi</option><option value="lainnya">Lainnya</option></select></label>
+          <label>Posko terkait<select id="ccoPlanPosko"></select></label><label>PIC<select id="ccoPlanPic" required></select></label>
+          <label>Target selesai<input type="date" name="target_finish_date" required></label><label>Prioritas<select name="priority"><option value="medium">Sedang</option><option value="high">Tinggi</option><option value="low">Rendah</option></select></label>
+          <label class="cco-plan-wide">Target / hasil yang diharapkan<input name="target_description" maxlength="500" placeholder="Contoh: 20 unit shelter siap ditempati"></label>
+          <label class="cco-plan-wide">Catatan<textarea name="notes" rows="2" placeholder="Kebutuhan, langkah, atau koordinasi yang diperlukan"></textarea></label>
+          <div class="cco-plan-wide cco-plan-submit"><button class="btn primary" type="submit">Simpan rencana &amp; tugaskan PIC</button><span role="status"></span></div>
+        </form></details>
+      </section>
       <section class="cco-card" id="cc-peta"><h3>🗺️ Peta operasi (GIS) <small class="small" id="ccoMapInfo"></small></h3><div id="ccoMap" style="height:360px;border-radius:10px"></div>
         <p class="small">● hijau aktif · ● oranye urgent · ● merah kritis · 🚁 helikopter · 🚢 kapal · 🚚 truk/darat. Klik penanda untuk detail.</p></section>
       <div class="cco-row">
@@ -134,6 +149,7 @@
 <script src="../assets/js/rn-verif-badge.js?v=vbadge-20261008"></script>
 <script src="../assets/vendor/leaflet/leaflet.js"></script>
 <script src="../assets/js/cc-organisasi.js?v=cco-20261201e"></script>
+<script src="../assets/js/cc-action-plan.js?v=action-plan-20261201"></script>
 <script src="../assets/js/session-role.js?v=pill-20261201"></script>
 <script src="../assets/js/rn-public-header.js?v=publik-20261124"></script>
 <script src="../assets/js/rn-layout-mode.js?v=huruf100-20261111"></script>

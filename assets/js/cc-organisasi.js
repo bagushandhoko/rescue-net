@@ -118,6 +118,7 @@
       return '<tr class="cco-klik" data-href="' + E(x.href) + '"><td>' + link(x.href, E(x.nama)) + '<br><small class="small">' + E(x.kategori || x.jenis || "") + "</small>" + orgTag(x.organisasi, o.title) + "</td><td>" + n(x.jumlah) + " " + E(x.satuan || "") + "</td><td>" + E(x.lokasi || "-") + '</td><td><span class="cco-chip">' + E({ limited: "sedang bekerja", unavailable: "terpakai penuh", available: "siaga", maintenance: "perawatan" }[x.status] || x.status || "-") + "</span></td></tr>"; }).join("") || '<tr><td colspan="4">Belum ada alat tercatat.</td></tr>');
 
     renderPrioritas(d, o);
+    window.dispatchEvent(new CustomEvent("cco:dashboard", { detail: d }));
 
     var ps = d.posko || [];
     $("ccoPosko").innerHTML = "<tr><th>Posko</th><th>Status</th><th>Kebutuhan</th><th>Kiriman jalan</th><th>Update</th></tr>" + (ps.map(function (p) {

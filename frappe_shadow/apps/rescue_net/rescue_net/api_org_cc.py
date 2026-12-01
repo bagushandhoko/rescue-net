@@ -387,3 +387,227 @@ def dashboard(organization, disaster_event=None, include_children=0):
         "aktivitas": items[:80], "aktivitas_per_jenis": dict(sums),
         "diperbarui": str(now_datetime())[:19],
     }
+
+# --------------------------------------------------------------------------- Action Plan Organisasi
+# Rencana aksi uses the existing RN Recovery Project + Update records. A Frappe ToDo is linked per plan
+# to assign its PIC and due date; no paid external task service or duplicate task database is required.
+_ACTION_STATUS = {"planned", "in_progress", "completed", "on_hold", "cancelled"}
+_ACTION_PRIORITY = {"low": "Low", "medium": "Medium", "high": "High"}
+
+
+def _action_scope(actor, root_organization, include_children=0):
+    if not root_organization or not frappe.db.exists(ORG, root_organization):
+        frappe.throw("Organisasi tidak ditemukan.")
+    if not _boleh(actor, root_organization):
+        frappe.throw("Hanya pengurus organisasi yang bisa mengelola Action Plan.", frappe.PermissionError)
+    scope = _tree(root_organization) if cint(include_children) else {root_organization}
+    return set(scope)
+
+
+def _action_pic_rows(scope):
+    poskos = frappe.get_all(POSKO, filters={"organization": ["in", list(scope)]},
+                            fields=["name", "title", "organization"], limit_page_length=1000)
+    posko_ids = {p.name for p in poskos}
+    posko_title = {p.name: _bersih(p.title) for p in poskos}
+    members = frappe.get_all("RN Organization Membership",
+                             filters={"organization": ["in", list(scope)], "status": "approved"},
+                             fields=["user_account", "organization", "membership_role"], limit_page_length=3000)
+    member_by_id = {}
+    for m in members:
+        member_by_id.setdefault(m.user_account, []).append(m)
+    ids = set(member_by_id)
+    posko_accounts = []
+    if posko_ids:
+        posko_accounts = frappe.get_all("RN User Account", filters={"posko": ["in", list(posko_ids)], "status": "active"},
+                                        fields=["name"], limit_page_length=1000)
+        ids.update(a.name for a in posko_accounts)
+    if not ids:
+        return [], posko_title
+    accounts = frappe.get_all("RN User Account", filters={"name": ["in", list(ids)], "status": "active"},
+                              fields=["name", "title", "frappe_user", "phone", "role", "posko"], limit_page_length=2000)
+    user_ids = [a.frappe_user for a in accounts if a.frappe_user]
+    enabled = {u.name for u in frappe.get_all("User", filters={"name": ["in", user_ids or [""]], "enabled": 1},
+                                                fields=["name"], limit_page_length=2000)}
+    out = []
+    for a in accounts:
+        if not a.frappe_user or a.frappe_user not in enabled:
+            continue
+        ms = member_by_id.get(a.name) or []
+        if not ms and a.posko not in posko_ids:
+            continue
+        org_ids = sorted({m.organization for m in ms})
+        if not org_ids and a.posko:
+            posko_org = frappe.db.get_value(POSKO, a.posko, "organization")
+            if posko_org:
+                org_ids = [posko_org]
+        out.append({"account": a.name, "nama": _bersih(a.title or a.name),
+                    "jenis": "anggota" if ms else "penanggung jawab posko",
+                    "peran": ", ".join(sorted({m.membership_role for m in ms})) if ms else (a.role or ""),
+                    "organisasi": org_ids, "posko": posko_title.get(a.posko) or "", "telepon": a.phone or ""})
+    out.sort(key=lambda x: (x["nama"].casefold(), x["jenis"]))
+    return out, posko_title
+
+
+@frappe.whitelist()
+@rate_limit(limit=60, seconds=60)
+def action_plan_options(root_organization, include_children=0):
+    actor = _actor()
+    scope = _action_scope(actor, root_organization, include_children)
+    people, _ = _action_pic_rows(scope)
+    poskos = frappe.get_all(POSKO, filters={"organization": ["in", list(scope)]},
+                            fields=["name", "title", "organization", "disaster_event"], order_by="title asc", limit_page_length=1000)
+    return {"pic": people, "posko": [{"id": p.name, "title": _bersih(p.title), "organization": p.organization,
+                                       "event": p.disaster_event} for p in poskos]}
+
+
+@frappe.whitelist()
+@rate_limit(limit=60, seconds=60)
+def action_plan_list(root_organization, disaster_event=None, include_children=0):
+    actor = _actor()
+    scope = _action_scope(actor, root_organization, include_children)
+    filters = {"owner_type": "organization", "owner_id": ["in", list(scope)], "is_deleted": 0}
+    if disaster_event:
+        filters["disaster_event"] = disaster_event
+    fields = ["name", "disaster_event", "project_name", "project_type", "owner_id", "posko", "target_description",
+              "location", "priority", "progress_percent", "status", "start_date", "target_finish_date", "pic_name",
+              "pic_phone", "notes", "modified"]
+    rows = frappe.get_all("RN Recovery Project", filters=filters, fields=fields,
+                          order_by="target_finish_date asc, modified desc", limit_page_length=500)
+    ids = [p.name for p in rows]
+    if not ids:
+        return {"plans": []}
+    todos = frappe.get_all("ToDo", filters={"reference_type": "RN Recovery Project", "reference_name": ["in", ids]},
+                           fields=["reference_name", "allocated_to", "date", "priority", "status", "modified"],
+                           order_by="modified desc", limit_page_length=1000)
+    todo_by_plan = {}
+    user_names = {t.allocated_to for t in todos if t.allocated_to}
+    names = {u.name: u.full_name for u in frappe.get_all("User", filters={"name": ["in", list(user_names) or [""]]},
+                                                          fields=["name", "full_name"], limit_page_length=1000)}
+    for t in todos:
+        if t.reference_name not in todo_by_plan and t.status != "Cancelled":
+            todo_by_plan[t.reference_name] = t
+    updates = frappe.get_all("RN Recovery Project Update", filters={"project": ["in", ids], "is_deleted": 0},
+                             fields=["project", "update_title", "progress_percent", "update_notes", "created_by_user", "observed_at"],
+                             order_by="creation desc", limit_page_length=2000)
+    update_by_plan = {}
+    for u in updates:
+        update_by_plan.setdefault(u.project, u)
+    orgnames = {o.name: _bersih(o.title) for o in frappe.get_all(ORG, filters={"name": ["in", list(scope)]},
+                                                                  fields=["name", "title"])}
+    plans = []
+    for p in rows:
+        t, u = todo_by_plan.get(p.name), update_by_plan.get(p.name)
+        plans.append({"id": p.name, "event": p.disaster_event, "title": _bersih(p.project_name), "type": p.project_type,
+                      "organization": p.owner_id, "organization_title": orgnames.get(p.owner_id, ""),
+                      "posko": p.posko, "location": p.location or "", "target": p.target_description or "",
+                      "priority": p.priority or "medium", "progress": flt(p.progress_percent), "status": p.status or "planned",
+                      "target_date": str(p.target_finish_date or ""), "pic": p.pic_name or (names.get(t.allocated_to) if t else "") or "Belum ditunjuk",
+                      "pic_account": t.allocated_to if t else "", "todo_status": t.status if t else "",
+                      "last_update": _bersih(u.update_title) if u else "", "last_update_notes": _bersih(u.update_notes) if u else "",
+                      "last_update_by": u.created_by_user if u else "", "modified": str(p.modified or "")[:19]})
+    return {"plans": plans}
+
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=20, seconds=60)
+def action_plan_create(root_organization, target_organization, disaster_event, project_name, project_type,
+                       pic_account, target_finish_date, include_children=0, posko=None, target_description=None,
+                       priority="medium", notes=None):
+    actor = _actor()
+    scope = _action_scope(actor, root_organization, include_children)
+    if target_organization not in scope:
+        frappe.throw("Organisasi tujuan di luar cakupan yang Anda kelola.", frappe.PermissionError)
+    if not disaster_event or not frappe.db.exists("RN Disaster Event", disaster_event):
+        frappe.throw("Pilih bencana untuk rencana aksi.")
+    if posko:
+        p = frappe.db.get_value(POSKO, posko, ["organization", "disaster_event", "title", "address", "city_name"], as_dict=True)
+        if not p or p.organization not in scope or (p.disaster_event and p.disaster_event != disaster_event):
+            frappe.throw("Posko tidak cocok dengan organisasi atau bencana terpilih.")
+    people, _ = _action_pic_rows({target_organization})
+    pic = next((x for x in people if x["account"] == pic_account), None)
+    if not pic:
+        frappe.throw("PIC harus anggota disetujui atau penanggung jawab posko aktif pada organisasi ini.")
+    user = frappe.db.get_value("RN User Account", pic_account, "frappe_user")
+    project_name = (project_name or "").strip()
+    if not project_name:
+        frappe.throw("Nama rencana wajib diisi.")
+    if not str(target_finish_date or "").strip():
+        frappe.throw("Target selesai wajib diisi.")
+    target_finish_date = frappe.utils.getdate(target_finish_date)
+    priority = (priority or "medium").lower()
+    if priority not in _ACTION_PRIORITY:
+        priority = "medium"
+    doc = frappe.new_doc("RN Recovery Project")
+    doc.disaster_event = disaster_event
+    doc.project_name = project_name[:140]
+    doc.project_type = (project_type or "lainnya")[:60]
+    doc.owner_type = "organization"
+    doc.owner_id = target_organization
+    doc.posko = posko
+    doc.target_description = (target_description or "").strip()
+    doc.location = (p.address or p.city_name or _bersih(p.title)) if posko else ""
+    doc.priority = priority
+    doc.progress_percent = 0
+    doc.status = "planned"
+    doc.target_finish_date = target_finish_date
+    doc.pic_name = pic["nama"]
+    doc.pic_phone = pic["telepon"]
+    doc.notes = (notes or "").strip()
+    doc.created_by_user = actor.get("name") if actor else frappe.session.user
+    doc.observed_at = now_datetime()
+    doc.version = 1
+    doc.insert(ignore_permissions=True)
+    todo = frappe.get_doc({"doctype": "ToDo", "description": "Action Plan: " + project_name,
+                           "allocated_to": user, "date": str(target_finish_date), "priority": _ACTION_PRIORITY[priority],
+                           "reference_type": "RN Recovery Project", "reference_name": doc.name, "status": "Open"})
+    todo.insert(ignore_permissions=True)
+    return {"status": "created", "id": doc.name, "pic": pic["nama"], "todo": todo.name}
+
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=30, seconds=60)
+def action_plan_update(root_organization, project_id, progress, update_title, status=None, update_notes=None):
+    actor = _actor()
+    if not root_organization or not frappe.db.exists(ORG, root_organization):
+        frappe.throw("Organisasi tidak ditemukan.")
+    scope = set(_tree(root_organization))
+    p = frappe.db.get_value("RN Recovery Project", project_id,
+                            ["name", "owner_type", "owner_id", "disaster_event", "progress_percent", "status", "version"], as_dict=True)
+    if not p or p.owner_type != "organization" or p.owner_id not in scope:
+        frappe.throw("Action Plan tidak ditemukan pada organisasi ini.", frappe.PermissionError)
+    assigned = frappe.db.exists("ToDo", {"reference_type": "RN Recovery Project", "reference_name": p.name,
+                                           "allocated_to": frappe.session.user, "status": "Open"})
+    manager = _boleh(actor, root_organization) or _boleh(actor, p.owner_id)
+    if not manager and not assigned:
+        frappe.throw("Hanya pengurus organisasi atau PIC terpilih yang boleh memperbarui progres.", frappe.PermissionError)
+    progress = flt(progress)
+    if progress < 0 or progress > 100:
+        frappe.throw("Progres harus antara 0 sampai 100.")
+    status = (status or p.status or "in_progress").lower()
+    if status not in _ACTION_STATUS:
+        frappe.throw("Status Action Plan tidak valid.")
+    if status == "completed":
+        progress = 100
+    update_title = (update_title or "").strip()
+    if not update_title:
+        frappe.throw("Ringkasan progres wajib diisi.")
+    upd = frappe.new_doc("RN Recovery Project Update")
+    upd.project = p.name
+    upd.disaster_event = p.disaster_event
+    upd.update_type = "progress"
+    upd.progress_percent = progress
+    upd.update_title = update_title[:140]
+    upd.update_notes = (update_notes or "").strip()
+    upd.verification_status = "self_reported"
+    upd.created_by_user = actor.get("name") if actor else frappe.session.user
+    upd.observed_at = now_datetime()
+    upd.insert(ignore_permissions=True)
+    frappe.db.set_value("RN Recovery Project", p.name,
+                        {"progress_percent": progress, "status": status, "version": int(p.version or 1) + 1,
+                         "observed_at": now_datetime()}, update_modified=True)
+    todo_status = "Closed" if status == "completed" else ("Cancelled" if status == "cancelled" else "Open")
+    for t in frappe.get_all("ToDo", filters={"reference_type": "RN Recovery Project", "reference_name": p.name,
+                                              "status": ["in", ["Open", "Closed"]]}, fields=["name", "allocated_to"]):
+        if manager or t.allocated_to == frappe.session.user:
+            frappe.db.set_value("ToDo", t.name, "status", todo_status, update_modified=True)
+    return {"status": "updated", "progress": progress, "project_status": status, "update": upd.name}

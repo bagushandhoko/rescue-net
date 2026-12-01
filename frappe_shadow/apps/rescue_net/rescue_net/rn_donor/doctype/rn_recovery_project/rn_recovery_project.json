@@ -11,6 +11,7 @@
   "project_type",
   "owner_type",
   "owner_id",
+  "posko",
   "target_description",
   "location",
   "priority",
@@ -59,6 +60,12 @@
    "fieldname": "owner_id",
    "label": "Owner ID",
    "fieldtype": "Data"
+  },
+  {
+   "fieldname": "posko",
+   "label": "Posko",
+   "fieldtype": "Link",
+   "options": "RN Posko"
   },
   {
    "fieldname": "target_description",

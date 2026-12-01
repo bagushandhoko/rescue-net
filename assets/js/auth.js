@@ -393,7 +393,8 @@
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({ email: email }).toString()
-        }).then(function () {
+        }).then(function (res) {
+          if (res && res.ok === false) { setMessage("loginMessage", res.message || "Layanan email belum aktif.", true); return; }
           setMessage("loginMessage", "Jika email ini terdaftar, tautan untuk membuat password baru sudah dikirim. Periksa kotak masuk dan folder spam.");
         }).catch(function (err) {
           setMessage("loginMessage", err && err.status === 429

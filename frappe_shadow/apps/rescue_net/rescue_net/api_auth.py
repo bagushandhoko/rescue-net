@@ -1031,6 +1031,10 @@ def lupa_password(email=None):
     email = (email or "").strip().lower()
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 140:
         return pesan
+    # jujur bila pengirim email belum disetel (tidak membocorkan apakah akun ada)
+    if not frappe.db.exists("Email Account", {"enable_outgoing": 1, "default_outgoing": 1}):
+        return {"ok": False, "message": "Layanan email Rescue-Net belum aktif, jadi tautan reset belum bisa dikirim. "
+                                        "Hubungi admin untuk reset password."}
     try:
         user = frappe.db.get_value("User", {"email": email, "enabled": 1}, "name")
         if not user or user in ("Administrator", "Guest"):

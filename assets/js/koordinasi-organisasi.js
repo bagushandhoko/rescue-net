@@ -170,6 +170,42 @@
     return String(s).slice(0, 16).replace("T", " ");
   }
 
+
+  function renderActionPlans(plans) {
+    var sec=$("#koActionPlanSection"), host=$("#koActionPlans");
+    sec.hidden=false; $("#koActionCount").textContent=(plans||[]).length+" rencana";
+    host.innerHTML=(plans||[]).length?plans.map(function(p){
+      var tag=p.is_proposal?"Usulan solusi · menunggu tinjauan":(p.is_assigned?"Tugas Anda":"Untuk dilihat");
+      return '<article class="ko-posko-card" data-plan="'+esc(p.id)+'"><div class="rn-row"><span class="ko-tag '+(p.is_assigned?"edit":"view")+'">'+esc(tag)+'</span><span class="ko-tag">'+esc(p.progress)+'%</span></div><h4>'+esc(p.title)+'</h4><div class="ko-posko-meta">'+esc(p.organization_title)+' · '+esc(p.posko_title||"Tanpa posko")+' · target '+esc(p.target_date||"-")+'</div><div class="ko-posko-meta">'+esc(p.target||"")+'</div><div class="ko-posko-meta">PIC: '+esc(p.pic||"-")+(p.parent_action_plan?' · Usulan untuk '+esc(p.parent_action_plan):"")+'</div><div class="ko-card-actions">'+(p.is_assigned?'<button type="button" class="btn primary mini" data-report>Laporkan kesiapan / hasil / kendala</button>':"")+'</div><div class="koReportBox" hidden><label>Jenis laporan<select class="koReportKind"><option value="readiness">Update kesiapan</option><option value="result">Laporan hasil kerja</option><option value="issue">Laporkan kendala</option></select></label><label>Ringkasan<input class="koReportTitle" maxlength="140"></label><label>Catatan<textarea class="koReportNotes" rows="3"></textarea></label><label>Progres (%)<input class="koReportProgress" type="number" min="0" max="100" value="'+esc(p.progress)+'"></label><div class="ko-card-actions"><button type="button" class="btn primary mini" data-send-report>Kirim laporan</button><button type="button" class="btn ghost mini" data-propose hidden>Usulkan rencana solusi</button><span class="rn-muted koReportMsg"></span></div><div class="koProposalBox" hidden><label>Rencana solusi<input class="koProposalTitle"></label><label>Target selesai<input type="date" class="koProposalDate" required></label><label>Langkah/hasil yang diharapkan<textarea class="koProposalTarget" rows="2"></textarea></label><label>Checklist (satu langkah per baris)<textarea class="koProposalChecklist" rows="3"></textarea></label><button type="button" class="btn primary mini" data-send-proposal>Kirim usulan</button></div></div></article>';
+    }).join(""):'<p class="ko-empty">Belum ada rencana kerja untuk organisasi Anda pada bencana ini.</p>';
+    host.querySelectorAll("[data-plan]").forEach(function(card){
+      var id=card.dataset.plan, box=card.querySelector(".koReportBox"), kind=card.querySelector(".koReportKind");
+      card.querySelector("[data-report]")?.addEventListener("click",function(){box.hidden=!box.hidden;});
+      kind?.addEventListener("change",function(){card.querySelector("[data-propose]").hidden=kind.value!=="issue";});
+      card.querySelector("[data-send-report]")?.addEventListener("click",async function(){
+        var msg=card.querySelector(".koReportMsg"), title=card.querySelector(".koReportTitle").value.trim();
+        if(!title){msg.textContent="Isi ringkasan laporan.";return}
+        msg.textContent="Mengirim…";
+        try{await window.RN_FRAPPE.call("rescue_net.api_org_cc.action_plan_update",{root_organization:card.dataset.organization||"",project_id:id,progress:card.querySelector(".koReportProgress").value,update_title:title,update_notes:card.querySelector(".koReportNotes").value,report_kind:kind.value},{method:"POST"});msg.textContent="Laporan terkirim.";loadActionPlans();}
+        catch(e){msg.textContent="Gagal: "+((e&&e.message)||e)}
+      });
+      card.dataset.organization=(plans.find(function(x){return x.id===id})||{}).organization||"";
+      card.querySelector("[data-propose]")?.addEventListener("click",function(){card.querySelector(".koProposalBox").hidden=false;});
+      card.querySelector("[data-send-proposal]")?.addEventListener("click",async function(){
+        var msg=card.querySelector(".koReportMsg"), title=card.querySelector(".koProposalTitle").value.trim(), date=card.querySelector(".koProposalDate").value;
+        if(!title||!date){msg.textContent="Judul dan target selesai wajib diisi.";return}
+        var steps=card.querySelector(".koProposalChecklist").value.split("\n").map(function(x){return x.trim()}).filter(Boolean).map(function(text){return {text:text,done:false}});
+        msg.textContent="Mengirim usulan…";
+        try{await window.RN_FRAPPE.call("rescue_net.api_org_cc.action_plan_propose_solution",{parent_plan:id,project_name:title,target_finish_date:date,target_description:card.querySelector(".koProposalTarget").value,checklist_json:JSON.stringify(steps)},{method:"POST"});msg.textContent="Usulan solusi terkirim ke daftar rencana organisasi.";loadActionPlans();}
+        catch(e){msg.textContent="Gagal: "+((e&&e.message)||e)}
+      });
+    });
+  }
+  async function loadActionPlans(){
+    try{var d=await window.RN_FRAPPE.call("rescue_net.api_org_cc.action_plan_member_list",{disaster_event:getEvent()});renderActionPlans(d.plans||[])}
+    catch(e){$("#koActionPlanSection").hidden=false;$("#koActionPlans").innerHTML='<p class="ko-empty">Rencana kerja belum dapat dimuat. '+esc((e&&e.message)||e)+'</p>'}
+  }
+
   async function loadMembers() {
     var sec = $("#koMemberSection"), admin = $("#koMemberAdmin"), self = $("#koMemberSelf");
     var mine = { memberships: [] };
@@ -179,6 +215,7 @@
 
     // ---- self: the caller's own membership status ----
     var ms = (mine && mine.memberships) || [];
+    if (ms.some(function(m){return m.status==="approved"})) loadActionPlans();
     if (ms.length) {
       self.innerHTML = '<p class="rn-muted" style="margin:4px 0 8px">Keanggotaan Anda:</p>' +
         ms.map(function (m) {
@@ -186,7 +223,7 @@
             ? '<span class="ko-tag full">Anggota' + (m.member_verified ? " · terverifikasi pusat" : "") + "</span>"
             : '<span class="ko-tag summary">' + esc(m.status) + "</span>";
           return '<div class="rn-row" style="padding:4px 0">' + badge +
-            " <b>" + esc(m.organization_title) + "</b> <span class=\"rn-muted\">(" + esc(m.membership_role) + ")</span></div>";
+            " <b>" + esc(m.organization_title) + "</b> <span class=\"rn-muted\">(" + esc(m.membership_role) + ")</span>" + (m.status === "approved" ? ' <a class="btn ghost mini" href="#koActionPlanSection">Rencana kerja</a>' : "") + "</div>";
         }).join("");
     } else {
       self.innerHTML = '<p class="ko-empty">Anda belum tergabung sebagai anggota organisasi mana pun. ' +

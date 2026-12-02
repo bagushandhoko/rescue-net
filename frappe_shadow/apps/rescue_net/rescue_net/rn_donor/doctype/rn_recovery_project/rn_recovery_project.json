@@ -17,6 +17,7 @@
   "related_flow",
   "related_donor_program",
   "related_recovery_project",
+  "parent_action_plan",
   "location",
   "priority",
   "target_amount",
@@ -76,6 +77,12 @@
    "fieldname": "target_description",
    "label": "Target Description",
    "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "parent_action_plan",
+   "label": "Usulan untuk Rencana",
+   "fieldtype": "Link",
+   "options": "RN Recovery Project"
   },
   {
    "fieldname": "location",

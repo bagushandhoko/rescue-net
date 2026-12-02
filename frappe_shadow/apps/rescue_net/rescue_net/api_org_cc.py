@@ -733,7 +733,7 @@ def action_plan_create(root_organization, target_organization, disaster_event, p
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=30, seconds=60)
 def action_plan_update(root_organization, project_id, progress, update_title, status=None, update_notes=None,
-                       checklist_state=None, include_children=0):
+                       checklist_state=None, include_children=0, report_kind="result"):
     actor = _actor()
     if not root_organization or not frappe.db.exists(ORG, root_organization):
         frappe.throw("Organisasi tidak ditemukan.")
@@ -783,7 +783,9 @@ def action_plan_update(root_organization, project_id, progress, update_title, st
     upd = frappe.new_doc("RN Recovery Project Update")
     upd.project = p.name
     upd.disaster_event = p.disaster_event
-    upd.update_type = "progress"
+    report_kind = (report_kind or "result").lower()
+    if report_kind not in ("readiness", "result", "issue"): frappe.throw("Jenis laporan tidak valid.")
+    upd.update_type = report_kind
     upd.progress_percent = progress
     upd.update_title = update_title[:140]
     upd.update_notes = (update_notes or "").strip()
@@ -807,3 +809,43 @@ def action_plan_update(root_organization, project_id, progress, update_title, st
         if manager or t.allocated_to == frappe.session.user:
             frappe.db.set_value("ToDo", t.name, {"status": todo_status, "description": description}, update_modified=True)
     return {"status": "updated", "progress": progress, "project_status": status, "update": upd.name}
+
+@frappe.whitelist()
+@rate_limit(limit=60, seconds=60)
+def action_plan_member_list(disaster_event=None):
+    actor=_actor()
+    if frappe.session.user=="Guest" or not actor: frappe.throw("Login dulu.",frappe.PermissionError)
+    memberships=frappe.get_all("RN Organization Membership",filters={"user_account":actor.name,"status":"approved"},fields=["organization"],limit_page_length=500)
+    orgs=sorted({m.organization for m in memberships if m.organization})
+    if not orgs: return {"plans":[],"organizations":[]}
+    filters={"owner_type":"organization","owner_id":["in",orgs],"is_deleted":0}
+    if disaster_event: filters["disaster_event"]=disaster_event
+    rows=frappe.get_all("RN Recovery Project",filters=filters,fields=["name","disaster_event","project_name","project_type","owner_id","posko","target_description","priority","progress_percent","status","target_finish_date","pic_name","checklist_json","parent_action_plan"],order_by="target_finish_date asc, modified desc",limit_page_length=1000)
+    if not rows: return {"plans":[],"organizations":orgs}
+    ids=[r.name for r in rows]
+    todos=frappe.get_all("ToDo",filters={"reference_type":"RN Recovery Project","reference_name":["in",ids],"allocated_to":frappe.session.user},fields=["reference_name","status"],limit_page_length=1000)
+    assigned={t.reference_name for t in todos if t.status=="Open"}
+    posko_ids=sorted({r.posko for r in rows if r.posko})
+    poskos={x.name:_bersih(x.title) for x in frappe.get_all(POSKO,filters={"name":["in",posko_ids or [""]]},fields=["name","title"],limit_page_length=1000)}
+    orgnames={x.name:_bersih(x.title) for x in frappe.get_all(ORG,filters={"name":["in",orgs]},fields=["name","title"],limit_page_length=500)}
+    result=[]
+    for r in rows:
+        result.append({"id":r.name,"event":r.disaster_event,"title":_bersih(r.project_name),"type":r.project_type,"organization":r.owner_id,"organization_title":orgnames.get(r.owner_id,""),"posko":r.posko or "","posko_title":poskos.get(r.posko,""),"target":r.target_description or "","priority":r.priority or "medium","progress":flt(r.progress_percent),"status":r.status or "planned","target_date":str(r.target_finish_date or ""),"pic":r.pic_name or "","is_assigned":r.name in assigned,"is_proposal":r.status=="proposed","parent_action_plan":r.parent_action_plan or "","checklist":_action_checklist(r.checklist_json)})
+    return {"plans":result,"organizations":orgs}
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=20, seconds=60)
+def action_plan_propose_solution(parent_plan,project_name,target_finish_date,target_description=None,checklist_json=None,notes=None):
+    actor=_actor()
+    if frappe.session.user=="Guest" or not actor: frappe.throw("Login dulu.",frappe.PermissionError)
+    parent=frappe.db.get_value("RN Recovery Project",parent_plan,["name","owner_type","owner_id","disaster_event","posko","related_recovery_project","related_donor_program","related_flow","priority"],as_dict=True)
+    assigned=frappe.db.exists("ToDo",{"reference_type":"RN Recovery Project","reference_name":parent_plan,"allocated_to":frappe.session.user,"status":"Open"})
+    member=parent and frappe.db.exists("RN Organization Membership",{"user_account":actor.name,"organization":parent.owner_id,"status":"approved"})
+    if not parent or parent.owner_type!="organization" or not assigned or not member: frappe.throw("Usulan hanya dapat dibuat PIC yang ditugaskan pada rencana organisasi aktif.",frappe.PermissionError)
+    title=(project_name or "").strip()
+    if not title or not str(target_finish_date or "").strip(): frappe.throw("Judul usulan dan target selesai wajib diisi.")
+    doc=frappe.new_doc("RN Recovery Project")
+    values={"disaster_event":parent.disaster_event,"project_name":title[:140],"project_type":"solution_proposal","owner_type":"organization","owner_id":parent.owner_id,"posko":parent.posko,"related_recovery_project":parent.related_recovery_project,"related_donor_program":parent.related_donor_program,"related_flow":parent.related_flow,"parent_action_plan":parent.name,"checklist_json":json.dumps(_action_checklist(checklist_json),ensure_ascii=False),"target_description":(target_description or "").strip(),"priority":parent.priority or "medium","progress_percent":0,"status":"proposed","target_finish_date":frappe.utils.getdate(target_finish_date),"pic_account":actor.name,"pic_name":actor.get("title") or frappe.session.user,"notes":(notes or "").strip(),"created_by_user":actor.name,"observed_at":now_datetime(),"version":1}
+    for k,v in values.items(): setattr(doc,k,v)
+    doc.insert(ignore_permissions=True)
+    return {"status":"proposed","id":doc.name,"parent":parent.name}

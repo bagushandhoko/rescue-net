@@ -237,6 +237,14 @@
     } catch (e) { body.innerHTML = '<tr><td colspan="5" class="rn-muted">' + esc((e && e.message) || e) + "</td></tr>"; }
   }
 
+  async function loadActionPlans(){
+    if(!POSKO) return; var box=$("kpActionPlans"), body=$("kpActionPlansBody");
+    try { var r=await window.RN_FRAPPE.call("rescue_net.api_org_cc.action_plan_member_list",{}); var plans=(r.plans||[]).filter(function(p){return p.posko===POSKO && p.status!=="completed" && p.status!=="cancelled";});
+      box.hidden=!plans.length; body.innerHTML=plans.map(function(p){var c=p.checklist||[]; return '<article class="kp-item" data-plan="'+esc(p.id)+'"><div><b>'+esc(p.title)+'</b><div class="rn-muted">'+esc(p.progress)+'% · '+c.map(function(i){return '<label style="display:block"><input type="checkbox" data-i value="1" '+(i.done?'checked':'')+'> '+esc(i.text)+' <small>'+esc(i.src||'manual')+'</small></label>';}).join('')+'</div><textarea data-notes rows="2" placeholder="Catatan laporan"></textarea><button class="btn primary mini" data-report>Laporkan</button><span class="rn-muted" data-msg></span></div></article>';}).join('');
+      body.querySelectorAll('[data-report]').forEach(function(b){b.onclick=async function(){var a=b.closest('[data-plan]'), checks=[].slice.call(a.querySelectorAll('[data-i]')).map(function(i){return i.checked;}); try{var z=await window.RN_FRAPPE.call("rescue_net.api_org_cc.action_plan_posko_report",{posko:POSKO,project_id:a.dataset.plan,checklist_state:JSON.stringify(checks),notes:a.querySelector('[data-notes]').value},{method:'POST'}); a.querySelector('[data-msg]').textContent=' Tersimpan ('+z.progress+'%).'; loadActionPlans();}catch(e){a.querySelector('[data-msg]').textContent=' '+((e&&e.message)||e);}}});
+    }catch(e){box.hidden=false;body.innerHTML='<p class="rn-muted">'+esc((e&&e.message)||e)+'</p>'; }
+  }
+
   document.addEventListener("DOMContentLoaded", async function () {
     if (!window.RN_FRAPPE) return;
     var sess = null;
@@ -254,6 +262,7 @@
     });
 
     wireArmada();
+    loadActionPlans();
     wireWorkbench();
     var lf = $("kpLotForm");
     if (lf) lf.addEventListener("submit", async function (e) {

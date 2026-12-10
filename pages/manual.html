@@ -49,6 +49,7 @@
         <p class="toc-group">B. Fitur khas Rescue-Net</p>
         <ol start="5">
           <li><a href="#organisasi">Organisasi terbuka &amp; tertutup</a></li>
+          <li><a href="#kelola-organisasi-tertutup">Buat dan kelola organisasi tertutup</a></li>
           <li><a href="#posko-multi">Posko: banyak fungsi, banyak bencana</a></li>
           <li><a href="#logistik-pintar">Logistik pintar</a></li>
           <li><a href="#ai">AI: di mana dipakai &amp; cara kerjanya</a></li>
@@ -80,6 +81,7 @@
         </ol>
         <p class="toc-group">E. Pembaruan</p>
         <ol start="28">
+          <li><a href="#pembaruan-1012-organisasi">Pembaruan 10 Des (panduan organisasi tertutup)</a></li>
           <li><a href="#pembaruan">Perbaikan sejak manual dibuat (s.d. 8 Nov)</a></li>
           <li><a href="#audit-1111">Pembaruan hasil audit proses (11 Nov)</a></li>
           <li><a href="#pembaruan-1211">Pembaruan 12–13 Nov (Simulasi/Riil, Posko Relawan, Alat Kerja, Backup Organisasi)</a></li>
@@ -216,6 +218,48 @@
             <li>Pada mode <b>komando terpusat</b>, anggota yang bukan pusat tidak langsung menambah posko atau mengubah fungsi. Mereka mengajukan permintaan, lalu pusat organisasi menyetujui.</li>
           </ul>
           <p>Siapa pun yang login bisa <b>melihat</b> posko terbuka milik pihak lain, tetapi hanya pengelolanya yang bisa <b>mengubah</b>. Formulir tidak tampil untuk yang bukan pengelola, dan server tetap menolak bila dicoba.</p>
+        </section>
+
+        <section id="kelola-organisasi-tertutup">
+          <h3>5A. Buat dan kelola organisasi tertutup</h3>
+
+          <h4>Buat organisasi</h4>
+          <ol class="steps">
+            <li>Jika belum memiliki akun, buka <a href="auth.html#daftar-organisasi">Daftar sebagai Organisasi</a>. Isi data akun pengurus serta nama dan jenis organisasi. Pilih <b>Tertutup</b>, tentukan skema koordinasi, setujui Kebijakan Privasi, lalu tekan <b>Daftar</b>.</li>
+            <li>Jika sudah memiliki akun, masuk lalu buka <a href="organisasi-posko.html">Organisasi &amp; Posko</a> → <b>Tambah Kelompok &amp; Posko (Riwayat)</b> → <b>Tambah Kelompok</b>. Isi nama dan jenis kelompok. Biarkan <b>Keterbukaan</b> pada <b>Tertutup</b>. Jika membuat cabang, pilih organisasi induk. Pengelola induk perlu menyetujui permintaan bila induk dikelola pihak lain.</li>
+            <li>Pilih skema saat mendaftar. Pada <b>Mandiri</b>, tiap posko mengelola kegiatannya sendiri. Pada <b>Komando terpusat</b>, pusat membuat akun posko dan menangani persetujuan perubahan dari unit di bawahnya. Jika memakai formulir Tambah Kelompok, tekan <b>Simpan Kelompok</b>.</li>
+            <li>Akun pembuat langsung menjadi pemilik. Organisasi baru berstatus menunggu dan belum terverifikasi. Lihat prosesnya di <a href="verification-approval.html">Verifikasi &amp; Persetujuan</a>. Persetujuan anggota dilakukan terpisah.</li>
+          </ol>
+
+          <h4>Periksa keterbukaan dan hubungan induk</h4>
+          <ol class="steps">
+            <li>Buka <a href="koordinasi-organisasi.html#koOrgVisibility">Koordinasi Organisasi → Organisasi Saya → Keterbukaan &amp; Control Centre</a>. Periksa nama organisasi dan tanda <b>Tertutup (hanya organisasi)</b>. Publik dan Control Centre di luar organisasi melihat ringkasan. Data rinci tersedia sesuai hak akses.</li>
+            <li>Jika sebuah posko memang perlu menerima bantuan publik, centang izin agar posko dapat memilih tampil publik, lalu atur keterbukaan posko tersebut. Periksa hasilnya di <a href="profil-organisasi.html">Profil Organisasi</a>. Template operasi dalam kartu yang sama menentukan Menu Instansi yang tersedia ketika organisasi tertutup.</li>
+            <li>Untuk menggabungkan atau melepas cabang, gunakan bagian <b>Hierarki &amp; kelola induk</b>. Pantau <b>Permintaan Menunggu Persetujuan</b>. Periksa kontak pihak pengaju sebelum memutuskan.</li>
+          </ol>
+
+          <h4>Setujui anggota dan bagi tugas pengurus</h4>
+          <ol class="steps">
+            <li>Calon anggota masuk dengan akunnya, membuka <a href="organisasi-posko.html">Organisasi &amp; Posko</a>, memilih organisasi lalu menekan <b>Ajukan Keanggotaan</b>.</li>
+            <li>Pengelola membuka <a href="koordinasi-organisasi.html#koMemberSection">Koordinasi Organisasi → Keanggotaan Organisasi</a>. Di <b>Permohonan menunggu</b>, cocokkan nama, kontak, dan organisasi pemohon sebelum menekan <b>Setujui</b> atau <b>Tolak</b>. Tandai <b>Identitas terverifikasi pusat</b> setelah identitas diperiksa, jika pilihan itu tersedia bagi Anda.</li>
+            <li>Untuk mendaftarkan anggota dari pusat, buka <b>Tambah Anggota Langsung</b>, pilih organisasi, isi email, dan lengkapi nama bila akun baru. Pada daftar <b>Anggota</b>, pilih posko dan tekan <b>Tempatkan di posko</b> jika anggota akan bertugas di sana.</li>
+            <li>Pemilik mengelola akses organisasi. Wakil dapat membantu pengelolaan sesuai izin akun. Untuk menetapkan staf, gunakan <b>Jadikan staf</b> pada anggota yang sudah disetujui. Koordinator komunitas memantau organisasi tempat ia ditugaskan. Jika tugasnya khusus mengelola posko tertentu, lihat <a href="#f-sub-admin">Sub Admin posko</a>.</li>
+          </ol>
+
+          <h4>Pantau kegiatan dan jalankan Action Plan</h4>
+          <ol class="steps">
+            <li>Pemilik, wakil, staf yang disetujui, atau koordinator membuka <a href="cc-organisasi.html">Control Centre Organisasi</a>. Pilih organisasi dan bencana. Untuk mencakup cabang, centang <b>Termasuk organisasi di bawahnya</b>. Buka prioritas atau angka utama untuk melihat rincian.</li>
+            <li>Tekan <b>Action Plan</b> → <b>+ Tambah Action Plan</b>. Isi kegiatan, pilih PIC, tentukan tenggat, dan tambahkan daftar langkah kerja. Tautkan posko, program, atau kiriman bila terkait.</li>
+            <li>Anggota yang sudah disetujui dapat membaca <b>Rencana kerja</b> dari Koordinasi Organisasi. PIC yang ditunjuk membuka <b>Action Plan Saya</b> dari tugas ToDo untuk memperbarui progres dan melaporkan kendala. Lihat <a href="#h-cc-organisasi">Bab 71</a> untuk alur lengkap.</li>
+          </ol>
+
+          <h4>Cadangkan dan pulihkan data organisasi</h4>
+          <ol class="steps">
+            <li>Di <a href="koordinasi-organisasi.html#koBackupOrg">Koordinasi Organisasi → Backup &amp; Pulihkan Data Organisasi</a>, pilih organisasi lalu tekan <b>Buat backup sekarang</b>. Gunakan <b>Unduh</b> untuk menyimpan salinan di tempat yang aksesnya terbatas.</li>
+            <li>Untuk memulihkan, periksa organisasi dan tanggal cadangan. Pilih <b>Pulihkan</b> dari daftar atau pilih berkas yang pernah diunduh dan tekan <b>Pulihkan dari berkas</b>. Untuk berkas lebih dari 7 MB, gunakan pemulihan dari daftar cadangan di server.</li>
+            <li>Biarkan opsi hapus data setelah backup kosong agar data baru tetap ada. Centang hanya jika data setelah tanggal cadangan memang perlu dihapus. Baca konfirmasi sebelum melanjutkan. Sistem membuat cadangan keadaan saat ini sebelum memulihkan.</li>
+            <li>Periksa hasil dan jumlah catatan yang gagal, jika ada. Buka <b>Riwayat backup &amp; pemulihan</b> untuk memastikan waktu dan hasil tindakan, lalu periksa data organisasi yang dipulihkan.</li>
+          </ol>
         </section>
 
         <section id="posko-multi">
@@ -604,6 +648,9 @@
         </header>
 
         <section id="pembaruan">
+          <h3 id="pembaruan-1012-organisasi">Pembaruan 10 Desember 2026</h3>
+          <p>Manual sekarang memuat <a href="#kelola-organisasi-tertutup">cara membuat dan mengelola organisasi tertutup</a>, termasuk persetujuan anggota, pembagian peran, Control Centre Organisasi, Action Plan, dan pemulihan cadangan.</p>
+
           <h3>32. Pembaruan 2 Desember 2026</h3>
           <ul>
             <li>Anggota organisasi yang disetujui dapat melihat rencana kerja melalui halaman Koordinasi Organisasi. PIC dapat melaporkan kesiapan, hasil kerja, atau kendala; kendala dapat diajukan sebagai rencana solusi yang tertaut pada tugas, posko, dan konteks pemulihan.</li>

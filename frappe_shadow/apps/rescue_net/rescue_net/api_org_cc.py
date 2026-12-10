@@ -1004,6 +1004,10 @@ def action_plan_posko_report(posko, project_id, checklist_state=None, notes=None
     if evidence: text += ("\nBukti: " + str(evidence).strip())
     upd=frappe.new_doc("RN Recovery Project Update"); upd.project=p.name; upd.disaster_event=p.disaster_event; upd.update_type="readiness"; upd.progress_percent=progress; upd.update_title=title[:140]; upd.update_notes=text; upd.verification_status="self_reported"; upd.created_by_user=actor.name; upd.observed_at=now_datetime(); upd.insert(ignore_permissions=True)
     frappe.db.set_value("RN Recovery Project", p.name, {"progress_percent":progress,"status":status,"checklist_json":json.dumps(checklist,ensure_ascii=False),"version":int(p.version or 1)+1,"observed_at":now_datetime()}, update_modified=True)
+    if status == "completed":
+        # owner 10 Des 2026 (simulasi BNPB): rencana selesai lewat laporan petugas -> tugas PIC ikut ditutup
+        for t in frappe.get_all("ToDo", filters={"reference_type": "RN Recovery Project", "reference_name": p.name, "status": "Open"}, pluck="name"):
+            frappe.db.set_value("ToDo", t, "status", "Closed", update_modified=True)
     return {"status":"updated","progress":progress,"project_status":status,"changed":changed,"update":upd.name}
 
 

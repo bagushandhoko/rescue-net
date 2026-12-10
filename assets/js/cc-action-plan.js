@@ -47,7 +47,9 @@
       var pct = Math.max(0, Math.min(100, Math.round(Number(p.progress || 0))));
       var checklist = Array.isArray(p.checklist) ? p.checklist : [];
       var checklistHtml = checklist.length ? '<div class="cco-plan-checklist"><b>Checklist</b><ul>' + checklist.map(function (x, i) {
-        return '<li><label><input type="checkbox" name="checklist_item" value="' + i + '"' + (x.done ? " checked" : "") + '> ' + E(x.text) + '</label></li>';
+        var sumber = x.done ? (x.src === "otomatis" ? "✓ otomatis" : (x.src ? "✓ " + x.src : "")) : (x.auto ? "otomatis bila datanya ada" : "");
+        return '<li><label><input type="checkbox" name="checklist_item" value="' + i + '"' + (x.done ? " checked" : "") + '> ' + E(x.text) + '</label>' +
+          (sumber ? ' <small class="small" style="opacity:.75">' + E(sumber + (x.done && x.at ? " · " + String(x.at).slice(0, 16) : "")) + '</small>' : "") + '</li>';
       }).join("") + "</ul></div>" : "";
       var linked = [
         p.related_recovery_project_title ? "Pemulihan: " + p.related_recovery_project_title : "",

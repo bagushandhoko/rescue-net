@@ -237,12 +237,47 @@
     } catch (e) { body.innerHTML = '<tr><td colspan="5" class="rn-muted">' + esc((e && e.message) || e) + "</td></tr>"; }
   }
 
-  async function loadActionPlans(){
-    if(!POSKO) return; var box=$("kpActionPlans"), body=$("kpActionPlansBody");
-    try { var r=await window.RN_FRAPPE.call("rescue_net.api_org_cc.action_plan_member_list",{}); var plans=(r.plans||[]).filter(function(p){return p.posko===POSKO && p.status!=="completed" && p.status!=="cancelled";});
-      box.hidden=!plans.length; body.innerHTML=plans.map(function(p){var c=p.checklist||[]; return '<article class="kp-item" data-plan="'+esc(p.id)+'"><div><b>'+esc(p.title)+'</b><div class="rn-muted">'+esc(p.progress)+'% · '+c.map(function(i){return '<label style="display:block"><input type="checkbox" data-i value="1" '+(i.done?'checked':'')+'> '+esc(i.text)+' <small>'+esc(i.src||'manual')+'</small></label>';}).join('')+'</div><textarea data-notes rows="2" placeholder="Catatan laporan"></textarea><button class="btn primary mini" data-report>Laporkan</button><span class="rn-muted" data-msg></span></div></article>';}).join('');
-      body.querySelectorAll('[data-report]').forEach(function(b){b.onclick=async function(){var a=b.closest('[data-plan]'), checks=[].slice.call(a.querySelectorAll('[data-i]')).map(function(i){return i.checked;}); try{var z=await window.RN_FRAPPE.call("rescue_net.api_org_cc.action_plan_posko_report",{posko:POSKO,project_id:a.dataset.plan,checklist_state:JSON.stringify(checks),notes:a.querySelector('[data-notes]').value},{method:'POST'}); a.querySelector('[data-msg]').textContent=' Tersimpan ('+z.progress+'%).'; loadActionPlans();}catch(e){a.querySelector('[data-msg]').textContent=' '+((e&&e.message)||e);}}});
-    }catch(e){box.hidden=false;body.innerHTML='<p class="rn-muted">'+esc((e&&e.message)||e)+'</p>'; }
+  /* Owner 10 Des 2026: kartu "Rencana kerja posko ini" -> petugas posko melapor ke rencana kerja organisasi.
+     Centang bertanda sumber: otomatis (dari data posko/kiriman), dilapor <nama>, dicentang <nama>. */
+  function srcTag(i) {
+    if (!i.done) return "";
+    var t = i.src === "otomatis" ? "✓ otomatis" : (i.src ? "✓ " + i.src : "✓");
+    return ' <small class="rn-muted">' + esc(t + (i.at ? " · " + String(i.at).slice(0, 16) : "")) + "</small>";
+  }
+  async function loadActionPlans() {
+    var box = $("kpActionPlans"), body = $("kpActionPlansBody");
+    if (!POSKO || !box || !body) return;
+    var r;
+    try { r = await window.RN_FRAPPE.call("rescue_net.api_org_cc.action_plan_posko_list", { posko: POSKO }); }
+    catch (e) { box.hidden = true; return; }   // tamu / bukan pengelola: kartu tidak tampil
+    var plans = (r && r.plans) || [];
+    box.hidden = !plans.length;
+    body.innerHTML = plans.map(function (p) {
+      var c = p.checklist || [];
+      return '<article class="kp-plan" data-plan="' + esc(p.id) + '" style="border:1px solid var(--rn-line,#ddd);border-radius:10px;padding:10px 12px;margin:8px 0">' +
+        '<b>' + esc(p.title) + '</b> <span class="rn-muted">· ' + esc(p.progress) + "%" + (p.target ? " · target " + esc(p.target) : "") + "</span>" +
+        '<div style="margin:6px 0">' + c.map(function (i, k) {
+          var auto = i.auto && !i.done ? ' <small class="rn-muted">(tercentang otomatis bila datanya ada)</small>' : "";
+          return '<label style="display:block;margin:3px 0"><input type="checkbox" data-i="' + k + '"' + (i.done ? " checked disabled" : "") + "> " + esc(i.text) + srcTag(i) + auto + "</label>";
+        }).join("") + "</div>" +
+        '<label class="rn-muted" style="display:block">Catatan<textarea data-notes rows="2" style="width:100%" placeholder="Apa yang sudah dikerjakan / kendala"></textarea></label>' +
+        '<label class="rn-muted" style="display:block">Tautan bukti (opsional)<input data-bukti style="width:100%" placeholder="Tautan foto / Evidence Center"></label>' +
+        '<button type="button" class="btn primary mini" data-report>Lapor</button> <span class="rn-muted" data-msg></span></article>';
+    }).join("");
+    body.querySelectorAll("[data-report]").forEach(function (b) {
+      b.onclick = async function () {
+        var a = b.closest("[data-plan]"), msg = a.querySelector("[data-msg]");
+        var checks = [].map.call(a.querySelectorAll("[data-i]"), function (i) { return i.checked; });
+        b.disabled = true; msg.textContent = " Menyimpan…";
+        try {
+          var z = await window.RN_FRAPPE.call("rescue_net.api_org_cc.action_plan_posko_report",
+            { posko: POSKO, project_id: a.dataset.plan, checklist_state: JSON.stringify(checks),
+              notes: a.querySelector("[data-notes]").value, evidence: a.querySelector("[data-bukti]").value }, { method: "POST" });
+          msg.textContent = " Laporan tersimpan (" + z.progress + "%).";
+          setTimeout(loadActionPlans, 900);
+        } catch (e) { msg.textContent = " " + ((e && e.message) || e); b.disabled = false; }
+      };
+    });
   }
 
   document.addEventListener("DOMContentLoaded", async function () {

@@ -461,8 +461,86 @@ def _action_checklist(raw):
         text = (row.get("text") if isinstance(row, dict) else row)
         text = (text or "").strip()
         if text:
-            result.append({"text": text[:180], "done": bool(row.get("done")) if isinstance(row, dict) else False})
+            it = {"text": text[:180], "done": bool(row.get("done")) if isinstance(row, dict) else False}
+            if isinstance(row, dict):
+                if row.get("auto") in _ACTION_AUTO:
+                    it["auto"] = row["auto"]
+                if it["done"] and row.get("src"):
+                    it["src"] = str(row["src"])[:80]
+                if it["done"] and row.get("at"):
+                    it["at"] = str(row["at"])[:19]
+            result.append(it)
     return result
+
+
+# Owner 10 Des 2026: rencana kerja posko/shelter. Item checklist dengan "auto" dicentang sistem bila datanya ada.
+_ACTION_AUTO = {"posko_aktif": "posko aktif", "shelter": "posko berfungsi sebagai shelter",
+                "terima_relawan": "posko menerima relawan", "kiriman_diterima": "kiriman logistik diterima"}
+_ACTION_DEFAULT = {
+    "persiapan_posko": [("Lokasi disepakati", None), ("Bangunan/tenda berdiri", None), ("Air bersih", None),
+                        ("Listrik/penerangan", None), ("MCK", None), ("Petugas/penanggung jawab ditetapkan", None),
+                        ("Posko aktif dan tampil di peta", "posko_aktif")],
+    "kesiapan_shelter": [("Lokasi disepakati", None), ("Bangunan/tenda berdiri", None), ("Air bersih", None),
+                         ("Listrik/penerangan", None), ("MCK", None), ("Dapur", None),
+                         ("Petugas/penanggung jawab ditetapkan", None),
+                         ("Posko berfungsi sebagai shelter", "shelter"), ("Posko aktif dan tampil di peta", "posko_aktif")],
+}
+
+
+def _action_auto_sync(names=None):
+    """Centang otomatis item ber-"auto" dari data posko/kiriman. Idempoten; tidak pernah menghapus centang."""
+    filters = {"owner_type": "organization", "is_deleted": 0, "status": ["not in", ["completed", "cancelled"]],
+               "checklist_json": ["like", '%"auto"%']}
+    if names is not None:
+        names = [x for x in names if x]
+        if not names:
+            return 0
+        filters["name"] = ["in", names]
+    rows = frappe.get_all("RN Recovery Project", filters=filters,
+                          fields=["name", "posko", "related_flow", "checklist_json", "disaster_event", "version"],
+                          limit_page_length=2000)
+    n = 0
+    for r in rows:
+        cl = _action_checklist(r.checklist_json)
+        pk = frappe.db.get_value(POSKO, r.posko, ["operational_status", "rn_fn_shelter", "accept_volunteers"],
+                                 as_dict=True) if r.posko else None
+        fl = frappe.db.get_value("RN Distribution Flow", r.related_flow, "flow_status") if r.related_flow else None
+        cek = {"posko_aktif": bool(pk and (pk.operational_status or "").lower() == "active"),
+               "shelter": bool(pk and pk.rn_fn_shelter), "terima_relawan": bool(pk and pk.accept_volunteers),
+               "kiriman_diterima": fl == "received"}
+        kena = []
+        for it in cl:
+            if it.get("auto") and not it["done"] and cek.get(it["auto"]):
+                it.update(done=True, src="otomatis", at=str(now_datetime())[:19])
+                kena.append(it["text"])
+        if not kena:
+            continue
+        progress = round(100 * sum(1 for x in cl if x["done"]) / len(cl))
+        status = "completed" if progress == 100 else "in_progress"
+        upd = frappe.new_doc("RN Recovery Project Update")
+        upd.project = r.name; upd.disaster_event = r.disaster_event; upd.update_type = "readiness"
+        upd.progress_percent = progress; upd.update_title = ("Diperbarui otomatis: " + ", ".join(kena))[:140]
+        upd.update_notes = "Dicentang sistem dari data " + ", ".join(sorted({_ACTION_AUTO[x["auto"]] for x in cl if x.get("src") == "otomatis" and x["text"] in kena}))
+        upd.verification_status = "self_reported"; upd.observed_at = now_datetime()
+        upd.insert(ignore_permissions=True)
+        frappe.db.set_value("RN Recovery Project", r.name, {"progress_percent": progress, "status": status,
+                            "checklist_json": json.dumps(cl, ensure_ascii=False), "version": int(r.version or 1) + 1,
+                            "observed_at": now_datetime()}, update_modified=True)
+        if status == "completed":
+            for t in frappe.get_all("ToDo", filters={"reference_type": "RN Recovery Project", "reference_name": r.name,
+                                                      "status": "Open"}, pluck="name"):
+                frappe.db.set_value("ToDo", t, "status", "Closed", update_modified=True)
+        n += 1
+    return n
+
+
+def action_plan_auto_sync_all():
+    """Scheduler per jam (cadangan; sinkron juga dijalankan saat rencana dibuka)."""
+    try:
+        _action_auto_sync()
+        frappe.db.commit()
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "action_plan_auto_sync_all")
 
 
 def _action_related_titles(rows):
@@ -551,6 +629,8 @@ def action_plan_list(root_organization, disaster_event=None, include_children=0)
               "location", "priority", "progress_percent", "status", "start_date", "target_finish_date", "pic_name",
               "pic_account", "related_recovery_project", "related_donor_program", "related_flow", "checklist_json",
               "pic_phone", "notes", "modified"]
+    if _action_auto_sync(frappe.get_all("RN Recovery Project", filters=filters, pluck="name", limit_page_length=500)):
+        frappe.db.commit()
     rows = frappe.get_all("RN Recovery Project", filters=filters, fields=fields,
                           order_by="target_finish_date asc, modified desc", limit_page_length=500)
     ids = [p.name for p in rows]
@@ -612,6 +692,8 @@ def action_plan_my_tasks():
     if not ids:
         return {"plans": []}
     todo_by_id = {t.reference_name: t for t in todos}
+    if _action_auto_sync(ids):
+        frappe.db.commit()
     rows = frappe.get_all("RN Recovery Project", filters={"name": ["in", ids], "is_deleted": 0},
                           fields=["name", "disaster_event", "project_name", "project_type", "owner_id", "posko",
                                   "target_description", "location", "priority", "progress_percent", "status",
@@ -678,13 +760,17 @@ def action_plan_create(root_organization, target_organization, disaster_event, p
         if not flow or flow.disaster_event != disaster_event or not ({flow.source_posko, flow.destination_posko} & valid_poskos):
             frappe.throw("Rencana/kiriman logistik tidak terkait dengan posko organisasi dan bencana ini.")
     checklist = _action_checklist(checklist_json)
-    if project_type in ("persiapan_posko", "kesiapan_shelter"):
+    if project_type in _ACTION_DEFAULT:
         if not posko:
             frappe.throw("Posko wajib dipilih untuk rencana ini.")
-        defaults = ["Lokasi disepakati", "Bangunan/tenda berdiri", "Air bersih", "Listrik/penerangan", "MCK"]
-        if project_type == "kesiapan_shelter": defaults.append("Dapur")
-        defaults += ["Petugas/penanggung jawab ditetapkan", "Posko aktif dan tampil di peta"]
-        if not checklist: checklist = [{"text": x, "done": False, "auto": ("Posko aktif dan tampil di peta" if x == "Posko aktif dan tampil di peta" else None), "src": "manual", "at": None} for x in defaults]
+        peta = dict(_ACTION_DEFAULT[project_type])
+        if not checklist:
+            checklist = [{"text": t, "done": False} for t, _k in _ACTION_DEFAULT[project_type]]
+        for it in checklist:  # teks bawaan (juga bila diketik ulang) tetap mendapat pemicu otomatis
+            if peta.get(it["text"]):
+                it["auto"] = peta[it["text"]]
+    if related_flow and checklist and not any(x.get("auto") == "kiriman_diterima" for x in checklist):
+        checklist.append({"text": "Kiriman logistik terkait diterima", "done": False, "auto": "kiriman_diterima"})
     people, _ = _action_pic_rows({target_organization})
     pic = next((x for x in people if x["account"] == pic_account), None)
     if not pic:
@@ -771,6 +857,11 @@ def action_plan_update(root_organization, project_id, progress, update_title, st
         if not isinstance(state, list) or len(state) != len(checklist) or any(not isinstance(x, bool) for x in state):
             frappe.throw("Checklist progres tidak sesuai dengan rencana.")
         for item, done in zip(checklist, state):
+            if done and not item["done"]:
+                item["src"] = "dicentang " + _bersih(actor.get("title") or frappe.session.user)[:60]
+                item["at"] = str(now_datetime())[:19]
+            elif not done:
+                item.pop("src", None); item.pop("at", None)
             item["done"] = done
         if checklist:
             progress = round(100 * sum(1 for item in checklist if item["done"]) / len(checklist))
@@ -827,6 +918,8 @@ def action_plan_member_list(disaster_event=None):
     if not orgs: return {"plans":[],"organizations":[]}
     filters={"owner_type":"organization","owner_id":["in",orgs],"is_deleted":0}
     if disaster_event: filters["disaster_event"]=disaster_event
+    if _action_auto_sync(frappe.get_all("RN Recovery Project", filters=filters, pluck="name", limit_page_length=500)):
+        frappe.db.commit()
     rows=frappe.get_all("RN Recovery Project",filters=filters,fields=["name","disaster_event","project_name","project_type","owner_id","posko","target_description","priority","progress_percent","status","target_finish_date","pic_name","checklist_json","parent_action_plan"],order_by="target_finish_date asc, modified desc",limit_page_length=1000)
     if not rows: return {"plans":[],"organizations":orgs}
     ids=[r.name for r in rows]
@@ -876,7 +969,7 @@ def action_plan_posko_report(posko, project_id, checklist_state=None, notes=None
     if not isinstance(state, list) or len(state) != len(checklist): frappe.throw("Checklist progres tidak sesuai dengan rencana.")
     changed=[]
     for item, done in zip(checklist, state):
-        if done and not item.get("done"): item["done"] = True; item["src"] = "lapor " + (actor.get("title") or frappe.session.user); item["at"] = str(now_datetime()); changed.append(item.get("text", ""))
+        if done and not item.get("done"): item["done"] = True; item["src"] = "dilapor " + _bersih(actor.get("title") or frappe.session.user)[:60]; item["at"] = str(now_datetime())[:19]; changed.append(item.get("text", ""))
     progress = round(100 * sum(1 for x in checklist if x.get("done")) / len(checklist)) if checklist else 0
     status = "completed" if progress == 100 else ("in_progress" if progress else "planned")
     title = "Laporan petugas posko " + (actor.get("title") or frappe.session.user)
@@ -885,3 +978,28 @@ def action_plan_posko_report(posko, project_id, checklist_state=None, notes=None
     upd=frappe.new_doc("RN Recovery Project Update"); upd.project=p.name; upd.disaster_event=p.disaster_event; upd.update_type="readiness"; upd.progress_percent=progress; upd.update_title=title[:140]; upd.update_notes=text; upd.verification_status="self_reported"; upd.created_by_user=actor.name; upd.observed_at=now_datetime(); upd.insert(ignore_permissions=True)
     frappe.db.set_value("RN Recovery Project", p.name, {"progress_percent":progress,"status":status,"checklist_json":json.dumps(checklist,ensure_ascii=False),"version":int(p.version or 1)+1,"observed_at":now_datetime()}, update_modified=True)
     return {"status":"updated","progress":progress,"project_status":status,"changed":changed,"update":upd.name}
+
+
+@frappe.whitelist()
+@rate_limit(limit=60, seconds=60)
+def action_plan_posko_list(posko):
+    """Kartu "Rencana kerja posko ini" di Kelola Posko: rencana organisasi terbuka untuk posko ini.
+    Boleh untuk pengelola posko, PIC rencana, atau pengurus organisasi pemilik rencana."""
+    actor = _actor()
+    if frappe.session.user == "Guest" or not actor:
+        frappe.throw("Login dulu.", frappe.PermissionError)
+    from rescue_net.access_policy import can_manage_posko
+    rows = frappe.get_all("RN Recovery Project", filters={"owner_type": "organization", "posko": posko, "is_deleted": 0,
+                          "status": ["not in", ["completed", "cancelled"]]}, pluck="name", limit_page_length=100)
+    if _action_auto_sync(rows):
+        frappe.db.commit()
+    kelola = can_manage_posko(actor, posko)
+    out = []
+    for r in frappe.get_all("RN Recovery Project", filters={"name": ["in", rows or [""]]},
+                            fields=["name", "project_name", "project_type", "owner_id", "pic_account", "progress_percent",
+                                    "status", "checklist_json", "target_finish_date"], order_by="target_finish_date asc"):
+        if not (kelola or r.pic_account == actor.name or _boleh(actor, r.owner_id)):
+            continue
+        out.append({"id": r.name, "title": _bersih(r.project_name), "type": r.project_type, "progress": cint(r.progress_percent),
+                    "status": r.status, "target": str(r.target_finish_date or ""), "checklist": _action_checklist(r.checklist_json)})
+    return {"plans": out}

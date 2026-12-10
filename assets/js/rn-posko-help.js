@@ -184,6 +184,7 @@
     b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); open(); });
     return b;
   }
+  window.RN_HELP = { buka: open };
   // Tempel di judul yang TERLIHAT; bila tak ada, melayang di kanan atas. Dipanggil ulang bila tombol tersembunyi.
   function place(force) {
     var b = document.getElementById("rnPoskoHelp");

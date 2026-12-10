@@ -15,7 +15,7 @@
   });
   const step = (sel, id, en, state = {}) => ({
     sel, id: { j: id[0], t: id[1], link: id[2] },
-    en: { j: en[0], t: en[1], link: en[2] }, ...state
+    en: { j: en[0], t: en[1], link: en[2] }, ...state, href: state.href || id[2] || en[2]
   });
   const reg = "#regForm";
   const aid = "[data-public-aid-form]";

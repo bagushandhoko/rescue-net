@@ -1,7 +1,36 @@
 {
   "keterangan": "Catatan semua skenario uji Rescue-Net. Tambahkan setiap pengujian baru di 'uji' (terbaru di atas). Dipakai pages/scenario-tested.html.",
-  "diperbarui": "2026-11-24",
+  "diperbarui": "2026-12-01",
   "uji": [
+    {
+      "id": "NALA-CC-ORG-INSTANSI-20261201",
+      "tanggal": "2026-12-01",
+      "kategori": "Control Centre Organisasi",
+      "judul": "GIS, armada, aset, dan prioritas TNI, PMI, Basarnas",
+      "tujuan": "Memastikan data simulasi per instansi tampil pada CC Organisasi dan mudah dibuka melalui peta, tabel, serta tautan prioritas.",
+      "akun": "Login sungguhan pada rescue-net.online: sim-kr-tni-hendra@example.org, sim-kr-pmi-lestari@example.org, sim-kr-sar-ardi@example.org. Kata sandi tidak dicatat di skenario.",
+      "langkah": [
+        "Login sebagai pemilik TNI, buka Control Centre Organisasi, dan pastikan akun hanya melihat organisasi sendiri.",
+        "Ulangi untuk pemilik PMI dan Basarnas.",
+        "Pada masing-masing instansi, periksa peta GIS, tabel armada, tabel alat/aset, dan lima tautan Prioritas Keputusan Organisasi.",
+        "Uji tampilan 1366 px dan 390 px; pastikan tidak ada overflow horizontal atau error JavaScript.",
+        "Untuk data yang dimasukkan melalui formulir pengguna, gunakan organisasi dan bencana yang sesuai serta label [SIMULASI]; uji kiriman khusus pengguna setelah sumber datanya ditentukan.",
+        "Buka tautan prioritas pertama pada masing-masing organisasi dan pastikan halaman detail merespons HTTP 200."
+      ],
+      "hasil": "Login nyata ketiga akun lolos dan masing-masing hanya melihat organisasinya. Dengan halaman kandidat dari branch verifikasi (API/data tetap live): TNI 5 posko GIS, 3 armada, tabel 4 baris armada/6 aset, 5 prioritas; PMI 6 posko, 2 armada, tabel 3/4, 5 prioritas; Basarnas 4 posko, 2 armada, tabel 3/6, 5 prioritas. Desktop 1366 dan kandidat mobile 390 lulus, semua tanpa JS error. Sebelum CSS kandidat diterapkan, halaman live meluap pada 390 px (document width TNI 420, PMI 398, Basarnas 406). Kiriman baru dari input pengguna belum ditambahkan karena belum ada sumber/jenis kiriman yang ditentukan. Tautan prioritas pertama per organisasi dibuka menuju detail dan ketiganya mengembalikan HTTP 200.",
+      "skor": "6 tampilan akun/perangkat + 3 tautan detail lulus pada kandidat; sumber input pengguna dan pascarilis belum diverifikasi",
+      "status": "lulus-perbaikan",
+      "temuan": [
+        {
+          "masalah": "Lebar kolom utama ditambah padding mobile membuat halaman CC meluap hingga 30 px pada TNI, 8 px pada PMI, dan 16 px pada Basarnas.",
+          "perbaikan": "Kandidat halaman membatasi box sizing dan min-width pada .main, kolom CC, dan kartu. Uji ulang login nyata dengan HTML kandidat: ketiganya tepat 390 px tanpa overflow; belum dirilis."
+        },
+        {
+          "masalah": "Owner meminta data dari input pengguna ikut dirapikan ke simulasi, tetapi sumber/jenis data yang dimaksud belum ditentukan dan belum ada kiriman baru melalui formulir yang diuji.",
+          "perbaikan": "Jaga label [SIMULASI], organisasi, dan event tetap konsisten; lanjutkan pengujian kiriman input pengguna setelah sumber/jenis data dikonfirmasi. Jangan menimpa kiriman asli."
+        }
+      ]
+    },
     {
       "id": "KAMERA-KIRIM-BANTUAN-20261121",
       "tanggal": "2026-11-21",

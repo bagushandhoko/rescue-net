@@ -678,6 +678,13 @@ def action_plan_create(root_organization, target_organization, disaster_event, p
         if not flow or flow.disaster_event != disaster_event or not ({flow.source_posko, flow.destination_posko} & valid_poskos):
             frappe.throw("Rencana/kiriman logistik tidak terkait dengan posko organisasi dan bencana ini.")
     checklist = _action_checklist(checklist_json)
+    if project_type in ("persiapan_posko", "kesiapan_shelter"):
+        if not posko:
+            frappe.throw("Posko wajib dipilih untuk rencana ini.")
+        defaults = ["Lokasi disepakati", "Bangunan/tenda berdiri", "Air bersih", "Listrik/penerangan", "MCK"]
+        if project_type == "kesiapan_shelter": defaults.append("Dapur")
+        defaults += ["Petugas/penanggung jawab ditetapkan", "Posko aktif dan tampil di peta"]
+        if not checklist: checklist = [{"text": x, "done": False, "auto": ("Posko aktif dan tampil di peta" if x == "Posko aktif dan tampil di peta" else None), "src": "manual", "at": None} for x in defaults]
     people, _ = _action_pic_rows({target_organization})
     pic = next((x for x in people if x["account"] == pic_account), None)
     if not pic:
@@ -849,3 +856,32 @@ def action_plan_propose_solution(parent_plan,project_name,target_finish_date,tar
     for k,v in values.items(): setattr(doc,k,v)
     doc.insert(ignore_permissions=True)
     return {"status":"proposed","id":doc.name,"parent":parent.name}
+
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=30, seconds=60)
+def action_plan_posko_report(posko, project_id, checklist_state=None, notes=None, evidence=None):
+    """Petugas posko melaporkan item checklist dan membuat Recovery Update."""
+    actor = _actor()
+    if frappe.session.user == "Guest" or not actor: frappe.throw("Login dulu.", frappe.PermissionError)
+    p = frappe.db.get_value("RN Recovery Project", project_id, ["name","owner_type","owner_id","posko","project_name","disaster_event","checklist_json","pic_account","status","version"], as_dict=True)
+    if not p or p.owner_type != "organization" or p.posko != posko or p.status in ("completed","cancelled"): frappe.throw("Rencana posko tidak ditemukan.", frappe.PermissionError)
+    from rescue_net.access_policy import can_manage_posko
+    allowed = can_manage_posko(actor, posko) or p.pic_account == actor.name or _boleh(actor, p.owner_id)
+    if not allowed: frappe.throw("Anda tidak berwenang melaporkan rencana posko ini.", frappe.PermissionError)
+    checklist = _action_checklist(p.checklist_json)
+    if checklist_state in (None, ""): frappe.throw("Pilih item checklist yang sudah dikerjakan.")
+    try: state = json.loads(checklist_state) if isinstance(checklist_state, str) else checklist_state
+    except Exception: frappe.throw("Checklist progres tidak terbaca.")
+    if not isinstance(state, list) or len(state) != len(checklist): frappe.throw("Checklist progres tidak sesuai dengan rencana.")
+    changed=[]
+    for item, done in zip(checklist, state):
+        if done and not item.get("done"): item["done"] = True; item["src"] = "lapor " + (actor.get("title") or frappe.session.user); item["at"] = str(now_datetime()); changed.append(item.get("text", ""))
+    progress = round(100 * sum(1 for x in checklist if x.get("done")) / len(checklist)) if checklist else 0
+    status = "completed" if progress == 100 else ("in_progress" if progress else "planned")
+    title = "Laporan petugas posko " + (actor.get("title") or frappe.session.user)
+    text = (notes or "").strip()
+    if evidence: text += ("\nBukti: " + str(evidence).strip())
+    upd=frappe.new_doc("RN Recovery Project Update"); upd.project=p.name; upd.disaster_event=p.disaster_event; upd.update_type="readiness"; upd.progress_percent=progress; upd.update_title=title[:140]; upd.update_notes=text; upd.verification_status="self_reported"; upd.created_by_user=actor.name; upd.observed_at=now_datetime(); upd.insert(ignore_permissions=True)
+    frappe.db.set_value("RN Recovery Project", p.name, {"progress_percent":progress,"status":status,"checklist_json":json.dumps(checklist,ensure_ascii=False),"version":int(p.version or 1)+1,"observed_at":now_datetime()}, update_modified=True)
+    return {"status":"updated","progress":progress,"project_status":status,"changed":changed,"update":upd.name}

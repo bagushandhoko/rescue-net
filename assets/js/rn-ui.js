@@ -43,7 +43,7 @@
     partially_received: "Diterima Sebagian", received: "Diterima", received_verified: "Diterima (terverifikasi)",
     stock_transferred: "Masuk Stok", completed: "Selesai", closed: "Ditutup", cancelled: "Batal", pending: "Menunggu",
     open: "Terbuka", low: "Menipis", critical: "Kritis", empty: "Habis", out_of_stock: "Habis", fulfilled: "Terpenuhi",
-    partially_fulfilled: "Sebagian Terpenuhi", draft: "Draf", planned: "Direncanakan", active: "Aktif" };
+    partially_fulfilled: "Sebagian Terpenuhi", in_progress: "Diproses", draft: "Draf", planned: "Direncanakan", active: "Aktif" };
   function statusLabel(s) {
     var k = String(s == null ? "" : s).trim();
     return STATUS_ID[k.toLowerCase()] || k;

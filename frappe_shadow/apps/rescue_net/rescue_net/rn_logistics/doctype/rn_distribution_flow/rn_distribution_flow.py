@@ -171,6 +171,14 @@ class RNDistributionFlow(Document):
                 frappe.db.set_value("RN Transport Space", self.transport_space,
                                     {"transport_status": status, "source_updated_at": now},
                                     update_modified=False)
+        if self.flow_status in ("received", "partially_received"):
+            # owner 2026-12-10: kebutuhan tertutup otomatis saat barang diterima.
+            # Tidak boleh menggagalkan penerimaan barang.
+            try:
+                from rescue_net.services.need_fulfilment import after_flow_received
+                after_flow_received(self)
+            except Exception:
+                frappe.log_error(title="RN: tutup kebutuhan otomatis gagal", message=frappe.get_traceback())
         if self.aid_offer and self.flow_status in OFFER_STATUS_FOR:
             from rescue_net.federation.outbox import update_fields
 

@@ -456,7 +456,7 @@ _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 def _nama_akun(user=None, account=None):
     """Nama tampilan pengguna (judul RN User Account / nama lengkap), BUKAN email (owner 10 Des 2026)."""
     user = user or frappe.session.user
-    cache = frappe.local.__dict__.setdefault("_rn_nama_akun", {})
+    cache = frappe.flags.setdefault("rn_nama_akun", {})   # per permintaan (frappe.flags di-reset tiap request)
     key = account or user
     if key not in cache:
         nama = None

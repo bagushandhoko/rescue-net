@@ -144,3 +144,11 @@
   .sidebar .rn-nav-v2-label { overflow: hidden; text-overflow: ellipsis; }
   .sidebar .rn-nav-v2-children { gap: 2px; }
 }
+
+/* owner 10 Des 2026: Control Centre Organisasi = menu tersendiri paling atas (pengurus organisasi) */
+.rn-nav-v2-link.rn-nav-v2-top {
+  font-weight: 700;
+  margin-bottom: 6px;
+  border: 1px solid currentColor;
+  border-color: rgba(127, 127, 127, .35);
+}

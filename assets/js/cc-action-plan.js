@@ -84,7 +84,7 @@
       CACHE.dashboard = d;
       fillFormOptions(d, CACHE.options);
       var res = await api("action_plan_list", Object.assign({}, scope, { disaster_event: ev }));
-      CACHE.plans = res.plans || []; CACHE.plans.forEach(function (p) { CACHE.planOrg[p.id] = p.organization; }); renderPlans(CACHE.plans);
+      CACHE.plans = res.plans || []; CACHE.loaded = true; CACHE.plans.forEach(function (p) { CACHE.planOrg[p.id] = p.organization; }); renderPlans(CACHE.plans);
     } catch (e) {
       $("ccoActionPlanList").innerHTML = '<p class="small">Rencana aksi belum dapat dimuat: ' + E(e.message || e) + "</p>";
     } finally { loading = false; }
@@ -174,5 +174,20 @@
   window.addEventListener("cco:dashboard", function (e) { if (e.detail) refresh(e.detail); });
   window.addEventListener("cco:pic-tasks", function (e) { if (e.detail) showPicTasks(e.detail); });
   if (window.RN_CCO_PIC_TASKS) showPicTasks(window.RN_CCO_PIC_TASKS);
-  var tries = 0, first = setInterval(function () { tries++; if (val("ccoOrg") && $("ccoBody") && !$("ccoBody").hidden) { clearInterval(first); currentDashboard(); } else if (tries > 60) clearInterval(first); }, 500);
+  // owner 10 Des 2026 "rencana aksi nggak keluar": bila sinyal cco:dashboard terlewat (skrip ini datang belakangan),
+  // ambil dashboard terakhir yang disimpan cc-organisasi.js; bila masih kosong, tampilkan tombol muat ulang.
+  var tries = 0, first = setInterval(function () {
+    tries++;
+    if (CACHE.loaded || CACHE.picMode) { clearInterval(first); return; }
+    if (!loading && val("ccoOrg") && $("ccoBody") && !$("ccoBody").hidden && (CACHE.dashboard || window.RN_CCO_LAST)) {
+      if (!CACHE.dashboard || tries % 10 === 0) refresh(CACHE.dashboard || window.RN_CCO_LAST);
+    }
+    if (tries === 30 && !CACHE.loaded && $("ccoActionPlanList") && /Memuat/.test($("ccoActionPlanList").textContent)) {
+      $("ccoActionPlanList").innerHTML = '<p class="small">Rencana aksi belum termuat. <button class="btn mini" type="button" id="ccoPlanRetry">Muat ulang</button></p>';
+    }
+    if (tries > 60) clearInterval(first);
+  }, 500);
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.id === "ccoPlanRetry") { CACHE.options = null; refresh(CACHE.dashboard || window.RN_CCO_LAST || {}); }
+  });
 })();

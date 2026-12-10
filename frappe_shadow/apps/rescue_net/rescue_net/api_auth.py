@@ -364,6 +364,8 @@ def session_info():
         # account menu in the header (2026-10-26): which settings to offer
         "is_system_manager": bool(is_system_manager()),
         "manages_org": _manages_org(data["id"]),
+        # owner 10 Des 2026: menu teratas "Control Centre Organisasi" untuk pemilik/wakil/staf organisasi
+        "org_command": _org_command(data["id"]),
         # 2026-11-24 (owner: menu pengelola/posko hanya untuk pengelola/admin): peran SUNGGUHAN, bukan Simulasi
         # Terbuka — penugasan posko disetujui atau keanggotaan organisasi pemilik/wakil/staf
         "runs_posko": _runs_posko(data["id"]),
@@ -405,6 +407,14 @@ def _manages_org(user_account):
         return False
     return bool(frappe.db.exists("RN Organization Membership", {
         "user_account": user_account, "membership_role": "owner", "status": "approved"}))
+
+
+def _org_command(user_account):
+    """Pemilik/wakil/staf organisasi yang disetujui (boleh membuka Control Centre Organisasi)."""
+    if not user_account:
+        return False
+    return bool(frappe.db.exists("RN Organization Membership", {
+        "user_account": user_account, "membership_role": ["in", ["owner", "deputy", "staff"]], "status": "approved"}))
 
 
 def _runs_posko(user_account):
@@ -904,6 +914,25 @@ def _program_landing(actor, latest=None):
             ("&event=" + quote(ev, safe="") if ev else "") + "&kelola=1")
 
 
+def _closed_org_command(actor):
+    """Organisasi tertutup (privacy_mode=closed) yang dipimpin pengguna ini sebagai pemilik/wakil (admin/pusat),
+    paling atas dulu (tanpa induk). None bila tidak ada."""
+    rows = frappe.get_all("RN Organization Membership",
+                          filters={"user_account": actor.name, "status": "approved",
+                                   "membership_role": ["in", ["owner", "deputy"]]},
+                          pluck="organization")
+    if not rows:
+        return None
+    orgs = frappe.get_all("RN Organization",
+                          filters={"name": ["in", rows], "privacy_mode": "closed",
+                                   "status": ["not in", ["rejected", "suspended"]]},
+                          fields=["name", "parent_organization"])
+    if not orgs:
+        return None
+    orgs.sort(key=lambda o: (1 if o.get("parent_organization") else 0, rows.index(o.name)))
+    return orgs[0].name
+
+
 @frappe.whitelist()
 def my_landing():
     """{href, posko, events[]} for the logged-in user. `events` = disasters of
@@ -950,7 +979,12 @@ def my_landing():
     latest = out_events[0]["id"] if out_events else None
 
     href, posko_info = None, None
-    if own:
+    cc_org = _closed_org_command(actor)
+    if cc_org:
+        # owner 10 Des 2026: admin/pusat organisasi tertutup (mis. BNPB) langsung ke Control Centre Organisasi
+        from urllib.parse import quote
+        href = "cc-organisasi.html?org=" + quote(cc_org, safe="")
+    elif own:
         # the user's own posko on the newest disaster it serves
         serves = {p: [_short_event(e) for e in served[p]] for p in own}
         primary = next((p for p in own if latest in serves[p]), own[0])

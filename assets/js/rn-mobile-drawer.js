@@ -241,6 +241,11 @@ if (!document.querySelector('script[src*="rn-mode-toggle.js"]')) { const sMt = d
       const extra = await window.RNNav.accountGroupsHtml(isHome ? "pages/" : "");
       if (extra) { wrap.insertAdjacentHTML("beforeend", extra); wire(); }
     }
+    // owner 10 Des 2026: Control Centre Organisasi paling atas untuk pengurus organisasi
+    if (window.RNNav.ccOrgHtml && !wrap.querySelector("[data-rn-cc-org]")) {
+      const cc = await window.RNNav.ccOrgHtml(isHome ? "pages/" : "");
+      if (cc) { wrap.insertAdjacentHTML("afterbegin", cc); if (window.RNIconFill) window.RNIconFill(wrap); }
+    }
   }
 
   function init() {

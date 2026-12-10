@@ -2,7 +2,7 @@
   "use strict";
 
   const CONFIG = {
-    version: "2.4.0",
+    version: "2.5.0",
 
     posko: [
       {
@@ -19,12 +19,6 @@
       {
         label: "Koordinasi Organisasi",
         href: "koordinasi-organisasi.html?event=event-sim-001",
-        icon: "organisasi"
-      },
-      {
-        // owner 2026-12-01: dashboard khusus pengurus organisasi (pantau semua aktivitas organisasinya)
-        label: "Control Centre Organisasi",
-        href: "cc-organisasi.html",
         icon: "organisasi"
       },
       {
@@ -339,6 +333,23 @@
     });
   }
 
+  // owner 10 Des 2026: "Control Centre Organisasi" jadi menu tersendiri paling atas (dulu di grup Posko),
+  // hanya untuk pengurus organisasi (pemilik/wakil/staf) dan super admin.
+  const CC_ORG = { label: "Control Centre Organisasi", href: "cc-organisasi.html", icon: "organisasi" };
+  async function showCcOrg() {
+    const session = await window.RNAccount?.session();
+    if (!session?.user || session.user === "Guest") return false;
+    return !!(session.org_command || session.manages_org || session.is_system_manager);
+  }
+  function ccOrgHtml(prefix) {
+    return linkHtml(Object.assign({}, CC_ORG, { href: (prefix || "") + CC_ORG.href }), false)
+      .replace('class="rn-nav-v2-link', 'data-rn-cc-org="1" class="rn-nav-v2-link rn-nav-v2-top');
+  }
+  function ensureCcOrgTop(nav) {
+    const top = nav && nav.querySelector("[data-rn-cc-org]");
+    if (top && nav.firstElementChild !== top) nav.insertBefore(top, nav.firstElementChild);
+  }
+
   async function accountGroups() {
     const session = await window.RNAccount?.session();
     if (!session?.user || session.user === "Guest") return [];
@@ -400,7 +411,13 @@
       if (runs === cached) return;
       nav.querySelectorAll('[data-rn-group="posko"], [data-rn-group="donasi"], [data-rn-group="modul"]').forEach(g => g.remove());
       nav.insertAdjacentHTML("afterbegin", navGroupsHtml(runs));
+      ensureCcOrgTop(nav);
       wireAccordion(nav);
+      if (window.RNIconFill) window.RNIconFill(nav);
+    }).catch(() => {});
+    showCcOrg().then(show => {
+      if (!show || nav.querySelector("[data-rn-cc-org]")) return;
+      nav.insertAdjacentHTML("afterbegin", ccOrgHtml(""));
       if (window.RNIconFill) window.RNIconFill(nav);
     }).catch(() => {});
     accountGroups().then(groups => {
@@ -487,6 +504,7 @@
       "afterbegin",
       groupHtml("Posko: " + title, items, "posko-fn", true)
     );
+    ensureCcOrgTop(nav);
     wireAccordion(nav);
     if (window.RNIconFill) window.RNIconFill(nav);
 
@@ -557,6 +575,10 @@
     },
     async accountGroupsHtml(prefix) {
       try { return drawerGroupsHtml(prefix, await accountGroups()); } catch (e) { return ""; }
+    },
+    // menu HP: tautan Control Centre Organisasi (pengurus organisasi saja), ditaruh paling atas oleh rn-mobile-drawer.js
+    async ccOrgHtml(prefix) {
+      try { return (await showCcOrg()) ? ccOrgHtml(prefix) : ""; } catch (e) { return ""; }
     }
   };
 

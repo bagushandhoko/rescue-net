@@ -626,7 +626,7 @@ def action_plan_list(root_organization, disaster_event=None, include_children=0)
     if disaster_event:
         filters["disaster_event"] = disaster_event
     fields = ["name", "disaster_event", "project_name", "project_type", "owner_id", "posko", "target_description",
-              "location", "priority", "progress_percent", "status", "start_date", "target_finish_date", "pic_name",
+              "location", "priority", "progress_percent", "status", "start_date", "target_finish_date", "creation", "pic_name",
               "pic_account", "related_recovery_project", "related_donor_program", "related_flow", "checklist_json",
               "pic_phone", "notes", "modified"]
     if _action_auto_sync(frappe.get_all("RN Recovery Project", filters=filters, pluck="name", limit_page_length=500)):
@@ -666,6 +666,7 @@ def action_plan_list(root_organization, disaster_event=None, include_children=0)
                       "posko": p.posko or "", "posko_title": posko_titles.get(p.posko, ""),
                       "location": p.location or "", "target": p.target_description or "",
                       "priority": p.priority or "medium", "progress": flt(p.progress_percent), "status": p.status or "planned",
+                      "start_date": str(p.start_date or str(p.creation or "")[:10]),
                       "target_date": str(p.target_finish_date or ""), "pic": p.pic_name or (names.get(t.allocated_to) if t else "") or "Belum ditunjuk",
                       "pic_account": p.pic_account or (t.allocated_to if t else ""), "todo_status": t.status if t else "",
                       "related_recovery_project": p.related_recovery_project or "",
@@ -698,7 +699,7 @@ def action_plan_my_tasks():
                           fields=["name", "disaster_event", "project_name", "project_type", "owner_id", "posko",
                                   "target_description", "location", "priority", "progress_percent", "status",
                                   "target_finish_date", "pic_name", "pic_account", "related_recovery_project", "related_donor_program",
-                                  "related_flow", "checklist_json", "modified"],
+                                  "related_flow", "checklist_json", "modified", "start_date", "creation"],
                           order_by="target_finish_date asc, modified desc", limit_page_length=500)
     linked_titles = _action_related_titles(rows)
     posko_ids = sorted({p.posko for p in rows if p.posko})
@@ -715,6 +716,7 @@ def action_plan_my_tasks():
                       "location": p.location or "", "target": p.target_description or "",
                       "priority": p.priority or "medium", "progress": flt(p.progress_percent),
                       "status": p.status or "planned", "target_date": str(p.target_finish_date or (t.date if t else "")),
+                      "start_date": str(p.start_date or str(p.creation or "")[:10]),
                       "pic": p.pic_name or "", "pic_account": p.pic_account or frappe.session.user, "todo_status": t.status if t else "",
                       "related_recovery_project": p.related_recovery_project or "",
                       "related_recovery_project_title": linked_titles["recovery"].get(p.related_recovery_project, ""),

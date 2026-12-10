@@ -37,12 +37,81 @@
     if (val("ccoEvent")) $("ccoPlanEvent").value = val("ccoEvent");
     currentPlanData();
   }
+  // owner 10 Des 2026: Action Plan sebagai grafik yang bisa diklik (seperti aplikasi to-do / papan proyek):
+  // bar status (klik = saring), linimasa per rencana (bar mulai -> target, isi = progres; klik = buka kartunya).
+  var FILTER = "", VIEW = "grafik";
+  var KEL = [["terlambat", "Terlambat", "#b42318"], ["in_progress", "Dikerjakan", "#d97706"], ["planned", "Rencana", "#2563eb"],
+             ["on_hold", "Ditunda", "#6b7280"], ["completed", "Selesai", "#16836a"]];
+  function telat(p) { return p.target_date && new Date(p.target_date + "T23:59:59") < new Date() && !["completed", "cancelled"].includes(p.status); }
+  function kelompok(p) { if (telat(p)) return "terlambat"; return p.status === "cancelled" ? "on_hold" : (p.status === "proposed" ? "planned" : (p.status || "planned")); }
+  function warna(p) { var k = kelompok(p); for (var i = 0; i < KEL.length; i++) if (KEL[i][0] === k) return KEL[i][2]; return "#2563eb"; }
+  function tgl(s) { var d = s ? new Date(String(s).slice(0, 10) + "T00:00:00") : null; return d && !isNaN(d) ? d : null; }
+  function tglPendek(d) { return d ? d.toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-"; }
+  function grafikHtml(rows) {
+    if (!rows.length) return "";
+    var n = rows.length, hit = {};
+    rows.forEach(function (p) { var k = kelompok(p); hit[k] = (hit[k] || 0) + 1; });
+    var bar = KEL.filter(function (k) { return hit[k[0]]; }).map(function (k) {
+      return '<button type="button" class="cco-gb-seg' + (FILTER === k[0] ? " on" : "") + '" data-plan-filter="' + k[0] + '" style="flex:' + hit[k[0]] + ';background:' + k[2] + '" title="' + E(k[1]) + ": " + hit[k[0]] + '">' + E(k[1]) + " " + hit[k[0]] + "</button>"; }).join("");
+    var chips = '<button type="button" class="cco-gb-chip' + (!FILTER ? " on" : "") + '" data-plan-filter="">Semua ' + n + "</button>" +
+      KEL.filter(function (k) { return hit[k[0]]; }).map(function (k) { return '<button type="button" class="cco-gb-chip' + (FILTER === k[0] ? " on" : "") + '" data-plan-filter="' + k[0] + '"><i style="background:' + k[2] + '"></i>' + E(k[1]) + " " + hit[k[0]] + "</button>"; }).join("");
+    var tampil = rows.filter(function (p) { return !FILTER || kelompok(p) === FILTER; }); if (!tampil.length) tampil = rows;
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    var lo = null, hi = null;
+    tampil.forEach(function (p) { [tgl(p.start_date), tgl(p.target_date)].forEach(function (d) { if (d) { if (!lo || d < lo) lo = d; if (!hi || d > hi) hi = d; } }); });
+    if (!lo || now < lo) lo = new Date(now); if (!hi || now > hi) hi = new Date(now);
+    lo = new Date(lo.getTime() - 86400000); hi = new Date(hi.getTime() + 86400000);
+    var span = Math.max(1, hi - lo), pos = function (d) { return Math.max(0, Math.min(100, (d - lo) / span * 100)); };
+    var hari = Math.round((now - lo) / span * 1000) / 10;
+    var baris = tampil.slice().sort(function (a, b) {
+      var ka = KEL.findIndex(function (k) { return k[0] === kelompok(a); }), kb = KEL.findIndex(function (k) { return k[0] === kelompok(b); });
+      return ka - kb || String(a.target_date || "9").localeCompare(String(b.target_date || "9"));
+    }).map(function (p) {
+      var pct = Math.max(0, Math.min(100, Math.round(Number(p.progress || 0))));
+      var a = tgl(p.start_date), b = tgl(p.target_date), kiri, lebar;
+      if (a && b && b >= a) { kiri = pos(a); lebar = Math.max(4, pos(b) - kiri + 100 / (span / 86400000)); }
+      else if (b) { kiri = Math.max(0, pos(b) - 8); lebar = 8; }
+      else { kiri = a ? pos(a) : hari; lebar = Math.max(6, 100 - kiri); }
+      if (kiri + lebar > 100) lebar = 100 - kiri;
+      return '<button type="button" class="cco-gt-row" data-plan-open="' + E(p.id) + '" title="Klik untuk membuka rencana ini">' +
+        '<span class="cco-gt-name"><b>' + E(p.title) + '</b><small>' + E((p.pic && p.pic !== "Belum ditunjuk" ? p.pic : "PIC belum ditunjuk") + " · " + (b ? "target " + tglPendek(b) : "tanpa target")) + "</small></span>" +
+        '<span class="cco-gt-track"><i class="cco-gt-now" style="left:' + hari + '%"></i><span class="cco-gt-bar" style="left:' + kiri + "%;width:" + lebar + "%;border-color:" + warna(p) + '">' +
+        '<span class="cco-gt-fill" style="width:' + pct + "%;background:" + warna(p) + '"></span><em>' + pct + "%</em></span></span></button>";
+    }).join("");
+    return '<div class="cco-graf">' +
+      '<div class="cco-gv"><button type="button" class="cco-gb-chip' + (VIEW === "grafik" ? " on" : "") + '" data-plan-view="grafik">📊 Grafik</button><button type="button" class="cco-gb-chip' + (VIEW === "daftar" ? " on" : "") + '" data-plan-view="daftar">📋 Daftar saja</button></div>' +
+      (VIEW === "grafik" ? '<div class="cco-gb">' + bar + '</div><div class="cco-gb-chips">' + chips + "</div>" +
+      '<div class="cco-gt"><div class="cco-gt-axis"><span>' + tglPendek(lo) + '</span><span class="cco-gt-today" style="left:' + hari + '%">Hari ini</span><span>' + tglPendek(hi) + '</span></div>' +
+      '<div class="cco-gt-rows">' + baris + "</div>" +
+      '<p class="small cco-gt-help">Bar = dari tanggal mulai sampai target selesai, bagian berwarna = progres. Garis merah = hari ini. Klik bar untuk membuka rencananya; klik warna di atas untuk menyaring.</p></div>' : '<div class="cco-gb-chips">' + chips + "</div>") +
+      "</div>";
+  }
+  document.addEventListener("click", function (e) {
+    var f = e.target.closest && e.target.closest("[data-plan-filter]");
+    if (f) { FILTER = f.getAttribute("data-plan-filter") === FILTER ? "" : f.getAttribute("data-plan-filter"); if (!f.getAttribute("data-plan-filter")) FILTER = ""; renderPlans(CACHE.plans); return; }
+    var v = e.target.closest && e.target.closest("[data-plan-view]");
+    if (v) { VIEW = v.getAttribute("data-plan-view"); try { localStorage.setItem("rn_plan_view", VIEW); } catch (x) {} renderPlans(CACHE.plans); return; }
+    var o = e.target.closest && e.target.closest("[data-plan-open]");
+    if (o) {
+      var id = o.getAttribute("data-plan-open"), card = document.querySelector('[data-plan-card="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+      if (!card) { FILTER = ""; renderPlans(CACHE.plans); card = document.querySelector('[data-plan-card="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); }
+      if (card) {
+        var d = card.querySelector("details.cco-plan-update"); if (d) d.open = true;
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+        card.classList.add("cco-plan-sorot"); setTimeout(function () { card.classList.remove("cco-plan-sorot"); }, 2200);
+      }
+    }
+  });
+  try { VIEW = localStorage.getItem("rn_plan_view") || "grafik"; } catch (x) {}
+
   function renderPlans(rows) {
     var box = $("ccoActionPlanList"), sum = $("ccoActionPlanSummary"); if (!box || !sum) return;
     var open = rows.filter(function (x) { return !["completed", "cancelled"].includes(x.status); }).length;
     var done = rows.filter(function (x) { return x.status === "completed"; }).length;
     var late = rows.filter(function (x) { return x.target_date && new Date(x.target_date + "T23:59:59") < new Date() && !["completed", "cancelled"].includes(x.status); }).length;
-    sum.innerHTML = '<div class="cco-plan-stats"><span><b>' + rows.length + '</b> total</span><span><b>' + open + '</b> berjalan/rencana</span><span><b>' + done + '</b> selesai</span>' + (late ? '<span class="cco-plan-late"><b>' + late + '</b> terlambat</span>' : "") + "</div>";
+    sum.innerHTML = '<div class="cco-plan-stats"><span><b>' + rows.length + '</b> total</span><span><b>' + open + '</b> berjalan/rencana</span><span><b>' + done + '</b> selesai</span>' + (late ? '<span class="cco-plan-late"><b>' + late + '</b> terlambat</span>' : "") + "</div>" + grafikHtml(rows);
+    var all = rows; rows = rows.filter(function (p) { return !FILTER || kelompok(p) === FILTER; });
+    if (FILTER && !rows.length) rows = all;
     box.innerHTML = rows.length ? rows.map(function (p) {
       var pct = Math.max(0, Math.min(100, Math.round(Number(p.progress || 0))));
       var checklist = Array.isArray(p.checklist) ? p.checklist : [];
@@ -56,7 +125,7 @@
         p.related_donor_program_title ? "Program darurat: " + p.related_donor_program_title : "",
         p.related_flow_title ? "Logistik: " + p.related_flow_title : ""
       ].filter(Boolean);
-      return '<article class="cco-plan-card"><div class="cco-plan-top"><div><b>' + E(p.title) + '</b> <span class="cco-chip ' + statusClass(p.status) + '">' + E(LABEL[p.status] || p.status) + '</span>' +
+      return '<article class="cco-plan-card" data-plan-card="' + E(p.id) + '"><div class="cco-plan-top"><div><b>' + E(p.title) + '</b> <span class="cco-chip ' + statusClass(p.status) + '">' + E(LABEL[p.status] || p.status) + '</span>' +
         (CACHE.sub && p.organization_title ? ' <small class="cco-org">' + E(p.organization_title) + '</small>' : "") +
         '<div class="small">' + E(p.type || "Kegiatan") + (p.posko ? " · " + E(p.posko_title || p.posko) : p.location ? " · " + E(p.location) : "") + "</div></div>" +
         '<span class="cco-plan-due' + (p.target_date && new Date(p.target_date + "T23:59:59") < new Date() && !["completed", "cancelled"].includes(p.status) ? " cco-plan-late" : "") + '">' + E(dueText(p.target_date)) + "</span></div>" +

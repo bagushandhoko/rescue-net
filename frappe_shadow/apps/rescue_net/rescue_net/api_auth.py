@@ -366,6 +366,7 @@ def session_info():
         "manages_org": _manages_org(data["id"]),
         # owner 10 Des 2026: menu teratas "Control Centre Organisasi" untuk pemilik/wakil/staf organisasi
         "org_command": _org_command(data["id"]),
+        "supervises": _supervises(data["id"]),
         # 2026-11-24 (owner: menu pengelola/posko hanya untuk pengelola/admin): peran SUNGGUHAN, bukan Simulasi
         # Terbuka — penugasan posko disetujui atau keanggotaan organisasi pemilik/wakil/staf
         "runs_posko": _runs_posko(data["id"]),
@@ -415,6 +416,14 @@ def _org_command(user_account):
         return False
     return bool(frappe.db.exists("RN Organization Membership", {
         "user_account": user_account, "membership_role": ["in", ["owner", "deputy", "staff"]], "status": "approved"}))
+
+
+def _supervises(user_account):
+    """Supervisor / komandan / koordinator: penugasan posko berperan coordinator (owner 10 Des 2026)."""
+    if not user_account:
+        return False
+    return bool(frappe.db.exists("RN Posko Assignment", {"user_account": user_account, "status": "approved",
+                                                         "assignment_role": "coordinator"}))
 
 
 def _runs_posko(user_account):
@@ -984,6 +993,9 @@ def my_landing():
         # owner 10 Des 2026: admin/pusat organisasi tertutup (mis. BNPB) langsung ke Control Centre Organisasi
         from urllib.parse import quote
         href = "cc-organisasi.html?org=" + quote(cc_org, safe="")
+    elif _supervises(actor.name):
+        # owner 10 Des 2026: supervisor/komandan/koordinator -> papan semua posko di bawah kendalinya
+        href = "supervisi.html"
     elif own:
         # the user's own posko on the newest disaster it serves
         serves = {p: [_short_event(e) for e in served[p]] for p in own}

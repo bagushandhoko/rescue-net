@@ -59,14 +59,19 @@ def _can_see_details(org):
         "RN Organization Membership", {"user_account": actor.name, "organization": org, "status": "approved"}))
 
 
-def collect(event, scope="all", scope_id=None, kind=None, limit=200, include_children=True, all_programs=False):
-    """scope: all | organisasi (scope_id=org, incl. child orgs) | posko (scope_id=posko) | masyarakat."""
+def collect(event, scope="all", scope_id=None, kind=None, limit=200, include_children=True, all_programs=False,
+            allow_poskos=None):
+    """scope: all | organisasi (scope_id=org, incl. child orgs) | posko (scope_id=posko) | poskos (scope_id=list) |
+    masyarakat. allow_poskos: posko yang rinciannya boleh dilihat pemanggil walau organisasinya tertutup
+    (supervisor yang ditugaskan pusat, owner 2026-12-10)."""
     poskos = {p.name: p for p in frappe.get_all("RN Posko", filters={"disaster_event": event},
                                                 fields=["name", "title", "organization"], limit_page_length=3000)}
     org_title = {o.name: o.title for o in frappe.get_all("RN Organization", fields=["name", "title"], limit_page_length=5000)}
     see = {}
 
     def visible(posko):
+        if allow_poskos and posko in allow_poskos:
+            return True
         org = poskos[posko].organization if posko in poskos else None
         if org not in see:
             see[org] = _can_see_details(org)
@@ -77,6 +82,8 @@ def collect(event, scope="all", scope_id=None, kind=None, limit=200, include_chi
         in_scope = {n for n, p in poskos.items() if p.organization in orgs}
     elif scope == "posko":
         in_scope = {scope_id} if scope_id in poskos else set()
+    elif scope == "poskos":
+        in_scope = set(scope_id or []) & set(poskos)
     elif scope == "masyarakat":
         in_scope = {n for n, p in poskos.items() if not p.organization}
     else:

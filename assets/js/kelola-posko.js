@@ -262,8 +262,11 @@
         }).join("") + "</div>" +
         '<label class="rn-muted" style="display:block">Catatan<textarea data-notes rows="2" style="width:100%" placeholder="Apa yang sudah dikerjakan / kendala"></textarea></label>' +
         '<label class="rn-muted" style="display:block">Tautan bukti (opsional)<input data-bukti style="width:100%" placeholder="Tautan foto / Evidence Center"></label>' +
-        '<button type="button" class="btn primary mini" data-report>Lapor</button> <span class="rn-muted" data-msg></span></article>';
+        '<button type="button" class="btn primary mini" data-report>Lapor</button> <span class="rn-muted" data-msg></span>' +
+        '<details class="rpn-d" data-kp-notes="' + esc(p.id) + '"><summary>📝 Catatan untuk pusat komando</summary></details></article>';
     }).join("");
+    // owner 10 Des 2026: catatan masalah / usulan / pelajaran untuk dipelajari atau dipecahkan pusat komando
+    if (window.RNPlanNotes) body.querySelectorAll("[data-kp-notes]").forEach(function (d) { window.RNPlanNotes.mount(d, d.getAttribute("data-kp-notes")); });
     body.querySelectorAll("[data-report]").forEach(function (b) {
       b.onclick = async function () {
         var a = b.closest("[data-plan]"), msg = a.querySelector("[data-msg]");

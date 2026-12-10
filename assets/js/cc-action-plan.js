@@ -104,6 +104,28 @@
   });
   try { VIEW = localStorage.getItem("rn_plan_view") || "grafik"; } catch (x) {}
 
+  // owner 10 Des 2026: catatan petugas/supervisor untuk dipelajari atau dipecahkan pusat komando
+  var NOTES_OPEN = {}, NOTES = [];
+  function notesInbox() {
+    var host = $("ccoNotesInbox");
+    if (!host) { host = document.createElement("div"); host.id = "ccoNotesInbox"; var sm = $("ccoActionPlanSummary"); if (!sm) return; sm.parentNode.insertBefore(host, sm); }
+    if (!window.RN_FRAPPE) return;
+    window.RN_FRAPPE.call("rescue_net.api_supervisi.plan_notes_open", rootScope(), { method: "GET" }).then(function (d) {
+      NOTES = d.notes || []; NOTES_OPEN = {};
+      NOTES.forEach(function (n) { NOTES_OPEN[n.rencana] = (NOTES_OPEN[n.rencana] || 0) + 1; });
+      host.innerHTML = NOTES.length ? '<div class="cco-plan-card" style="border-color:#f59e0b;background:#fffbeb"><b>📝 ' + NOTES.length + ' catatan dari lapangan menunggu pusat</b>' +
+        NOTES.slice(0, 8).map(function (n) { return '<button type="button" class="cco-gt-row" data-note-open="' + E(n.rencana) + '"><span><b>' + E(n.jenis_label) + "</b> · " + E(n.teks.slice(0, 110)) + "<br><small>" + E(n.rencana_judul) + " · " + E(n.penulis) + " · " + E(n.waktu) + "</small></span></button>"; }).join("") +
+        (NOTES.length > 8 ? '<p class="small">+' + (NOTES.length - 8) + " catatan lain di kartu rencana masing-masing.</p>" : "") + "</div>" : "";
+      if (CACHE.plans && CACHE.plans.length) renderPlans(CACHE.plans);
+    }).catch(function () { host.innerHTML = ""; });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-note-open]"); if (!b) return;
+    var id = b.getAttribute("data-note-open"); FILTER = ""; renderPlans(CACHE.plans);
+    var card = document.querySelector('[data-plan-card="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); if (!card) return;
+    var d = card.querySelector("[data-cco-notes]"); if (d) d.open = true;
+    card.scrollIntoView({ block: "start", behavior: "smooth" }); card.classList.add("cco-plan-sorot"); setTimeout(function () { card.classList.remove("cco-plan-sorot"); }, 2500);
+  });
   function renderPlans(rows) {
     var box = $("ccoActionPlanList"), sum = $("ccoActionPlanSummary"); if (!box || !sum) return;
     var open = rows.filter(function (x) { return !["completed", "cancelled"].includes(x.status); }).length;
@@ -133,6 +155,7 @@
         (linked.length ? '<div class="cco-plan-meta">' + linked.map(E).join(" · ") + "</div>" : "") +
         '<div class="cco-plan-meta">PIC: <b>' + E(p.pic || "Belum ditunjuk") + "</b> · Prioritas " + E(LABEL[p.priority] || p.priority || "Sedang") + "</div>" +
         '<div class="cco-plan-progress"><span style="width:' + pct + '%"></span></div><div class="cco-plan-meta">Progres <b>' + pct + "%</b>" + (p.last_update ? " · Terakhir: " + E(p.last_update) : "") + "</div>" +
+        '<details class="rpn-d" data-cco-notes="' + E(p.id) + '"><summary>📝 Catatan dari lapangan' + (NOTES_OPEN[p.id] ? ' <span class="cco-chip urgent">' + NOTES_OPEN[p.id] + " menunggu</span>" : "") + "</summary></details>" +
         '<details class="cco-plan-update"><summary>Laporkan progres / checklist</summary><form data-plan-update="' + E(p.id) + '"><div class="cco-plan-form-grid">' +
         checklistHtml +
         '<label>Progres (%)<input name="progress" type="number" min="0" max="100" value="' + pct + '"' + (checklist.length ? " readonly" : "") + ' required></label>' +
@@ -140,6 +163,7 @@
         '<label class="cco-plan-wide">Ringkasan progres<input name="update_title" required placeholder="Contoh: tenda keluarga mulai dipasang"></label>' +
         '<label class="cco-plan-wide">Catatan<textarea name="update_notes" rows="2" placeholder="Rincian, kendala, atau kebutuhan tindak lanjut"></textarea></label></div><div class="cco-plan-submit"><button class="btn mini" type="submit">Simpan progres</button><span role="status"></span></div></form></details></article>';
     }).join("") : '<p class="small">Belum ada rencana aksi untuk cakupan organisasi dan bencana ini. Tambahkan rencana shelter, dapur umum, logistik, kesehatan, atau kegiatan lain.</p>';
+    if (window.RNPlanNotes) box.querySelectorAll("[data-cco-notes]").forEach(function (d) { window.RNPlanNotes.mount(d, d.getAttribute("data-cco-notes")); });
   }
   async function refresh(d) {
     if (loading || !$("ccoBody") || $("ccoBody").hidden || !val("ccoOrg")) return;
@@ -153,7 +177,7 @@
       CACHE.dashboard = d;
       fillFormOptions(d, CACHE.options);
       var res = await api("action_plan_list", Object.assign({}, scope, { disaster_event: ev }));
-      CACHE.plans = res.plans || []; CACHE.loaded = true; CACHE.plans.forEach(function (p) { CACHE.planOrg[p.id] = p.organization; }); renderPlans(CACHE.plans);
+      CACHE.plans = res.plans || []; CACHE.loaded = true; CACHE.plans.forEach(function (p) { CACHE.planOrg[p.id] = p.organization; }); renderPlans(CACHE.plans); notesInbox();
     } catch (e) {
       $("ccoActionPlanList").innerHTML = '<p class="small">Rencana aksi belum dapat dimuat: ' + E(e.message || e) + "</p>";
     } finally { loading = false; }

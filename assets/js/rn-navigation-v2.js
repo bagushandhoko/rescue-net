@@ -345,9 +345,21 @@
     return linkHtml(Object.assign({}, CC_ORG, { href: (prefix || "") + CC_ORG.href }), false)
       .replace('class="rn-nav-v2-link', 'data-rn-cc-org="1" class="rn-nav-v2-link rn-nav-v2-top');
   }
+  // owner 10 Des 2026: supervisor / komandan / koordinator -> "Supervisi Posko" (posko di bawah kendalinya)
+  const SUPERVISI = { label: "Supervisi Posko", href: "supervisi.html", icon: "clipboard-check" };
+  async function showSupervisi() {
+    const session = await window.RNAccount?.session();
+    return !!(session?.user && session.user !== "Guest" && session.supervises);
+  }
+  function supervisiHtml(prefix) {
+    return linkHtml(Object.assign({}, SUPERVISI, { href: (prefix || "") + SUPERVISI.href }), false)
+      .replace('class="rn-nav-v2-link', 'data-rn-supervisi="1" class="rn-nav-v2-link rn-nav-v2-top');
+  }
   function ensureCcOrgTop(nav) {
     const top = nav && nav.querySelector("[data-rn-cc-org]");
     if (top && nav.firstElementChild !== top) nav.insertBefore(top, nav.firstElementChild);
+    const sv = nav && nav.querySelector("[data-rn-supervisi]");
+    if (sv) { const after = nav.querySelector("[data-rn-cc-org]"); if (after) after.insertAdjacentElement("afterend", sv); else if (nav.firstElementChild !== sv) nav.insertBefore(sv, nav.firstElementChild); }
   }
 
   async function accountGroups() {
@@ -418,6 +430,12 @@
     showCcOrg().then(show => {
       if (!show || nav.querySelector("[data-rn-cc-org]")) return;
       nav.insertAdjacentHTML("afterbegin", ccOrgHtml(""));
+      if (window.RNIconFill) window.RNIconFill(nav);
+    }).catch(() => {});
+    showSupervisi().then(show => {
+      if (!show || nav.querySelector("[data-rn-supervisi]")) return;
+      nav.insertAdjacentHTML("afterbegin", supervisiHtml(""));
+      ensureCcOrgTop(nav);
       if (window.RNIconFill) window.RNIconFill(nav);
     }).catch(() => {});
     accountGroups().then(groups => {
@@ -578,7 +596,10 @@
     },
     // menu HP: tautan Control Centre Organisasi (pengurus organisasi saja), ditaruh paling atas oleh rn-mobile-drawer.js
     async ccOrgHtml(prefix) {
-      try { return (await showCcOrg()) ? ccOrgHtml(prefix) : ""; } catch (e) { return ""; }
+      let out = "";
+      try { out = (await showCcOrg()) ? ccOrgHtml(prefix) : ""; } catch (e) { out = ""; }
+      try { if (await showSupervisi()) out += supervisiHtml(prefix); } catch (e) { /* menu supervisi opsional */ }
+      return out;
     }
   };
 

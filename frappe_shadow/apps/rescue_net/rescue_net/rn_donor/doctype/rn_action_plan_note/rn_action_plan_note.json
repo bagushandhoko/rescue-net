@@ -1,0 +1,118 @@
+{
+ "doctype": "DocType",
+ "name": "RN Action Plan Note",
+ "module": "RN Donor",
+ "custom": 0,
+ "is_submittable": 0,
+ "track_changes": 1,
+ "autoname": "hash",
+ "field_order": [
+  "project",
+  "posko",
+  "organization",
+  "disaster_event",
+  "note_kind",
+  "note_text",
+  "author_account",
+  "author_name",
+  "note_status",
+  "response",
+  "responded_by",
+  "responder_name",
+  "responded_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "project",
+   "label": "Rencana kerja",
+   "fieldtype": "Link",
+   "options": "RN Recovery Project",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "posko",
+   "label": "Posko",
+   "fieldtype": "Link",
+   "options": "RN Posko"
+  },
+  {
+   "fieldname": "organization",
+   "label": "Organisasi pemilik rencana",
+   "fieldtype": "Link",
+   "options": "RN Organization",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "disaster_event",
+   "label": "Bencana",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "note_kind",
+   "label": "Jenis catatan",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "note_text",
+   "label": "Catatan",
+   "fieldtype": "Text",
+   "reqd": 1
+  },
+  {
+   "fieldname": "author_account",
+   "label": "Penulis",
+   "fieldtype": "Link",
+   "options": "RN User Account"
+  },
+  {
+   "fieldname": "author_name",
+   "label": "Nama penulis",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "note_status",
+   "label": "Status",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "response",
+   "label": "Tanggapan pusat",
+   "fieldtype": "Text"
+  },
+  {
+   "fieldname": "responded_by",
+   "label": "Ditanggapi oleh",
+   "fieldtype": "Link",
+   "options": "RN User Account"
+  },
+  {
+   "fieldname": "responder_name",
+   "label": "Nama penanggap",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "responded_at",
+   "label": "Ditanggapi pada",
+   "fieldtype": "Datetime"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "title_field": "note_kind"
+}

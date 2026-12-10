@@ -147,7 +147,7 @@
 
     var nd = d.kebutuhan || [];
     $("ccoNeeds").innerHTML = "<tr><th>Barang</th><th>Jumlah</th><th>Posko</th><th>Umur</th></tr>" + (nd.map(function (x) {
-      return '<tr class="cco-klik" data-href="' + E(x.href) + '"><td>' + link(x.href, E(x.barang)) + (x.status === "needs_review" ? ' <span class="cco-chip">perlu dicek</span>' : "") + "</td><td>" + n(x.jumlah) + " " + E(x.satuan || "") + "</td><td>" + link(x.href, E(x.posko)) + orgTag(x.organisasi, o.title) + "</td><td>" + umur(x.umur_jam) + "</td></tr>"; }).join("") || '<tr><td colspan="4">Tidak ada kebutuhan terbuka.</td></tr>');
+      return '<tr class="cco-klik" data-href="' + E(x.href) + '"><td>' + link(x.href, E(x.barang)) + (x.status === "needs_review" ? ' <span class="cco-chip">perlu dicek</span>' : "") + (x.status === "in_progress" ? ' <span class="cco-chip kuning">Diproses</span>' : "") + "</td><td>" + (x.status === "in_progress" ? "sisa <b>" + n(x.sisa) + "</b> dari " : "") + n(x.jumlah) + " " + E(x.satuan || "") + (x.diterima ? '<br><small class="small">sudah diterima ' + n(x.diterima) + "</small>" : "") + "</td><td>" + link(x.href, E(x.posko)) + orgTag(x.organisasi, o.title) + "</td><td>" + umur(x.umur_jam) + "</td></tr>"; }).join("") || '<tr><td colspan="4">Tidak ada kebutuhan terbuka.</td></tr>');
 
     var fl = d.kiriman || [];
     $("ccoFlows").innerHTML = "<tr><th>Barang</th><th>Dari → Ke</th><th>Status</th><th>Sejak</th></tr>" + (fl.map(function (x) {

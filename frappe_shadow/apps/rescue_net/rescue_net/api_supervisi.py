@@ -11,6 +11,7 @@ buat catatan untuk dipelajari atau dipecahkan oleh pusat komando".
 """
 
 import frappe
+from rescue_net.services import need_fulfilment
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, now_datetime
 
@@ -194,6 +195,7 @@ def supervisi_board(disaster_event=None):
     needs = frappe.get_all("RN Logistic Need", filters={"posko": ["in", sset], "need_status": ["in", ["open", "in_progress"]]},
                            fields=["name", "posko", "item_name", "quantity", "unit", "urgency", "need_status", "creation"],
                            order_by="creation desc", limit_page_length=500)
+    terima = need_fulfilment.received_by_need(needs[:60])
     masuk = frappe.get_all("RN Distribution Flow", filters={"destination_posko": ["in", sset], "flow_status": ["in", FLOW_JALAN]},
                            fields=["name", "destination_posko", "item_name", "quantity", "unit", "flow_status"], limit_page_length=500)
     keluar = frappe.get_all("RN Distribution Flow", filters={"source_posko": ["in", sset], "flow_status": ["in", FLOW_JALAN]},
@@ -251,7 +253,8 @@ def supervisi_board(disaster_event=None):
         it["teks"] = _clean(it.get("teks"))
     return {"poskos": poskos, "plans": plans, "aktivitas": items[:120],
             "kebutuhan": [{"posko": ptitle.get(n.posko), "barang": n.item_name, "jumlah": n.quantity, "satuan": n.unit,
-                           "urgensi": n.urgency, "status": n.need_status} for n in needs[:60]],
+                           "urgensi": n.urgency, "status": n.need_status,
+                           "diterima": terima.get(n.name, (0, 0))[0], "sisa": terima.get(n.name, (0, n.quantity))[1]} for n in needs[:60]],
             "catatan": [_note_row(n) for n in notes[:40]],
             "ringkas": {"posko": len(poskos), "kebutuhan": len(needs), "kiriman_masuk": len(masuk),
                         "rencana_berjalan": len(open_plans), "catatan_terbuka": sum(nopen.values())}}

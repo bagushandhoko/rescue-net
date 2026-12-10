@@ -115,5 +115,13 @@ class AfterReceivedTest(unittest.TestCase):
         self.assertIsNone(r)
 
 
+
+class RemainingTest(unittest.TestCase):
+    def test_sisa_setelah_sebagian(self):
+        self.assertEqual(nf.remaining(300, "lembar", [(200, "lembar")]), (100.0, 200.0))
+
+    def test_sisa_tidak_negatif_dan_satuan_lain_diabaikan(self):
+        self.assertEqual(nf.remaining(100, "kg", [(150, "kg"), (5, "karung")]), (0.0, 150.0))
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

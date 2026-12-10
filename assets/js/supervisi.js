@@ -52,7 +52,7 @@
     var ns = D.kebutuhan.filter(function (n) { return ok(nm[n.posko]); });
     $("svNeeds").innerHTML = ns.length ? ns.map(function (n) {
       return '<div class="sv-it"><b>' + E(n.barang) + "</b> " + E(n.jumlah) + " " + E(n.satuan || "") + (n.urgensi === "urgent" || n.urgensi === "critical" ? ' <span class="sv-badge">' + E(n.urgensi) + "</span>" : "") +
-        (n.status === "in_progress" ? ' <small>(diproses)</small>' : "") + "<br><small>" + E(n.posko) + "</small></div>"; }).join("") : '<p class="small">Tidak ada kebutuhan terbuka.</p>';
+        (n.status === "in_progress" ? ' <small>(Diproses · sisa ' + E(n.sisa) + " " + E(n.satuan || "") + ", diterima " + E(n.diterima) + ")</small>" : "") + "<br><small>" + E(n.posko) + "</small></div>"; }).join("") : '<p class="small">Tidak ada kebutuhan terbuka.</p>';
   }
   function all() { kpi(); poskos(); plans(); feed(); }
   function load() {

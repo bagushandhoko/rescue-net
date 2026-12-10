@@ -13,6 +13,7 @@ import json
 import re
 
 import frappe
+from rescue_net.services import need_fulfilment
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, flt, get_datetime, now_datetime
 
@@ -213,7 +214,7 @@ def dashboard(organization, disaster_event=None, include_children=0):
     # ---- relawan, kebutuhan, kiriman, laporan ------------------------------------------------------------------
     rel = Counter(r.assignment_status for r in frappe.get_all(
         "RN Volunteer Assignment", filters={"posko": ["in", names]}, fields=["assignment_status"], limit_page_length=0))
-    needs = frappe.get_all("RN Logistic Need", filters={"posko": ["in", names], "need_status": ["in", ["open", "needs_review"]]},
+    needs = frappe.get_all("RN Logistic Need", filters={"posko": ["in", names], "need_status": ["in", ["open", "in_progress", "needs_review"]]},
                            fields=["name", "posko", "item_name", "quantity", "unit", "need_status", "creation"],
                            order_by="creation asc", limit_page_length=500)
     flows = frappe.get_all("RN Distribution Flow", filters=[["flow_status", "not in", list(SELESAI)]],
@@ -226,6 +227,8 @@ def dashboard(organization, disaster_event=None, include_children=0):
     rep_tunggu = [r for r in rep_rows if r.status in ("submitted", "pending_verification")]
 
     # ---- per posko ----------------------------------------------------------------------------------------------
+    # owner 2026-12-10: kebutuhan "Diproses" (sebagian sudah diterima) tetap tampil dengan sisanya
+    terima = need_fulfilment.received_by_need(needs[:40])
     need_by = Counter(n.posko for n in needs)
     flow_by = Counter()
     for f in flows:
@@ -378,7 +381,8 @@ def dashboard(organization, disaster_event=None, include_children=0):
         "laporan": dict(rep),
         "kebutuhan": [{"id": n.name, "href": next((t["href"] for t in tabel if t["id"] == n.posko), "posko-detail.html?id=" + n.posko),
                        "organisasi": next((t["organisasi"] for t in tabel if t["id"] == n.posko), None), "posko": ptitle.get(n.posko), "barang": n.item_name, "jumlah": flt(n.quantity), "satuan": n.unit,
-                       "status": n.need_status, "umur_jam": _jam(n.creation)} for n in needs[:40]],
+                       "status": n.need_status, "umur_jam": _jam(n.creation),
+                       "diterima": terima.get(n.name, (0, 0))[0], "sisa": terima.get(n.name, (0, flt(n.quantity)))[1]} for n in needs[:40]],
         "kiriman": [{"id": f.name, "href": "lacak-logistik.html?flow=" + f.name, "dari": ptitle.get(f.source_posko) or "Luar organisasi / donatur",
                      "ke": ptitle.get(f.destination_posko) or "Luar organisasi", "barang": f.item_name,
                      "jumlah": flt(f.quantity), "satuan": f.unit, "status": f.flow_status,

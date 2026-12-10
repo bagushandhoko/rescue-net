@@ -35,6 +35,31 @@ def decide_status(need_quantity, need_unit, receipts):
     return "in_progress", total
 
 
+def remaining(need_quantity, need_unit, receipts):
+    """Sisa yang belum diterima (tidak pernah negatif)."""
+    _, total = decide_status(need_quantity, need_unit, receipts)
+    return max(float(need_quantity or 0) - total, 0.0), total
+
+
+def received_by_need(needs):
+    """needs: baris dengan name/quantity/unit. Kembalikan {need: (diterima, sisa)} untuk kebutuhan bertaut kiriman diterima."""
+    names = [n.name for n in needs]
+    if not names:
+        return {}
+    rows = frappe.get_all("RN Distribution Flow",
+                          filters={"logistic_need": ["in", names], "flow_status": ["in", list(RECEIVED)]},
+                          fields=["logistic_need", "received_quantity", "received_unit", "unit"], limit_page_length=0)
+    by = {}
+    for r in rows:
+        by.setdefault(r.logistic_need, []).append((r.received_quantity, r.received_unit or r.unit))
+    out = {}
+    for n in needs:
+        if n.name in by:
+            sisa, total = remaining(n.quantity, n.unit, by[n.name])
+            out[n.name] = (total, sisa)
+    return out
+
+
 def pick_need(candidates, item_name, unit):
     """candidates: dict berurutan dari yang tertua. Pilih kebutuhan terbuka yang barang & satuannya sama."""
     item = _norm(item_name)

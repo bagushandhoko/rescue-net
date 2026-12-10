@@ -68,6 +68,7 @@
           <li><a href="#posko">Mendaftar &amp; mengelola posko</a></li>
           <li><a href="#kirim">Mengirim stok</a></li>
           <li><a href="#distribusi">Posko distribusi &amp; armada</a></li>
+          <li><a href="#logistik-booking">Logistik: booking ruang muat &amp; booking jemput</a></li>
           <li><a href="#layanan">Medis, shelter, dapur, relawan</a></li>
           <li><a href="#hp">Memasang aplikasi &amp; mode offline</a></li>
           <li><a href="#privasi">Privasi &amp; praktik aman</a></li>
@@ -535,7 +536,51 @@
             <li>Di <b>Booking Masuk</b> tampil muatan, berat, waktu, nama pembooking, serta tombol <b>telepon</b> dan <b>WhatsApp</b> pembooking.</li>
             <li>Masukkan PIN dari pembooking (bila diminta), lalu tekan <b>Konfirmasi</b> atau <b>Tolak</b>.</li>
           </ol>
-          <p class="note">Urutan status kiriman, paket beberapa barang, kaki <b>estafet</b> antar-armada (tombol <b>Catat serah-terima</b> dan <b>Teruskan estafet</b>), serta tombol <b>Otomatis Cocokkan ⚡</b> dijelaskan di <a href="#status-kiriman">bab 37 — Status kiriman</a>.</p>
+          <p class="note">Urutan status kiriman, paket beberapa barang, kaki <b>estafet</b> antar-armada (tombol <b>Catat serah-terima</b> dan <b>Teruskan estafet</b>), serta tombol <b>Otomatis Cocokkan ⚡</b> dijelaskan di <a href="#status-kiriman">bab 37 — Status kiriman</a>. Panduan langkah demi langkah booking ada di <a href="#logistik-booking">bab 20A</a>.</p>
+        </section>
+
+        <section id="logistik-booking">
+          <h3>20A. Panduan logistik: booking ruang muat &amp; booking jemput</h3>
+          <p>Ringkasnya ada dua arah. <b>Pengirim</b> memesan tempat (ruang muat) di kendaraan posko distribusi untuk mengirim barangnya. <b>Posko distribusi</b> memesan (mengambil) barang yang menunggu dijemput, lalu menjemput dan mengantarnya.</p>
+
+          <h4>A. Pengirim: booking ruang muat untuk mengirim barang</h4>
+          <p><b>Cara 1 — langsung dari daftar armada</b> (untuk warga, relawan, organisasi, atau posko):</p>
+          <ol>
+            <li>Buka <b>Posko Distribusi</b>. Di <b>Armada Terdaftar</b>, lihat kolom kapasitas/ruang tersisa, jadwal berangkat, tujuan, dan kebijakan booking (<i>booking terbuka</i> = langsung terkonfirmasi; <i>PIN</i> = perlu konfirmasi posko).</li>
+            <li>Klik kendaraan yang cocok, atau tombol hijau <b>Booking space</b>. Detail kendaraan terbuka dengan formulir <b>Booking Tempat</b> di bagian atas. Baca syarat barang (kemasan, berat maksimal per koli, batas waktu serah).</li>
+            <li>Pilih <b>Pembooking atas nama</b>: Pribadi/warga, Organisasi, Relawan, atau Posko.</li>
+            <li>Isi <b>Muatan</b> (mis. "Beras 20 karung"), <b>Berat (kg)</b>, bila tahu <b>Volume (m³)</b>, dan kapan barang dikirim. Nama dan No. HP/WhatsApp terisi dari akun; nomor ini dipakai pemilik armada untuk menghubungi Anda.</li>
+            <li>Pilih <b>Cara antar</b>: <b>Antar sendiri ke titik jemput</b> (bawa barang ke titik serah terima armada), atau <b>Dijemput kurir armada</b> bila armada itu juga melayani jemput. Isi <b>Lokasi barang</b> (gudang/rumah/alamat) bila minta dijemput.</li>
+            <li>Tujuan terisi dari tujuan armada. Bila armada hanya perantara (estafet), centang pilihan perantara lalu isi tujuan akhir.</li>
+            <li>Tekan <b>Booking Tempat</b>. Bila armada memakai PIN, <b>simpan PIN</b> yang muncul dan berikan ke posko armada saat konfirmasi/serah terima.</li>
+            <li>Tunggu konfirmasi. Status booking terlihat di detail kendaraan pada bagian <b>Booking Anda</b>.</li>
+          </ol>
+          <p><b>Tanpa akun (warga):</b> gunakan <b>Booking tempat tanpa akun</b> di detail kendaraan. Catat <b>Booking ID</b> (dan PIN bila ada). Untuk melihat atau mengubah booking, buka <b>Lacak / Ubah Booking Tamu</b> di halaman Posko Distribusi.</p>
+
+          <p><b>Cara 2 — dari stok posko (Posko Logistik → Kirim)</b>, 3 langkah:</p>
+          <ol>
+            <li><b>Tujuan &amp; barang:</b> bencana, rentang tanggal kirim, jumlah (maksimal stok), perkiraan berat, posko tujuan.</li>
+            <li><b>Distribusi utama (booking ruang):</b> pilih armada yang melayani bencana dan berangkat dalam rentang tanggal, atau "langsung ke tujuan". Armada satu organisasi langsung disetujui; armada organisasi lain menunggu konfirmasi posko distribusinya.</li>
+            <li><b>Barang sampai ke titik serah dengan cara:</b> <b>Antar sendiri</b>; <b>Masuk antrean</b> (menunggu posko distribusi mengambil &amp; menjemput — lihat bagian B); atau <b>Pilih posko distribusi transporter</b> (booking jemput-antar ke transporter tertentu). Centang pernyataan syarat barang, lalu tekan <b>Kirim</b>.</li>
+          </ol>
+          <p class="note">Jangan membuat kiriman kedua selama permintaan pertama masih menunggu konfirmasi.</p>
+
+          <h4>B. Posko distribusi: booking jemput untuk mengambil barang</h4>
+          <p>Syarat: posko distribusi punya armada bermode <b>Kurir Jemput-Antar</b> atau <b>Ruang Muat + Kurir</b>. Posko yang hanya menyediakan ruang muat bersifat pasif dan tidak melihat antrean jemput.</p>
+          <ol>
+            <li>Buka <b>Posko Distribusi</b> (masuk sebagai pengelola). Panel <b>Antrean Jemput Bantuan</b> menampilkan barang yang butuh dijemput: barang, jumlah, donatur, lokasi jemput, dan waktu siap.</li>
+            <li><b>Kiriman yang tujuannya sudah ditentukan</b> (dari "Masuk antrean" di Kirim stok): pilih <b>armada</b> Anda; untuk kaki pertama isi <b>berat muatan (kg)</b>; lalu tekan <b>Booking</b>. Kiriman tercatat dijalankan oleh armada Anda.</li>
+            <li><b>Bantuan donatur yang belum punya tujuan:</b> pilih <b>posko tujuan</b> pengantaran, lalu tekan <b>Ambil &amp; Antar</b>. Bantuan tampil "Akan Dijemput oleh posko ini" di Manajemen Distribusi dan Posko Logistik.</li>
+            <li>Tetapkan <b>Relawan jemput</b> bila perlu, hubungi pengirim, lalu jemput di lokasi.</li>
+            <li>Saat serah terima, gunakan <b>Pindai Barcode / Serah Terima</b> atau tombol <b>Catat serah-terima</b>; untuk rute bersambung pakai <b>Teruskan estafet</b>. Status kiriman berjalan sampai <b>Diterima</b> di posko tujuan (<a href="#status-kiriman">bab 37</a>).</li>
+          </ol>
+
+          <h4>C. Pemilik armada: menerima booking ruang muat</h4>
+          <ol>
+            <li>Di Posko Distribusi pilih tab <b>🔧 Menu Pemilik — Booking Masuk &amp; Armada</b>. Kartu <b>Antre Booking</b> menunjukkan jumlah booking yang menunggu.</li>
+            <li>Periksa muatan, berat, waktu, dan kontak pembooking (tombol telepon/WhatsApp).</li>
+            <li>Masukkan PIN dari pembooking bila diminta, lalu tekan <b>Konfirmasi</b> atau <b>Tolak</b>. Setelah dikonfirmasi, kiriman otomatis naik ke armada itu.</li>
+          </ol>
         </section>
 
         <section id="layanan">
@@ -649,6 +694,7 @@
 
         <section id="pembaruan">
           <h3 id="pembaruan-1012-organisasi">Pembaruan 10 Desember 2026</h3>
+          <p>Bab baru <a href="#logistik-booking">20A — booking ruang muat &amp; booking jemput</a>: langkah pengirim memesan tempat di armada untuk mengirim barang, dan langkah posko distribusi mengambil barang dari Antrean Jemput.</p>
           <p>Halaman Registrasi Posko, Kirim Bantuan, Kelola Posko, dan Koordinasi Organisasi menyediakan tombol <b>?</b>. Pilih <b>Bimbing saya</b> untuk memilih langkah. Panduan menyorot bagian yang dipilih dan bergerak setelah tindakan selesai. Bimbingan bersifat opsional, dapat dihentikan, dan tombol <b>Baca manual</b> tetap membuka penjelasan halaman.</p>
           <p>Manual sekarang memuat <a href="#kelola-organisasi-tertutup">cara membuat dan mengelola organisasi tertutup</a>, termasuk persetujuan anggota, pembagian peran, Control Centre Organisasi, Action Plan, dan pemulihan cadangan.</p>
 

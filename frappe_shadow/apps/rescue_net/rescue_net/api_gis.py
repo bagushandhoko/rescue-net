@@ -50,6 +50,7 @@ def national_situation(active_only=1, include_drill=None):
 
     prov = {}
     points = []
+    posko_rows = []  # semua posko yang dihitung KPI (drill-down Peta Nasional; jumlah = KPI)
     for p in poskos:
         ev = p.disaster_event
         if active_only and ev and ev not in active_events and ev in de:
@@ -83,6 +84,19 @@ def national_situation(active_only=1, include_drill=None):
         if vs not in ("self_reported", "pending", "needs_correction", "", None):
             cd["verified"] += 1
 
+        posko_rows.append({
+            "posko": p.name, "title": (p.title or "").replace("[SIMULASI] ", ""),
+            "province": pv, "city": p.city_name, "posko_type": p.posko_type,
+            "verification_status": vs,
+            "verified": 1 if vs not in ("self_reported", "pending", "needs_correction", "", None) else 0,
+            "official": 1 if vs in ("official_verified", "verified") else 0,
+            "people_served": cint(p.rn_beneficiary_count),
+            "open_needs": need_by_posko.get(p.name, 0),
+            "severity": sev or "normal",
+            "event": de.get(ev, {}).get("title") if ev else None,
+            "event_id": ev,
+            "has_coords": 1 if (p.latitude and p.longitude) else 0,
+        })
         if p.latitude and p.longitude:
             points.append({
                 "posko": p.name, "title": (p.title or "").replace("[SIMULASI] ", ""),
@@ -119,6 +133,7 @@ def national_situation(active_only=1, include_drill=None):
         },
         "provinces": provinces,
         "points": points,
+        "posko_rows": posko_rows,
         "disasters": [
             {"id": n, "title": d.get("title"), "severity": d.get("severity"),
              "status": d.get("event_status"), "location": d.get("location_summary")}

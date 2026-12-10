@@ -15,6 +15,9 @@
   <link rel="stylesheet" href="../assets/css/rn-mobile-drawer.css?v=warna-20261122" />
   <link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css" />
   <style>
+    .pn-cell-btn { background:none; border:0; padding:0; font:inherit; color:var(--coral,#c2412d); cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; text-align:left; }
+    .pn-cell-btn:focus-visible { outline:2px solid var(--coral,#c2412d); outline-offset:2px; }
+    .pn-ditem-num { font-weight:800; white-space:nowrap; margin-left:auto; padding-left:10px; }
     #pnMap { height: 460px; border-radius: 12px; border: 1px solid var(--line); }
     .pn-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 6px; }
     .pn-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:middle; }
@@ -45,18 +48,19 @@
       <div>
         <p class="eyebrow">GIS · National Mapping</p>
         <h2>Peta Nasional</h2>
-        <p class="subtitle">Gambaran geospasial lintas seluruh bencana aktif, digabung per provinsi. Titik = posko (warna = tingkat keparahan bencananya).</p>
+        <p class="subtitle">Gambaran geospasial lintas seluruh bencana aktif, digabung per provinsi. Titik = posko (warna = tingkat keparahan bencananya). Semua angka bisa diklik untuk melihat datanya.</p>
         <p class="subtitle" id="pnStatus">Memuat…</p>
       </div>
       <div class="status-pill" id="pnUpdated">Nasional</div>
     </header>
 
     <section class="kpi-grid">
-      <div class="kpi-card danger"><span class="kpi-icon" data-icon="map"></span><span>Provinsi Terdampak</span><strong id="kpiProv">-</strong><small>ada posko aktif</small></div>
-      <div class="kpi-card"><span class="kpi-icon" data-icon="map-pin"></span><span>Total Posko</span><strong id="kpiPosko">-</strong><small>lintas bencana</small></div>
-      <div class="kpi-card"><span class="kpi-icon" data-icon="shield-check"></span><span>Terverifikasi</span><strong id="kpiVerif">-</strong><small>komunitas / resmi</small></div>
-      <div class="kpi-card warning"><span class="kpi-icon" data-icon="alert-triangle"></span><span>Bencana Aktif</span><strong id="kpiBencana">-</strong><small>disaster event</small></div>
-      <div class="kpi-card"><span class="kpi-icon" data-icon="users"></span><span>Jiwa Dilayani</span><strong id="kpiJiwa">-</strong><small>estimasi</small></div>
+      <button type="button" class="kpi-card danger rn-kpi-btn" data-kpi="prov"><span class="kpi-icon" data-icon="map"></span><span>Provinsi Terdampak</span><strong id="kpiProv">-</strong><small>ada posko aktif · klik untuk daftar</small></button>
+      <button type="button" class="kpi-card rn-kpi-btn" data-kpi="posko"><span class="kpi-icon" data-icon="map-pin"></span><span>Total Posko</span><strong id="kpiPosko">-</strong><small>lintas bencana · klik untuk daftar</small></button>
+      <button type="button" class="kpi-card rn-kpi-btn" data-kpi="verif"><span class="kpi-icon" data-icon="shield-check"></span><span>Terverifikasi</span><strong id="kpiVerif">-</strong><small>komunitas / resmi · klik untuk daftar</small></button>
+      <button type="button" class="kpi-card warning rn-kpi-btn" data-kpi="bencana"><span class="kpi-icon" data-icon="alert-triangle"></span><span>Bencana Aktif</span><strong id="kpiBencana">-</strong><small>disaster event · klik untuk daftar</small></button>
+      <button type="button" class="kpi-card warning rn-kpi-btn" data-kpi="kebutuhan"><span class="kpi-icon" data-icon="package"></span><span>Kebutuhan Terbuka</span><strong id="kpiKebutuhan">-</strong><small>belum terpenuhi · klik untuk daftar</small></button>
+      <button type="button" class="kpi-card rn-kpi-btn" data-kpi="jiwa"><span class="kpi-icon" data-icon="users"></span><span>Jiwa Dilayani</span><strong id="kpiJiwa">-</strong><small>estimasi · klik untuk daftar</small></button>
     </section>
 
     <section class="panel">
@@ -81,6 +85,16 @@
   </main>
 </div>
 
+<div id="pnDrill" class="rn-ba-modal" hidden>
+  <div class="rn-ba-modal-backdrop" data-close></div>
+  <div class="rn-ba-modal-card" role="dialog" aria-modal="true" aria-labelledby="pnDrillTitle">
+    <div class="rn-ba-modal-head">
+      <div><h3 id="pnDrillTitle">-</h3><p id="pnDrillSub" class="rn-muted"></p></div>
+      <button type="button" class="rn-ba-modal-close" data-close aria-label="Tutup">×</button>
+    </div>
+    <div class="rn-ba-modal-body" id="pnDrillBody"></div>
+  </div>
+</div>
 <script src="../assets/vendor/leaflet/leaflet.js"></script>
 <script src="../assets/js/rn-map-fullscreen.js?v=mapfs-20261023"></script>
 <script src="../assets/js/rn-icons.js?v=segar-20261117"></script>
@@ -90,7 +104,7 @@
 <script src="../assets/js/rn-ui.js?v=fix-20261120c"></script>
 <script src="../assets/js/rn-verif-badge.js?v=vbadge-20261008"></script>
 <script src="../assets/js/rn-inarisk-layers.js?v=inarisk-20261123"></script>
-<script src="../assets/js/peta-nasional.js?v=inarisk-20261123"></script>
+<script src="../assets/js/peta-nasional.js?v=klik-20261210"></script>
 <script src="../assets/js/session-role.js?v=pill-20261201"></script>
 <script src="../assets/js/rn-public-header.js?v=publik-20261124"></script>
 <script src="../assets/js/rn-layout-mode.js?v=huruf100-20261111"></script>

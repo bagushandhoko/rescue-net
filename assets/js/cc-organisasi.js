@@ -52,7 +52,7 @@
             var actionPanel = el.id === "cc-action-plan";
             el.hidden = !actionPanel; el.style.display = actionPanel ? "" : "none";
           });
-          ["ccoOrg", "ccoEvent", "ccoSub", "ccoPlanJump"].forEach(function (id) {
+          ["ccoOrg", "ccoEvent", "ccoSub", "ccoPlanJump", "ccoTugasJump"].forEach(function (id) {
             if ($(id)) { $(id).hidden = true; $(id).style.display = "none"; }
           });
           var create = document.querySelector("#cc-action-plan .cco-plan-create"); if (create) create.hidden = true;

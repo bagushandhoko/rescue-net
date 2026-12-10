@@ -55,6 +55,10 @@ class BantuTest(unittest.TestCase):
     def test_email_login_buatan(self):
         self.assertEqual(om.login_email("Budi Santoso, S.Kep", "ab12"), "budi.santoso.s.kep.ab12@" + om.LOGIN_DOMAIN)
         self.assertTrue(om.login_email("!!!", "x").startswith("anggota.x@"))
+        # live 10 Des: nama panjang terpotong tepat di titik -> "kesehatan..37dc" ditolak Frappe
+        e = om.login_email("Demo Petugas Mobile Kesehatan BNPB", "37dc")
+        self.assertNotIn("..", e)
+        self.assertEqual(e, "demo.petugas.mobile.kesehatan.37dc@" + om.LOGIN_DOMAIN)
 
     def test_jabatan(self):
         self.assertEqual(om.staff_area("koordinator", "Komandan Sektor Pesisir"), "Komandan Sektor Pesisir")

@@ -60,7 +60,7 @@ def check_tugas(tugas, poskos, allowed):
 
 
 def login_email(full_name, rand=None):
-    slug = re.sub(r"[^a-z0-9]+", ".", (full_name or "").lower()).strip(".")[:30] or "anggota"
+    slug = re.sub(r"[^a-z0-9]+", ".", (full_name or "").lower()).strip(".")[:30].strip(".") or "anggota"
     return "%s.%s@%s" % (slug, rand or secrets.token_hex(2), LOGIN_DOMAIN)
 
 

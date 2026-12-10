@@ -41,6 +41,8 @@ scheduler_events = {
     "cron": {
         "*/10 * * * *": [
             "rescue_net.services.early_warning.fetch_and_process",
+            # Owner 10 Des 2026: centang otomatis rencana kerja posko/shelter tanpa menunggu rencana dibuka.
+            "rescue_net.api_org_cc.action_plan_auto_sync_all",
         ],
         # Dipindah dari 00:00 ke 11:30 (owner 2026-10-11: Aspire kadang dimatikan malam).
         "30 11 * * *": [

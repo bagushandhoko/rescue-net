@@ -535,7 +535,7 @@ def _action_auto_sync(names=None):
 
 
 def action_plan_auto_sync_all():
-    """Scheduler per jam (cadangan; sinkron juga dijalankan saat rencana dibuka)."""
+    """Scheduler tiap 10 menit (hooks.py); sinkron juga dijalankan saat rencana dibuka."""
     try:
         _action_auto_sync()
         frappe.db.commit()

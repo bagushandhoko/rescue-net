@@ -10,6 +10,7 @@ dan daftar "Perlu tindakan"."""
 
 from collections import Counter
 import json
+import re
 
 import frappe
 from frappe.rate_limiter import rate_limit
@@ -449,6 +450,30 @@ def _action_pic_rows(scope):
     return out, posko_title
 
 
+_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def _nama_akun(user=None, account=None):
+    """Nama tampilan pengguna (judul RN User Account / nama lengkap), BUKAN email (owner 10 Des 2026)."""
+    user = user or frappe.session.user
+    cache = frappe.local.__dict__.setdefault("_rn_nama_akun", {})
+    key = account or user
+    if key not in cache:
+        nama = None
+        if account:
+            nama = frappe.db.get_value("RN User Account", account, "title")
+        if not nama and user and user != "Guest":
+            nama = frappe.db.get_value("RN User Account", {"frappe_user": user}, "title") or \
+                frappe.db.get_value("User", user, "full_name")
+        cache[key] = _bersih(nama or "petugas")
+    return cache[key]
+
+
+def _tanpa_email(teks):
+    """Ganti alamat email di label lama ("dilapor x@y") dengan nama penggunanya."""
+    return _EMAIL_RE.sub(lambda m: _nama_akun(user=m.group(0)), teks or "") if "@" in (teks or "") else (teks or "")
+
+
 def _action_checklist(raw):
     try:
         rows = json.loads(raw or "[]") if isinstance(raw, str) else (raw or [])
@@ -466,7 +491,7 @@ def _action_checklist(raw):
                 if row.get("auto") in _ACTION_AUTO:
                     it["auto"] = row["auto"]
                 if it["done"] and row.get("src"):
-                    it["src"] = str(row["src"])[:80]
+                    it["src"] = _tanpa_email(str(row["src"]))[:80]
                 if it["done"] and row.get("at"):
                     it["at"] = str(row["at"])[:19]
             result.append(it)
@@ -675,7 +700,7 @@ def action_plan_list(root_organization, disaster_event=None, include_children=0)
                       "related_donor_program_title": linked_titles["program"].get(p.related_donor_program, ""),
                       "related_flow": p.related_flow or "", "related_flow_title": linked_titles["flow"].get(p.related_flow, ""),
                       "checklist": _action_checklist(p.checklist_json),
-                      "last_update": _bersih(u.update_title) if u else "", "last_update_notes": _bersih(u.update_notes) if u else "",
+                      "last_update": _tanpa_email(_bersih(u.update_title)) if u else "", "last_update_notes": _bersih(u.update_notes) if u else "",
                       "last_update_by": u.created_by_user if u else "", "modified": str(p.modified or "")[:19]})
     return {"plans": plans}
 
@@ -860,7 +885,7 @@ def action_plan_update(root_organization, project_id, progress, update_title, st
             frappe.throw("Checklist progres tidak sesuai dengan rencana.")
         for item, done in zip(checklist, state):
             if done and not item["done"]:
-                item["src"] = "dicentang " + _bersih(actor.get("title") or frappe.session.user)[:60]
+                item["src"] = "dicentang " + _nama_akun(account=actor.get("name"))[:60]
                 item["at"] = str(now_datetime())[:19]
             elif not done:
                 item.pop("src", None); item.pop("at", None)
@@ -947,7 +972,7 @@ def action_plan_propose_solution(parent_plan,project_name,target_finish_date,tar
     title=(project_name or "").strip()
     if not title or not str(target_finish_date or "").strip(): frappe.throw("Judul usulan dan target selesai wajib diisi.")
     doc=frappe.new_doc("RN Recovery Project")
-    values={"disaster_event":parent.disaster_event,"project_name":title[:140],"project_type":"solution_proposal","owner_type":"organization","owner_id":parent.owner_id,"posko":parent.posko,"related_recovery_project":parent.related_recovery_project,"related_donor_program":parent.related_donor_program,"related_flow":parent.related_flow,"parent_action_plan":parent.name,"checklist_json":json.dumps(_action_checklist(checklist_json),ensure_ascii=False),"target_description":(target_description or "").strip(),"priority":parent.priority or "medium","progress_percent":0,"status":"proposed","target_finish_date":frappe.utils.getdate(target_finish_date),"pic_account":actor.name,"pic_name":actor.get("title") or frappe.session.user,"notes":(notes or "").strip(),"created_by_user":actor.name,"observed_at":now_datetime(),"version":1}
+    values={"disaster_event":parent.disaster_event,"project_name":title[:140],"project_type":"solution_proposal","owner_type":"organization","owner_id":parent.owner_id,"posko":parent.posko,"related_recovery_project":parent.related_recovery_project,"related_donor_program":parent.related_donor_program,"related_flow":parent.related_flow,"parent_action_plan":parent.name,"checklist_json":json.dumps(_action_checklist(checklist_json),ensure_ascii=False),"target_description":(target_description or "").strip(),"priority":parent.priority or "medium","progress_percent":0,"status":"proposed","target_finish_date":frappe.utils.getdate(target_finish_date),"pic_account":actor.name,"pic_name":_nama_akun(account=actor.name),"notes":(notes or "").strip(),"created_by_user":actor.name,"observed_at":now_datetime(),"version":1}
     for k,v in values.items(): setattr(doc,k,v)
     doc.insert(ignore_permissions=True)
     return {"status":"proposed","id":doc.name,"parent":parent.name}
@@ -971,10 +996,10 @@ def action_plan_posko_report(posko, project_id, checklist_state=None, notes=None
     if not isinstance(state, list) or len(state) != len(checklist): frappe.throw("Checklist progres tidak sesuai dengan rencana.")
     changed=[]
     for item, done in zip(checklist, state):
-        if done and not item.get("done"): item["done"] = True; item["src"] = "dilapor " + _bersih(actor.get("title") or frappe.session.user)[:60]; item["at"] = str(now_datetime())[:19]; changed.append(item.get("text", ""))
+        if done and not item.get("done"): item["done"] = True; item["src"] = "dilapor " + _nama_akun(account=actor.get("name"))[:60]; item["at"] = str(now_datetime())[:19]; changed.append(item.get("text", ""))
     progress = round(100 * sum(1 for x in checklist if x.get("done")) / len(checklist)) if checklist else 0
     status = "completed" if progress == 100 else ("in_progress" if progress else "planned")
-    title = "Laporan petugas posko " + (actor.get("title") or frappe.session.user)
+    title = "Laporan petugas posko " + _nama_akun(account=actor.get("name"))
     text = (notes or "").strip()
     if evidence: text += ("\nBukti: " + str(evidence).strip())
     upd=frappe.new_doc("RN Recovery Project Update"); upd.project=p.name; upd.disaster_event=p.disaster_event; upd.update_type="readiness"; upd.progress_percent=progress; upd.update_title=title[:140]; upd.update_notes=text; upd.verification_status="self_reported"; upd.created_by_user=actor.name; upd.observed_at=now_datetime(); upd.insert(ignore_permissions=True)

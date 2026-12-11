@@ -99,6 +99,17 @@
         return;
       }
       clearTimeout(timer); reveal();
+      // Owner 11 Des 2026: lencana "Peran:" memakai peran pengurus organisasi bila ada (RN tetap jenis akun dasar).
+      const LABEL_ORG = { owner: "Pengurus Organisasi", deputy: "Wakil Pengurus", staff: "Staf Organisasi" };
+      const peranOrg = LABEL_ORG[(p.message && p.message.peran_org) || ""];
+      if (peranOrg) {
+        const lencana = () => document.querySelectorAll("[data-rn-session-pill]").forEach((el) => {
+          if (el.innerHTML.includes("Peran: ") && !el.innerHTML.includes("Peran: " + peranOrg))
+            el.innerHTML = el.innerHTML.replace(/Peran: [^<]*/, "Peran: " + peranOrg);
+        });
+        const mulai = () => { lencana(); new MutationObserver(lencana).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+        if (document.body) mulai(); else document.addEventListener("DOMContentLoaded", mulai);
+      }
     })
     .catch(() => { clearTimeout(timer); reveal(); });
 })();

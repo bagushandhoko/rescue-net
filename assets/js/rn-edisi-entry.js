@@ -27,7 +27,14 @@
     "About Us": "Panduan", "Tentang Kami": "Panduan",
     "Registrasi & Verifikasi Posko": "Verifikasi Posko", "Registrasi Bencana Baru": "Tetapkan Bencana Baru",
     "Daftarkan Posko Baru": "Tambah Posko", "Program Donasi": "Program Khusus",
-    "Donasi & Program Khusus": "Program Khusus", "Manual Rescue Net": "Manual DMS"
+    "Donasi & Program Khusus": "Program Khusus", "Manual Rescue Net": "Manual DMS",
+    // owner 11 Des 2026: istilah resmi penanggulangan bencana (gaya BNPB/BPBD), hanya di DMS
+    "Control Centre": "Pusdalops", "Control Centre Organisasi": "Pusdalops Instansi", "Bencana Aktif": "Status Kejadian Bencana",
+    "Posko": "Posko & Satgas", "Modul": "Klaster Penanganan", "Komando & Admin": "Komando & Administrasi",
+    "Koordinasi Organisasi": "Koordinasi Antarinstansi", "Organisasi": "Instansi", "Install App": "Pasang Aplikasi",
+    "Contact Directory": "Direktori Kontak", "Posko Evidence": "Bukti Lapangan", "Posko Resource": "Sumber Daya Posko",
+    "Recovery Program & Alat Kerja": "Pemulihan & Alat Kerja", "AI Analyst": "Analisis AI", "Search & Found": "Pencarian & Penemuan",
+    "Sistem Verifikasi": "Verifikasi Data", "Dashboard Posko": "Dasbor Posko", "Pindai Barcode / QR": "Pindai Kode QR"
   };
   const AREA_MENU = "header,nav,aside,footer,.rn-public-header,[class*=drawer],[class*=menu],[class*=sidebar]";
   const ubahLabel = (el) => {

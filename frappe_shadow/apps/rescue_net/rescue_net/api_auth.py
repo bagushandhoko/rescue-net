@@ -366,6 +366,7 @@ def session_info():
         "manages_org": _manages_org(data["id"]),
         # owner 10 Des 2026: menu teratas "Control Centre Organisasi" untuk pemilik/wakil/staf organisasi
         "org_command": _org_command(data["id"]),
+        "peran_org": _peran_org(data["id"]),
         "supervises": _supervises(data["id"]),
         # 2026-11-24 (owner: menu pengelola/posko hanya untuk pengelola/admin): peran SUNGGUHAN, bukan Simulasi
         # Terbuka — penugasan posko disetujui atau keanggotaan organisasi pemilik/wakil/staf
@@ -416,6 +417,20 @@ def _org_command(user_account):
         return False
     return bool(frappe.db.exists("RN Organization Membership", {
         "user_account": user_account, "membership_role": ["in", ["owner", "deputy", "staff"]], "status": "approved"}))
+
+
+def _peran_org(user_account):
+    """Peran tertinggi di keanggotaan organisasi yang disetujui: owner > deputy > staff ('' bila tidak ada).
+    Owner 11 Des 2026: lencana DMS menampilkan Pengurus Organisasi / Wakil Pengurus / Staf Organisasi."""
+    if not user_account:
+        return ""
+    peran = set(frappe.get_all("RN Organization Membership", filters={
+        "user_account": user_account, "status": "approved",
+        "membership_role": ["in", ["owner", "deputy", "staff"]]}, pluck="membership_role"))
+    for r in ("owner", "deputy", "staff"):
+        if r in peran:
+            return r
+    return ""
 
 
 def _supervises(user_account):

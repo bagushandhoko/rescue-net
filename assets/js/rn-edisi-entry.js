@@ -47,14 +47,14 @@
         el.setAttribute("href", "war-room.html"); el.dataset.dmsMenu = "1"; return;  // logo DMS -> Control Centre
       }
       if ((hal && MENU_PUBLIK.includes(hal)) || LABEL_PUBLIK.includes(label) || href.includes("manual.html#arsitektur")) {
-        el.classList.add("dms-menu-publik");
-        const li = el.closest("li"); if (li && li.querySelectorAll("a,button").length === 1) li.classList.add("dms-menu-publik");
+        el.classList.add("dms-menu-publik"); el.style.setProperty("display", "none", "important");  // laci HP RN memakai display:flex !important
+        const li = el.closest("li"); if (li && li.querySelectorAll("a,button").length === 1) { li.classList.add("dms-menu-publik"); li.style.setProperty("display", "none", "important"); }
       } else ubahLabel(el);
       el.dataset.dmsMenu = "1";
     });
   };
   const gayaMenu = document.createElement("style");
-  gayaMenu.textContent = ".dms-menu-publik{display:none!important}";
+  gayaMenu.textContent = "html .dms-menu-publik,html body .dms-menu-publik[class]{display:none!important}";
   document.head.append(gayaMenu);
   document.addEventListener("DOMContentLoaded", () => {
     brand(); rapikanMenu();

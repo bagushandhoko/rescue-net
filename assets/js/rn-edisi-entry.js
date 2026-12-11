@@ -18,12 +18,60 @@
     document.querySelectorAll(".rn-public-brand-name").forEach((n) => { if (n.textContent.trim() !== "DMS") n.textContent = "DMS"; });
     if (/Rescue-?Net/i.test(document.title)) document.title = document.title.replace(/Rescue-?Net/gi, "DMS");
   };
+  // Owner 11 Des 2026: "samakan menu DMS dengan RN, hilangkan registrasi dan menu yang terasa publik
+  // (DMS untuk organisasi formal pemerintah)". Menu tetap menu RN; di DMS saja disaring & diberi label resmi.
+  const MENU_PUBLIK = ["index.html", "mockup.html", "scenario-tested.html", "manual-teknis.html",
+    "laporan-masyarakat.html", "kirim-bantuan.html", "saran.html", "auth.html"];
+  const LABEL_PUBLIK = ["Home", "Beranda", "Donasi", "Rancangan Arsitektur", "Login/registrasi", "Login / Registrasi"];
+  const LABEL_RESMI = {
+    "About Us": "Panduan", "Tentang Kami": "Panduan",
+    "Registrasi & Verifikasi Posko": "Verifikasi Posko", "Registrasi Bencana Baru": "Tetapkan Bencana Baru",
+    "Daftarkan Posko Baru": "Tambah Posko", "Program Donasi": "Program Khusus",
+    "Donasi & Program Khusus": "Program Khusus", "Manual Rescue Net": "Manual DMS"
+  };
+  const AREA_MENU = "header,nav,aside,footer,.rn-public-header,[class*=drawer],[class*=menu],[class*=sidebar]";
+  const ubahLabel = (el) => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const t = n.nodeValue.trim();
+      if (LABEL_RESMI[t]) n.nodeValue = n.nodeValue.replace(t, LABEL_RESMI[t]);
+    }
+  };
+  const rapikanMenu = () => {
+    document.querySelectorAll("a, button, summary").forEach((el) => {
+      if (!el.closest(AREA_MENU) || el.dataset.dmsMenu) return;
+      const href = el.getAttribute("href") || "";
+      const hal = (href.split("#")[0].split("?")[0].split("/").pop() || "").toLowerCase();
+      const label = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (el.classList.contains("rn-public-brand") || el.querySelector(".rn-public-brand-name")) {
+        el.setAttribute("href", "war-room.html"); el.dataset.dmsMenu = "1"; return;  // logo DMS -> Control Centre
+      }
+      if ((hal && MENU_PUBLIK.includes(hal)) || LABEL_PUBLIK.includes(label) || href.includes("manual.html#arsitektur")) {
+        el.classList.add("dms-menu-publik");
+        const li = el.closest("li"); if (li && li.querySelectorAll("a,button").length === 1) li.classList.add("dms-menu-publik");
+      } else ubahLabel(el);
+      el.dataset.dmsMenu = "1";
+    });
+  };
+  const gayaMenu = document.createElement("style");
+  gayaMenu.textContent = ".dms-menu-publik{display:none!important}";
+  document.head.append(gayaMenu);
   document.addEventListener("DOMContentLoaded", () => {
-    brand();
+    brand(); rapikanMenu();
     const header = document.querySelector(".rn-public-header") || document.body;
     new MutationObserver(brand).observe(header, { childList: true, subtree: true });
+    let jadwal = 0;  // menu RN dibangun bertahap (laci HP, grup dari server): saring ulang setiap ada perubahan
+    new MutationObserver(() => { if (!jadwal) jadwal = requestAnimationFrame(() => { jadwal = 0; rapikanMenu(); }); })
+      .observe(document.body, { childList: true, subtree: true });
   });
   const page = (location.pathname.split("/").pop() || "").toLowerCase();
+  // Owner 11 Des 2026: DMS tanpa registrasi umum. auth.html RN (login + daftar) dialihkan ke Masuk DMS.
+  if (page === "auth.html") {
+    const nx = new URLSearchParams(location.search).get("next") || "";
+    const bersih = (nx.split("/").pop() || "").match(/^[a-z0-9-]+\.html([?#][^\s\\]*)?$/i) ? nx.split("/").pop() : "";
+    location.replace(new URL("dms-login.html" + (bersih ? "?next=" + encodeURIComponent(bersih) : ""), location.href).href);
+    return;
+  }
   // Halaman yang boleh dibuka tanpa login.
   const open = ["auth.html", "dms-login.html", "offline.html", "kebijakan-privasi.html", "install.html"];
   if (open.includes(page)) return;

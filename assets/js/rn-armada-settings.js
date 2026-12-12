@@ -215,7 +215,9 @@
         '<div class="rn-ps-arm-grid">' + fields + '</div></fieldset>';
     }
     return '<details class="rn-ps-arm"><summary>' + escapeHtml(a ? a.title : "+ Tambah armada") +
-      (a ? ' <small data-booking-count>' + escapeHtml(bookingCount(a)) + '</small>' : "") + '</summary>' +
+      (a ? ' <small data-booking-count>' + escapeHtml(bookingCount(a)) + '</small>' +
+        '<br><button class="btn mini" type="button" style="margin-top:6px" data-pelacak="' + escapeHtml(a.name) + '" data-pelacak-judul="' +
+        escapeHtml(a.title || a.name) + '">📱 Pasang pelacak gratis (Traccar)</button>' : "") + '</summary>' +
       (a ? '<section class="rn-ps-pelacak" style="margin:8px 0 14px;padding:10px 12px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px"><h3>📍 Pelacak GPS armada</h3>' +
         '<p>Pasang aplikasi gratis <b>Traccar Client</b> di HP yang ikut di kendaraan; posisi terkirim terus walau layar HP mati ' +
         'dan tampil di Cari Armada serta peta Control Centre.</p>' +

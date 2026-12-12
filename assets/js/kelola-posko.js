@@ -162,7 +162,7 @@
       "<div>Berangkat: " + esc(a.departure || "fleksibel") + (a.left_kg != null ? " · sisa " + esc(a.left_kg) + " dari " + esc(a.capacity_kg) + " kg" : "") + "</div>" +
       '<div class="kp-arm-row"><label>Status <select data-arm-status="' + esc(a.name) + '">' + opts + "</select></label>" +
       '<button class="btn mini" type="button" data-arm-gps="' + esc(a.name) + '">📍 Kirim posisi sekarang</button>' +
-      '<label class="kp-auto"><input type="checkbox" data-arm-auto="' + esc(a.name) + '"' + (GPS_WATCH && GPS_WATCH.armada === a.name ? " checked" : "") + "> Lacak otomatis</label></div>" +
+      '<label class="kp-auto"><input type="checkbox" data-arm-auto="' + esc(a.name) + '"' + (GPS_WATCH && GPS_WATCH.armada === a.name ? " checked" : "") + "> Lacak otomatis</label>" + (window.RNPelacak ? window.RNPelacak.tombol(a.name, a.title) : "") + "</div>" +
       '<small class="rn-muted">Posisi terakhir: ' + esc(a.position_at || "belum ada") + "</small>" +
       '<div><a class="btn ghost mini" href="posko-distribusi.html?id=' + encodeURIComponent(POSKO) + "&settings=1&tab=armada&armada=" + encodeURIComponent(a.name) + '">⚙ Pengaturan armada</a></div>' +
       "</div></details>";

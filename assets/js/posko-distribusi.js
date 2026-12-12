@@ -530,6 +530,8 @@
       '<div class="form-actions"><button class="btn primary mini" type="button" data-gps-now>Kirim posisi sekarang</button>' +
       '<label class="rn-pd-gps-auto"><input type="checkbox" data-gps-auto' + (GPS_WATCH ? " checked" : "") + "> Lacak otomatis selama halaman ini terbuka</label></div>" +
       '<small class="rn-muted">Publik melihat posisi & jejak armada di Manajemen Distribusi → Cari Armada. Bawa HP di armada saat lacak otomatis.</small>' +
+      '<div class="form-actions">' + (window.RNPelacak ? window.RNPelacak.tombol(a.id, a.title || a.name) : "") + '</div>' +
+      '<small class="rn-muted">Lacak otomatis di halaman ini berhenti saat layar HP mati. Untuk pelacakan terus-menerus pakai aplikasi gratis Traccar Client.</small>' +
       '<span class="rn-pd-bk-msg" data-gps-msg></span></div>';
   }
   function sendPos(id, p, msgEl, lastEl) {

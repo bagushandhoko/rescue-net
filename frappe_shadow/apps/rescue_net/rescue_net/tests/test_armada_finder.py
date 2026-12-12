@@ -105,8 +105,8 @@ class TestArmadaTracker(RNTestCase):
                              transport_type="darat", capacity_weight_kg=1000, transport_status="in_transit")
 
     def _kirim(self, **f):
-        frappe.local.form_dict = frappe._dict(f)
-        with as_guest():
+        with as_guest():   # set_user() resets form_dict, so fill it inside
+            frappe.local.form_dict = frappe._dict(f)
             return af.osmand()
 
     def test_token_only_for_manager_and_never_stored_plain(self):

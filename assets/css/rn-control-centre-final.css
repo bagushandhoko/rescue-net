@@ -2563,3 +2563,12 @@ body {
 a.cc-priority-item.cc-pri-link { text-decoration: none; color: inherit; cursor: pointer; }
 a.cc-priority-item.cc-pri-link:hover { background: rgba(194, 65, 12, .06); }
 a.cc-priority-item.cc-pri-link strong::after { content: " →"; opacity: .55; }
+
+/* Pantau di Peta Situasi (owner 2026-12-12: armada bergerak) */
+.rn-cc-pantau{background:#fff;padding:6px 10px;font-size:13px;line-height:1.5;color:#2b2522;max-width:220px}
+.rn-cc-pantau b{display:block;margin-bottom:2px}
+.rn-cc-pantau label{display:flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
+.rn-cc-pantau small{display:block;color:#7a6e68;font-size:11px;white-space:normal}
+.rn-cc-armada{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);font-size:14px;line-height:1}
+.rn-cc-armada.basi{opacity:.55;border-style:dashed}
+@media (max-width:600px){.rn-cc-pantau{font-size:12px;padding:4px 8px}.rn-cc-pantau small{display:none}}

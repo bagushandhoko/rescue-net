@@ -4,6 +4,7 @@
    Backend: api_armada.tracker_status / tracker_token (create|rotate|revoke) / osmand. */
 (function () {
   "use strict";
+  if (window.RNPelacak) return;   // may be loaded twice (page tag + rn-armada-settings.js)
   var API = "rescue_net.api_armada.";
   var PLAY = "https://play.google.com/store/apps/details?id=org.traccar.client";
   var IOS = "https://apps.apple.com/app/traccar-client/id843156974";

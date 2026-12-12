@@ -216,6 +216,11 @@
     }
     return '<details class="rn-ps-arm"><summary>' + escapeHtml(a ? a.title : "+ Tambah armada") +
       (a ? ' <small data-booking-count>' + escapeHtml(bookingCount(a)) + '</small>' : "") + '</summary>' +
+      (a ? '<section class="rn-ps-pelacak" style="margin:8px 0 14px;padding:10px 12px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px"><h3>📍 Pelacak GPS armada</h3>' +
+        '<p>Pasang aplikasi gratis <b>Traccar Client</b> di HP yang ikut di kendaraan; posisi terkirim terus walau layar HP mati ' +
+        'dan tampil di Cari Armada serta peta Control Centre.</p>' +
+        '<button class="btn primary" type="button" data-pelacak="' + escapeHtml(a.name) + '" data-pelacak-judul="' + escapeHtml(a.title || a.name) +
+        '">📱 Pasang pelacak gratis (aplikasi Traccar Client)</button></section>' : "") +
       '<form data-arm-settings="' + escapeHtml(a ? a.name : "") + '">' +
       group("Identitas", identityFields(settings)) +
       group("Ukuran ruang muat", capacityFields(settings) +
@@ -403,6 +408,13 @@
       host.textContent = "Gagal memuat armada. " + ((err && err.message) || err);
     });
   }
+
+  /* Pelacak gratis (owner 12 Des: di Pengaturan pemilik posko): muat rn-pelacak.js bila halaman belum memuatnya */
+  if (!window.RNPelacak) document.addEventListener("DOMContentLoaded", function () {
+    if (window.RNPelacak || document.querySelector('script[src*="rn-pelacak.js"]')) return;
+    var sc = document.createElement("script");
+    sc.src = "../assets/js/rn-pelacak.js?v=pengaturan-20261212"; document.head.appendChild(sc);
+  });
 
   window.RN_ARMADA_SETTINGS = {
     mount: mount,

@@ -111,20 +111,10 @@
           '<label><input type="checkbox" data-p="posko"' + (pilih.posko ? " checked" : "") + "> Posko</label>" +
           '<label><input type="checkbox" data-p="armada"' + (pilih.armada ? " checked" : "") +
           '> Armada bergerak <span data-jml></span></label>' +
-          '<small>GPS dari aplikasi pelacak / HP armada</small>' +
-          '<button type="button" class="rn-cc-plk" data-plk>📱 Pasang pelacak gratis</button>';
+          '<small>GPS dari aplikasi pelacak / HP armada</small>';
         L.DomEvent.disableClickPropagation(d);
         L.DomEvent.disableScrollPropagation(d);
         jumlah = d.querySelector("[data-jml]");
-        d.querySelector("[data-plk]").addEventListener("click", async function () {
-          var b = this; b.disabled = true;
-          try {
-            var r = await window.RN_FRAPPE.call("rescue_net.api_armada.armada_finder", { disaster_event: eventId() });
-            if (!r.logged_in) { location.href = "auth.html?next=" + encodeURIComponent(location.pathname.split("/").pop() + location.search); return; }
-            if (window.RNPelacak) window.RNPelacak.pilih(r.rows || []);
-          } catch (e) { alert("Gagal memuat armada: " + ((e && e.message) || e)); }
-          b.disabled = false;
-        });
         d.addEventListener("change", function (e) {
           var k = e.target && e.target.dataset.p;
           if (!k) return;

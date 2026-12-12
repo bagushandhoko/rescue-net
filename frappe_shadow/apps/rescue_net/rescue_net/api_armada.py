@@ -320,6 +320,15 @@ def osmand(**kwargs):
         "RN Transport Space", {"tracker_token_hash": _hash_token(dev)}, ["name", "position_lat", "position_lng", "position_at"],
         as_dict=True)
     if not space:
+        try:   # shape only, never the code itself (diagnosing new Traccar Client formats)
+            req = frappe.request
+            body = (req.get_data(as_text=True) or "")[:600] if req else ""
+            import re as _re
+            body = _re.sub(r"[A-Za-z0-9_-]{12,}", lambda m: "<%d>" % len(m.group(0)), body)
+            frappe.logger("rn_tracker").warning("osmand 403 ct=%s keys=%s devlen=%s body=%s", req and req.content_type,
+                                                sorted((frappe.local.form_dict or {}).keys()), len(str(dev)), body)
+        except Exception:
+            pass
         # plain 403 (frappe.throw renders an HTML error page that itself crashes for Guest on this site)
         frappe.local.response.http_status_code = 403
         return "Kode pelacak tidak dikenal. Buat kode di Pengaturan Posko > Armada > Pasang pelacak gratis."

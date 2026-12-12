@@ -2572,3 +2572,6 @@ a.cc-priority-item.cc-pri-link strong::after { content: " →"; opacity: .55; }
 .rn-cc-armada{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);font-size:14px;line-height:1}
 .rn-cc-armada.basi{opacity:.55;border-style:dashed}
 @media (max-width:600px){.rn-cc-pantau{font-size:12px;padding:4px 8px}.rn-cc-pantau small{display:none}}
+
+.rn-cc-pantau .rn-cc-plk{display:block;width:100%;margin-top:6px;padding:6px 8px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:600;font-size:12px;cursor:pointer}
+.rn-cc-pantau .rn-cc-plk:disabled{opacity:.6}

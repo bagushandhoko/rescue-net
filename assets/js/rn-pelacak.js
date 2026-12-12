@@ -77,8 +77,29 @@
     muat();
   }
 
+  /* Pilih armada dulu (dipakai Control Centre): daftar [{name, title, posko_title}] */
+  function pilih(daftar) {
+    css();
+    var bg = document.createElement("div"); bg.className = "rn-plk-bg";
+    var isi = (daftar || []).map(function (a) {
+      return '<li><a href="#" data-pilih="' + esc(a.name) + '" data-judul="' + esc(a.title) + '"><b>' + esc(a.title) + "</b></a>" +
+        (a.posko_title ? '<br><small class="rn-muted">' + esc(a.posko_title) + "</small>" : "") + "</li>";
+    }).join("");
+    bg.innerHTML = '<div class="rn-plk" role="dialog"><h3>📱 Pasang pelacak gratis</h3>' +
+      "<p>Pilih armada yang HP-nya akan dipasangi aplikasi <b>Traccar Client</b>. Hanya posko pengelola armada yang bisa membuat kodenya.</p>" +
+      (isi ? '<ol>' + isi + "</ol>" : "<p>Belum ada armada di bencana ini.</p>") +
+      '<div class="rn-plk-aksi"><button class="btn" data-aksi="tutup">Tutup</button></div></div>';
+    document.body.appendChild(bg); document.body.style.overflow = "hidden";
+    function tutup() { bg.remove(); document.body.style.overflow = ""; }
+    bg.addEventListener("click", function (e) {
+      if (e.target === bg || e.target.closest("[data-aksi=tutup]")) return tutup();
+      var a = e.target.closest("[data-pilih]"); if (!a) return;
+      e.preventDefault(); tutup(); buka(a.dataset.pilih, a.dataset.judul);
+    });
+  }
+
   window.RNPelacak = {
-    buka: buka,
+    buka: buka, pilih: pilih,
     tombol: function (id, judul) {
       return '<button class="btn mini" type="button" data-pelacak="' + esc(id) + '" data-pelacak-judul="' + esc(judul || "") + '">📱 Pasang pelacak gratis (aplikasi Traccar Client)</button>';
     }

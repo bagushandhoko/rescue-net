@@ -8,6 +8,14 @@
   var API = "rescue_net.api_armada.";
   var PLAY = "https://play.google.com/store/apps/details?id=org.traccar.client";
   var IOS = "https://apps.apple.com/app/traccar-client/id843156974";
+  var ANDROID = /Android/i.test(navigator.userAgent), IOS_DEV = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  /* Traccar Client >= 9.6.1 reads org.traccar.client://config?url=..&id=..&interval=.. (owner 12 Des: "terlalu rumit, bisa otomatis?") */
+  function linkOtomatis(url, kode) {
+    var q = "url=" + encodeURIComponent(url) + "&id=" + encodeURIComponent(kode) + "&interval=60&accuracy=high";
+    if (ANDROID) return "intent://config?" + q + "#Intent;scheme=org.traccar.client;package=org.traccar.client;S.browser_fallback_url=" +
+      encodeURIComponent(PLAY) + ";end";
+    return "org.traccar.client://config?" + q;
+  }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function call(fn, args, post) { return window.RN_FRAPPE.call(API + fn, args, post ? { method: "POST" } : undefined); }
 
@@ -39,24 +47,36 @@
     bg.addEventListener("click", function (e) { if (e.target === bg) tutup(); });
 
     function gambar(pesan) {
+      var hp = ANDROID || IOS_DEV;
       var aktif = st && st.active;
       var kode = token ? '<div class="rn-plk-isi"><code data-v="kode">' + esc(token) + '</code><button class="btn mini" data-salin="kode">Salin</button></div>' +
           '<small class="rn-plk-warn">Kode ini hanya tampil sekarang. Simpan atau langsung isi di aplikasi.</small>'
         : aktif ? '<p class="rn-muted">Kode sudah dibuat ' + esc(st.created_at) + ' dan sudah tersimpan di HP armada. Kode lama tidak bisa dilihat lagi; buat kode baru bila HP diganti.</p>'
-        : '<p class="rn-muted">Belum ada kode. Klik "Buat kode pelacak".</p>';
+        : '<p class="rn-muted">Belum ada kode.</p>' + (hp ? '<button class="btn mini" data-aksi="create">Buat kode pelacak</button>' : "");
       var status = !st ? "" : '<div class="rn-plk-st">' + (aktif ? '<span class="rn-plk-ok">● Pelacak aktif</span>' : "○ Pelacak belum aktif") +
         (st.last_at ? "<br>Posisi terakhir dari aplikasi: <b>" + esc(st.last_at) + "</b>" : aktif ? "<br>Belum ada posisi masuk dari aplikasi." : "") + "</div>";
-      box.innerHTML = '<h3>📱 Pasang pelacak gratis</h3><div class="rn-muted">' + esc(judul || id) + "</div>" + status +
+      var otomatis = '<div class="rn-plk-st" style="background:#ecfdf5;border-color:#a7f3d0">' +
+        "<b>Cara cepat (2 langkah, di HP yang ikut di kendaraan):</b><ol style='margin:6px 0 4px'>" +
+        "<li>Pasang aplikasi gratis <b>Traccar Client</b>: <a href='" + PLAY + "' target='_blank' rel='noopener'>Play Store</a> · <a href='" + IOS + "' target='_blank' rel='noopener'>App Store</a></li>" +
+        "<li>Tekan tombol hijau di bawah. Aplikasi terbuka dan terisi sendiri; tinggal nyalakan <b>Service status</b> dan izinkan lokasi <b>Selalu</b>.</li></ol>" +
+        (hp ? '<button class="btn" data-aksi="otomatis" style="background:#16a34a;color:#fff;border:0;font-weight:700;width:100%!important;min-height:48px">⚡ Pasang otomatis di HP ini</button>' +
+              (aktif ? '<small class="rn-muted">Kode lama diganti kode baru secara otomatis.</small>' : "")
+            : '<p class="rn-plk-warn" style="margin:4px 0">Buka halaman ini di HP yang akan dipasang pelacak (bukan laptop), lalu tekan tombol hijau.</p>') +
+        "</div>";
+      box.innerHTML = '<h3>📱 Pasang pelacak gratis</h3><div class="rn-muted">' + esc(judul || id) + "</div>" + status + otomatis +
+        '<details style="margin-top:8px"><summary>Cara manual (bila tombol otomatis tidak berhasil)</summary>' +
         "<p>Aplikasi <b>Traccar Client</b> (gratis) mengirim posisi armada terus-menerus walau layar HP mati. Pasang di HP yang selalu ikut di kendaraan.</p>" +
         "<ol><li>Pasang aplikasi: <a href='" + PLAY + "' target='_blank' rel='noopener'>Android (Play Store)</a> · <a href='" + IOS + "' target='_blank' rel='noopener'>iPhone (App Store)</a></li>" +
         "<li>Buka aplikasi. Isi <b>Device identifier</b> dengan kode armada:" + kode + "</li>" +
         "<li>Isi <b>Server URL</b>:<div class='rn-plk-isi'><code data-v='url'>" + esc(st ? st.server_url : "") + "</code><button class='btn mini' data-salin='url'>Salin</button></div></li>" +
         "<li>Atur <b>Location accuracy</b> = High dan <b>Frequency</b> = 60 (detik).</li>" +
         "<li>Nyalakan <b>Service status</b>. Izinkan lokasi <b>Selalu / Allow all the time</b>, dan matikan penghemat baterai untuk aplikasi ini.</li></ol>" +
+        "<p class='rn-muted'>Aplikasi versi lama (sebelum 9.6.1) tidak bisa diisi otomatis: perbarui dari Play Store, atau isi manual.</p></details>" +
         "<p class='rn-muted'>Posisi tampil di Cari Armada dan Peta Control Centre (Armada bergerak). Matikan pelacak bila HP tidak lagi di armada.</p>" +
         (pesan ? "<p class='rn-plk-warn'>" + esc(pesan) + "</p>" : "") +
-        '<div class="rn-plk-aksi">' + (aktif ? '<button class="btn" data-aksi="rotate">Buat kode baru (HP diganti)</button><button class="btn" data-aksi="revoke">Matikan pelacak</button>'
-          : '<button class="btn primary" data-aksi="create">Buat kode pelacak</button>') +
+        '<div class="rn-plk-aksi">' + (aktif ? (hp ? "" : '<button class="btn" data-aksi="rotate">Buat kode baru (HP diganti)</button>') +
+            '<button class="btn" data-aksi="revoke">Matikan pelacak</button>'
+          : hp ? "" : '<button class="btn primary" data-aksi="create">Buat kode pelacak</button>') +
         '<button class="btn" data-aksi="tutup">Tutup</button></div>';
     }
     box.addEventListener("click", function (e) {
@@ -64,6 +84,17 @@
       var a = e.target.closest("[data-aksi]"); if (!a) return;
       var aksi = a.dataset.aksi;
       if (aksi === "tutup") return tutup();
+      if (aksi === "otomatis") {
+        a.disabled = true; a.textContent = "Menyiapkan…";
+        call("tracker_token", { transport_space: id, action: st && st.active ? "rotate" : "create" }, true).then(function (r) {
+          token = r.token; var url = r.server_url || (st && st.server_url);
+          return muat().then(function () {
+            gambar("Aplikasi Traccar dibuka. Bila tidak terbuka: perbarui Traccar Client dari Play Store, atau pakai cara manual (kode di bawah).");
+            location.href = linkOtomatis(url, token);
+          });
+        }).catch(function (err) { a.disabled = false; gambar("Gagal: " + ((err && err.message) || err)); });
+        return;
+      }
       if (aksi === "rotate" && !confirm("Kode lama berhenti berlaku. HP yang memakai kode lama harus diisi kode baru. Lanjut?")) return;
       if (aksi === "revoke" && !confirm("Matikan pelacak armada ini? Aplikasi di HP tidak bisa mengirim posisi lagi.")) return;
       a.disabled = true;

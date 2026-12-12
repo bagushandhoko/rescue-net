@@ -149,5 +149,17 @@
       }
     }
   };
+  // DMS Tahap 1 (owner 12 Des 2026): permintaan bantuan antarinstansi + kop laporan.
+  adapters.RN.agencies = () => read("api_dms.agency_options");
+  adapters.RN.respond = async (name, status, note) => {
+    try {
+      const row = await post("api_dms.respond_request", { name, status, note: note || "" });
+      return { saved: true, row, notice: "Status permintaan: " + status + "." };
+    } catch (error) {
+      csrf = null;
+      return { saved: false, notice: "Belum tersimpan: " + (error.message || error) };
+    }
+  };
+  adapters.RN.myOrganizations = () => read("api_org_profile.my_operation_template");
   window.RNEdisiData = adapters.RN;
 })();

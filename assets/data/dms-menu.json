@@ -81,6 +81,9 @@
     "jenis": "teks",
     "wajib": true
    }
+  ],
+  "template_tambahan": [
+   "pemda"
   ]
  },
  {
@@ -160,7 +163,8 @@
    }
   ],
   "template_tambahan": [
-   "kementerian"
+   "kementerian",
+   "pemda"
   ]
  },
  {
@@ -398,7 +402,8 @@
    }
   ],
   "template_tambahan": [
-   "kementerian"
+   "kementerian",
+   "pemda"
   ]
  },
  {
@@ -477,6 +482,9 @@
     "jenis": "teks_panjang",
     "wajib": true
    }
+  ],
+  "template_tambahan": [
+   "pemda"
   ]
  },
  {
@@ -568,6 +576,9 @@
     "jenis": "teks_panjang",
     "wajib": false
    }
+  ],
+  "template_tambahan": [
+   "pemda"
   ]
  },
  {
@@ -641,7 +652,8 @@
    }
   ],
   "template_tambahan": [
-   "kementerian"
+   "kementerian",
+   "pemda"
   ]
  },
  {
@@ -912,14 +924,15 @@
    }
   ],
   "template_tambahan": [
-   "kementerian"
+   "kementerian",
+   "pemda"
   ]
  },
  {
   "id": "jitupasna-r3p",
   "instansi": "bnpb",
-  "judul": "Jitupasna & R3P",
-  "ringkas": "Kajian kebutuhan pascabencana dan rencana aksi rehabilitasi serta rekonstruksi.",
+  "judul": "Jitupasna & R3P (Recovery)",
+  "ringkas": "Kajian kebutuhan Recovery dan rencana aksi rehabilitasi serta rekonstruksi.",
   "sumber_rn": "recovery",
   "klasifikasi": "TERBATAS",
   "kolom": [
@@ -939,7 +952,7 @@
   "isian": [
    {
     "id": "sektor_pemulihan",
-    "label": "Sektor Pemulihan Pascabencana",
+    "label": "Sektor Recovery",
     "jenis": "pilihan",
     "wajib": true,
     "pilihan": [
@@ -982,13 +995,14 @@
    },
    {
     "id": "deskripsi_rencana_aksi",
-    "label": "Deskripsi Rencana Aksi Pemulihan",
+    "label": "Deskripsi Rencana Aksi Recovery",
     "jenis": "teks_panjang",
     "wajib": true
    }
   ],
   "template_tambahan": [
-   "kementerian"
+   "kementerian",
+   "pemda"
   ]
  },
  {
@@ -2569,7 +2583,7 @@
   "id": "bantuan-antarinstansi",
   "instansi": "bersama",
   "judul": "Permintaan Bantuan Antarinstansi",
-  "ringkas": "Pengajuan, persetujuan, dan pelacakan bantuan antarinstansi lintas federasi.",
+  "ringkas": "Permintaan dukungan resmi ke instansi lain. Instansi tujuan menerima permintaan di menunya, lalu menyetujui, menolak, atau mengabarkan pengiriman.",
   "sumber_rn": "",
   "klasifikasi": "TERBUKA",
   "kolom": [
@@ -2583,7 +2597,7 @@
    },
    {
     "id": "instansi_tujuan",
-    "label": "Penerima"
+    "label": "Tujuan"
    },
    {
     "id": "jenis_bantuan",
@@ -2596,13 +2610,15 @@
    {
     "id": "status",
     "label": "Status"
-   },
-   {
-    "id": "catatan",
-    "label": "Catatan"
    }
   ],
   "isian": [
+   {
+    "id": "nomor_surat",
+    "label": "Nomor Surat Permintaan",
+    "jenis": "teks",
+    "wajib": false
+   },
    {
     "id": "tanggal",
     "label": "Tanggal Permintaan",
@@ -2610,15 +2626,9 @@
     "wajib": true
    },
    {
-    "id": "instansi_peminta",
-    "label": "Instansi Peminta",
-    "jenis": "teks",
-    "wajib": true
-   },
-   {
     "id": "instansi_tujuan",
     "label": "Instansi Tujuan",
-    "jenis": "teks",
+    "jenis": "instansi",
     "wajib": true
    },
    {
@@ -2634,31 +2644,31 @@
     "wajib": true
    },
    {
+    "id": "satuan",
+    "label": "Satuan",
+    "jenis": "teks",
+    "wajib": false
+   },
+   {
+    "id": "lokasi_tujuan",
+    "label": "Lokasi Penyerahan",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "batas_waktu",
+    "label": "Dibutuhkan Paling Lambat",
+    "jenis": "tanggal",
+    "wajib": false
+   },
+   {
     "id": "alasan",
     "label": "Alasan Permintaan",
     "jenis": "teks_panjang",
     "wajib": false
-   },
-   {
-    "id": "status",
-    "label": "Status",
-    "jenis": "pilihan",
-    "wajib": true,
-    "pilihan": [
-     "Diajukan",
-     "Disetujui",
-     "Ditolak",
-     "Dalam Perjalanan",
-     "Selesai"
-    ]
-   },
-   {
-    "id": "catatan",
-    "label": "Catatan",
-    "jenis": "teks_panjang",
-    "wajib": false
    }
-  ]
+  ],
+  "alur": "antarinstansi"
  },
  {
   "id": "klasifikasi-informasi",
@@ -2804,6 +2814,347 @@
    {
     "id": "catatan",
     "label": "Catatan",
+    "jenis": "teks_panjang",
+    "wajib": false
+   }
+  ]
+ },
+ {
+  "id": "anggaran-btt",
+  "instansi": "pemda",
+  "judul": "Anggaran Belanja Tidak Terduga (BTT)",
+  "ringkas": "Alokasi dan realisasi BTT/APBD serta dana pendukung untuk penanganan darurat.",
+  "sumber_rn": "",
+  "klasifikasi": "TERBATAS",
+  "kolom": [
+   {
+    "id": "peruntukan",
+    "label": "Peruntukan"
+   },
+   {
+    "id": "nilai_alokasi",
+    "label": "Alokasi"
+   },
+   {
+    "id": "nilai_realisasi",
+    "label": "Realisasi"
+   }
+  ],
+  "isian": [
+   {
+    "id": "nomor_dokumen",
+    "label": "Nomor SK/DPA",
+    "jenis": "teks",
+    "wajib": false
+   },
+   {
+    "id": "tanggal",
+    "label": "Tanggal",
+    "jenis": "tanggal",
+    "wajib": true
+   },
+   {
+    "id": "sumber_dana",
+    "label": "Sumber Dana",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "BTT APBD Kabupaten/Kota",
+     "BTT APBD Provinsi",
+     "Dana Siap Pakai BNPB",
+     "Hibah",
+     "Lainnya"
+    ]
+   },
+   {
+    "id": "peruntukan",
+    "label": "Peruntukan",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "opd_pelaksana",
+    "label": "Perangkat Daerah Pelaksana",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "nilai_alokasi",
+    "label": "Nilai Alokasi (Rp)",
+    "jenis": "angka",
+    "wajib": true
+   },
+   {
+    "id": "nilai_realisasi",
+    "label": "Nilai Realisasi (Rp)",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "keterangan",
+    "label": "Keterangan",
+    "jenis": "teks_panjang",
+    "wajib": false
+   }
+  ]
+ },
+ {
+  "id": "tugas-perangkat-daerah",
+  "instansi": "pemda",
+  "judul": "Pembagian Tugas Perangkat Daerah",
+  "ringkas": "Tugas tiap dinas/OPD per klaster penanganan, penanggung jawab, target, dan kendala.",
+  "sumber_rn": "",
+  "klasifikasi": "TERBATAS",
+  "kolom": [
+   {
+    "id": "opd",
+    "label": "Perangkat Daerah"
+   },
+   {
+    "id": "tugas",
+    "label": "Tugas"
+   },
+   {
+    "id": "status",
+    "label": "Status"
+   }
+  ],
+  "isian": [
+   {
+    "id": "opd",
+    "label": "Perangkat Daerah",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "BPBD",
+     "Dinas Sosial",
+     "Dinas Kesehatan",
+     "Dinas PUPR",
+     "Dinas Pendidikan",
+     "Dinas Perhubungan",
+     "Satpol PP & Damkar",
+     "Disdukcapil",
+     "Diskominfo",
+     "Kecamatan/Desa",
+     "Lainnya"
+    ]
+   },
+   {
+    "id": "klaster",
+    "label": "Klaster",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Kesehatan",
+     "Pencarian & Penyelamatan",
+     "Logistik",
+     "Pengungsian & Perlindungan",
+     "Pendidikan",
+     "Sarana & Prasarana",
+     "Ekonomi",
+     "Recovery"
+    ]
+   },
+   {
+    "id": "tugas",
+    "label": "Tugas",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "penanggung_jawab",
+    "label": "Penanggung Jawab",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "target_selesai",
+    "label": "Target Selesai",
+    "jenis": "tanggal",
+    "wajib": false
+   },
+   {
+    "id": "status",
+    "label": "Status",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Belum mulai",
+     "Berjalan",
+     "Selesai",
+     "Terkendala"
+    ]
+   },
+   {
+    "id": "kendala",
+    "label": "Kendala",
+    "jenis": "teks_panjang",
+    "wajib": false
+   }
+  ]
+ },
+ {
+  "id": "rekap-pengungsi-desa",
+  "instansi": "pemda",
+  "judul": "Rekap Pengungsi per Desa",
+  "ringkas": "Jumlah KK dan jiwa pengungsi per desa dan lokasi pengungsian, termasuk kelompok rentan (tanpa data pribadi).",
+  "sumber_rn": "",
+  "klasifikasi": "TERBATAS",
+  "kolom": [
+   {
+    "id": "desa",
+    "label": "Desa"
+   },
+   {
+    "id": "jumlah_jiwa",
+    "label": "Jiwa"
+   }
+  ],
+  "isian": [
+   {
+    "id": "tanggal",
+    "label": "Tanggal Data",
+    "jenis": "tanggal",
+    "wajib": true
+   },
+   {
+    "id": "kecamatan",
+    "label": "Kecamatan",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "desa",
+    "label": "Desa/Kelurahan",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "lokasi_pengungsian",
+    "label": "Lokasi Pengungsian",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "jumlah_kk",
+    "label": "Jumlah KK",
+    "jenis": "angka",
+    "wajib": true
+   },
+   {
+    "id": "jumlah_jiwa",
+    "label": "Jumlah Jiwa",
+    "jenis": "angka",
+    "wajib": true
+   },
+   {
+    "id": "balita",
+    "label": "Balita",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "lansia",
+    "label": "Lansia",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "ibu_hamil",
+    "label": "Ibu Hamil/Menyusui",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "disabilitas",
+    "label": "Penyandang Disabilitas",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "kebutuhan_mendesak",
+    "label": "Kebutuhan Mendesak",
+    "jenis": "teks_panjang",
+    "wajib": false
+   }
+  ]
+ },
+ {
+  "id": "layanan-dasar-daerah",
+  "instansi": "pemda",
+  "judul": "Status Layanan Dasar Daerah",
+  "ringkas": "Kondisi jalan, jembatan, listrik, air bersih, telekomunikasi, sekolah, dan faskes beserta perkiraan pulih.",
+  "sumber_rn": "akses",
+  "klasifikasi": "TERBUKA",
+  "kolom": [
+   {
+    "id": "nama",
+    "label": "Lokasi"
+   },
+   {
+    "id": "wilayah",
+    "label": "Wilayah"
+   },
+   {
+    "id": "status",
+    "label": "Status"
+   }
+  ],
+  "isian": [
+   {
+    "id": "tanggal",
+    "label": "Tanggal",
+    "jenis": "tanggal",
+    "wajib": true
+   },
+   {
+    "id": "wilayah",
+    "label": "Wilayah",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "jenis_layanan",
+    "label": "Jenis Layanan",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Jalan/Jembatan",
+     "Listrik",
+     "Air Bersih",
+     "Telekomunikasi",
+     "Sekolah",
+     "Puskesmas/Rumah Sakit",
+     "Pasar"
+    ]
+   },
+   {
+    "id": "kondisi",
+    "label": "Kondisi",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Normal",
+     "Terganggu",
+     "Putus",
+     "Dalam perbaikan"
+    ]
+   },
+   {
+    "id": "perkiraan_pulih",
+    "label": "Perkiraan Pulih",
+    "jenis": "tanggal",
+    "wajib": false
+   },
+   {
+    "id": "dinas",
+    "label": "Dinas Penanggung Jawab",
+    "jenis": "teks",
+    "wajib": false
+   },
+   {
+    "id": "keterangan",
+    "label": "Keterangan",
     "jenis": "teks_panjang",
     "wajib": false
    }

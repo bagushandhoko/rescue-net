@@ -2,13 +2,13 @@
   "use strict";
 
   const api = "/rescue-net-frappe/api/method/";
-  const catalogUrl = new URL("../data/dms-menu.json?v=dms-20261122e", document.currentScript.src);
+  const catalogUrl = new URL("../data/dms-menu.json?v=dms-20261212", document.currentScript.src);
   const storageKey = "rn_dms_operation_template";
-  const labels = Object.freeze({ umum: "Umum", bnpb: "BNPB-BPBD", tni: "TNI/POLRI", pmi: "PMI", kementerian: "Kementerian", bersama: "Bersama" });
+  const labels = Object.freeze({ umum: "Umum", bnpb: "BNPB-BPBD", tni: "TNI/POLRI", pmi: "PMI", kementerian: "Kementerian", pemda: "Pemda", bersama: "Bersama" });
   // Di RN (asal=rn) template HANYA dari organisasi pengguna (API); tanpa pilihan manual.
   const strict = new URLSearchParams(location.search).get("asal") === "rn" || window.RN_DMS_STRICT === true;
   // CT202 (owner 2026-11-22): hanya untuk instansi, tanpa "Umum". RN (strict) tetap punya "Umum".
-  const templates = strict ? ["umum", "bnpb", "tni", "pmi", "kementerian"] : ["bnpb", "tni", "pmi", "kementerian"];
+  const templates = strict ? ["umum", "bnpb", "tni", "pmi", "kementerian", "pemda"] : ["bnpb", "tni", "pmi", "kementerian", "pemda"];
   const valid = (value) => templates.includes(value);
   let catalog;
 

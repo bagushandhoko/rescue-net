@@ -25,6 +25,16 @@
 
   function inputFor(field) {
     if (field.jenis === "teks_panjang") return document.createElement("textarea");
+    if (field.jenis === "instansi") {
+      // DMS Tahap 1: tujuan permintaan = organisasi tertutup lain (api_dms.agency_options)
+      const select = document.createElement("select");
+      select.add(new Option("Memuat instansi…", ""));
+      window.RNEdisiData.agencies().then((rows) => {
+        select.replaceChildren(new Option(rows.length ? "Pilih instansi…" : "Belum ada instansi lain", ""));
+        for (const row of rows) select.add(new Option(row.title, row.name));
+      }).catch(() => select.replaceChildren(new Option("Instansi belum dapat dimuat", "")));
+      return select;
+    }
     if (field.jenis === "pilihan" || field.jenis === "ya_tidak") {
       const select = document.createElement("select");
       const choices = field.jenis === "ya_tidak" ? ["Ya", "Tidak"] : field.pilihan;
@@ -83,21 +93,150 @@
     badge.dataset.level = menu.klasifikasi;
     badge.hidden = false;
     menu.isian.forEach(appendField);
-    const recordFields = menu.isian.slice(0, 6);
+    const flow = menu.alur === "antarinstansi";
+    const recordFields = flow ? [] : menu.isian.slice(0, 6);
+    const flowColumns = [["arah", "Arah"], ["tanggal", "Tanggal"], ["instansi_peminta", "Peminta"], ["instansi_tujuan", "Tujuan"],
+      ["jenis_bantuan", "Jenis Bantuan"], ["jumlah", "Jumlah"], ["status", "Status"]];
+    const validity = menu.id === "status-keadaan-darurat";
+    let orgTitle = "";
+    window.RNEdisiData.myOrganizations?.().then((m) => {
+      const row = (m.organizations || []).find((o) => o.organization === m.organization);
+      orgTitle = row?.title || "";
+    }).catch(() => {});
+
+    // Owner 12 Des 2026: pengingat masa berlaku SK status darurat.
+    function validityText(data) {
+      const end = data?.tanggal_selesai;
+      if (!end) return "—";
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const days = Math.round((new Date(end + "T00:00:00") - today) / 86400000);
+      if (days < 0) return "Sudah berakhir " + -days + " hari lalu — perlu perpanjangan/SK baru";
+      if (days === 0) return "Berakhir hari ini";
+      return (days <= 3 ? "⚠ " : "") + "Sisa " + days + " hari (s/d " + end + ")";
+    }
+
+    function actionsFor(record) {
+      const d = record.data || {};
+      const st = d.status || "Diajukan";
+      if (!flow) return [];
+      if (record.arah === "masuk") {
+        if (st === "Diajukan") return ["Disetujui", "Ditolak"];
+        if (st === "Disetujui") return ["Dalam Perjalanan", "Selesai"];
+        if (st === "Dalam Perjalanan") return ["Selesai"];
+        return [];
+      }
+      const out = [];
+      if (st === "Disetujui" || st === "Dalam Perjalanan") out.push("Selesai");
+      if (st === "Diajukan" || st === "Disetujui") out.push("Dibatalkan");
+      return out;
+    }
+    const actionLabel = { Disetujui: "Setujui", Ditolak: "Tolak", "Dalam Perjalanan": "Dalam perjalanan", Selesai: "Selesai", Dibatalkan: "Batalkan" };
+
+    async function refresh() {
+      const fresh = await window.RNEdisiData.list(menu.id);
+      renderRecords(fresh.records || [], fresh.recordNotice);
+    }
+
+    function cell(row, text) { row.insertCell().textContent = text ?? "—"; }
+
     function renderRecords(records, notice) {
       const head = find("[data-dms-records] thead tr");
       const body = find("[data-dms-records] tbody");
       head.replaceChildren(); body.replaceChildren();
-      for (const field of recordFields) {
-        const cell = document.createElement("th");
-        cell.scope = "col"; cell.textContent = field.label; head.append(cell);
+      const labels = flow ? flowColumns.map(([, l]) => l) : recordFields.map((f) => f.label);
+      if (validity) labels.push("Masa berlaku");
+      labels.push("Tindakan");
+      for (const label of labels) {
+        const th = document.createElement("th");
+        th.scope = "col"; th.textContent = label; head.append(th);
       }
       for (const record of records) {
         const row = body.insertRow();
-        for (const field of recordFields) row.insertCell().textContent = record.data?.[field.id] ?? "—";
+        const d = record.data || {};
+        if (flow) {
+          for (const [key] of flowColumns) {
+            cell(row, key === "arah" ? (record.arah === "masuk" ? "Masuk" : "Keluar") : (key === "status" ? (d.status || "Diajukan") : d[key]));
+          }
+        } else {
+          for (const field of recordFields) cell(row, d[field.id]);
+        }
+        if (validity) cell(row, validityText(d));
+        const tools = row.insertCell();
+        tools.className = "dms-actions";
+        for (const status of actionsFor(record)) {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "dms-mini"; b.textContent = actionLabel[status] || status;
+          b.addEventListener("click", async () => {
+            const note = status === "Ditolak" || status === "Dibatalkan"
+              ? prompt("Alasan (" + (actionLabel[status] || status) + "):", "")
+              : prompt("Catatan untuk instansi lain (boleh kosong):", "");
+            if (note === null) return;
+            b.disabled = true;
+            const result = await window.RNEdisiData.respond(record.name, status, note);
+            find("[data-dms-records-note]").textContent = result.notice;
+            if (result.saved) await refresh(); else b.disabled = false;
+          });
+          tools.append(b);
+        }
+        const print = document.createElement("button");
+        print.type = "button"; print.className = "dms-mini dms-mini-alt"; print.textContent = "Cetak / PDF";
+        print.addEventListener("click", () => printRecords([record]));
+        tools.append(print);
       }
       find("[data-dms-records-note]").textContent = notice || (records.length ? records.length + " catatan tersimpan." : "Belum ada catatan tersimpan.");
+      lastRecords = records;
     }
+    let lastRecords = [];
+
+    // Owner 12 Des 2026: laporan resmi siap cetak berkop instansi (Simpan sebagai PDF lewat dialog cetak).
+    const extraLabels = { instansi_peminta: "Instansi Peminta", instansi_tujuan: "Instansi Tujuan", status: "Status", tanggapan: "Tanggapan Instansi Tujuan" };
+    function printRecords(records) {
+      const area = find("[data-dms-print]");
+      area.replaceChildren();
+      const kop = document.createElement("header");
+      kop.className = "dms-kop";
+      const t1 = document.createElement("strong"); t1.textContent = (orgTitle || "Instansi").toUpperCase();
+      const t2 = document.createElement("span"); t2.textContent = "Template operasi: " + (window.RNDmsMenus.labels[menu.instansi] || menu.instansi);
+      kop.append(t1, t2);
+      const title = document.createElement("h1"); title.textContent = menu.judul;
+      const meta = document.createElement("p");
+      meta.textContent = "Klasifikasi: " + menu.klasifikasi + " · Dicetak: " + new Date().toLocaleString("id-ID");
+      area.append(kop, title, meta);
+      for (const record of records) {
+        const d = record.data || {};
+        const table = document.createElement("table");
+        const add = (label, value) => {
+          if (value === undefined || value === null || value === "") return;
+          const tr = table.insertRow();
+          const th = document.createElement("th"); th.textContent = label; tr.append(th);
+          tr.insertCell().textContent = String(value);
+        };
+        add("Nomor catatan", record.name);
+        for (const field of menu.isian) add(field.label, field.jenis === "instansi" ? d[field.id] : d[field.id]);
+        if (flow) for (const key of ["instansi_peminta", "status", "tanggapan"]) add(extraLabels[key], d[key]);
+        if (validity) add("Masa berlaku", validityText(d));
+        if (Array.isArray(d.riwayat) && d.riwayat.length) {
+          add("Riwayat", d.riwayat.map((h) => h.waktu + " " + h.instansi + ": " + h.status + (h.catatan ? " (" + h.catatan + ")" : "")).join("\n"));
+        }
+        area.append(table);
+      }
+      const sign = document.createElement("div");
+      sign.className = "dms-sign";
+      sign.textContent = "…………………, " + new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
+        + "\nPenanggung jawab,\n\n\n\n( ………………………………… )";
+      area.append(sign);
+      area.hidden = false;
+      document.body.classList.add("dms-printing");
+      const done = () => { document.body.classList.remove("dms-printing"); area.hidden = true; };
+      window.addEventListener("afterprint", done, { once: true });
+      window.print();
+      setTimeout(() => { if (!matchMedia("print").matches) done(); }, 1500);
+    }
+    find("[data-dms-print-all]")?.addEventListener("click", () => {
+      if (lastRecords.length) printRecords(lastRecords);
+      else find("[data-dms-records-note]").textContent = "Belum ada catatan untuk dicetak.";
+    });
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const button = form.querySelector("button[type=submit]");
@@ -108,8 +247,7 @@
       button.disabled = false;
       if (result.saved) {
         form.reset();
-        const fresh = await window.RNEdisiData.list(menu.id);
-        renderRecords(fresh.records || [], fresh.recordNotice);
+        await refresh();
       }
     });
     status.hidden = true;

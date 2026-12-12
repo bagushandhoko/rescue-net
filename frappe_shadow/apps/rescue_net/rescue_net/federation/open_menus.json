@@ -1,15 +1,18 @@
 {
   "status-keadaan-darurat": [
     "bnpb",
-    "kementerian"
+    "kementerian",
+    "pemda"
   ],
   "klaster-nasional": [
     "bnpb",
-    "kementerian"
+    "kementerian",
+    "pemda"
   ],
   "peringatan-dini": [
     "bnpb",
-    "kementerian"
+    "kementerian",
+    "pemda"
   ],
   "zeni-akses": [
     "tni"
@@ -52,5 +55,8 @@
   ],
   "komunikasi": [
     "bersama"
+  ],
+  "layanan-dasar-daerah": [
+    "pemda"
   ]
 }

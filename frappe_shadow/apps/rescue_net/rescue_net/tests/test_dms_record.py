@@ -114,3 +114,74 @@ class TestDMSRecord(RNTestCase):
             dms.archive_record(saved["name"])
             self.assertEqual(dms.list_records("buffer-stock", organization=org.name)["records"], [])
             self.assertEqual(len(dms.list_records("buffer-stock", organization=org.name, include_archived=1)["records"]), 1)
+
+
+class TestDMSTahap1(RNTestCase):
+    """Owner 12 Des 2026: template Pemda + permintaan bantuan antarinstansi sampai ke instansi tujuan."""
+
+    def _request(self, target):
+        return json.dumps({"tanggal": "2026-12-12", "instansi_tujuan": target, "jenis_bantuan": "Helikopter",
+                           "jumlah": 1, "lokasi_tujuan": "Kalianda"})
+
+    def test_pemda_template_menus(self):
+        org = _org("pemda")
+        user = make_actor(org=org)
+        with as_user(user.user):
+            dms.list_records("anggaran-btt", organization=org.name)            # menu Pemda
+            dms.list_records("status-keadaan-darurat", organization=org.name)  # BNPB + template_tambahan pemda
+            with self.assertRaises(frappe.PermissionError):
+                dms.list_records("opord", organization=org.name)                # TNI saja
+        from rescue_net.api_org_profile import clean_operation_template
+        self.assertEqual(clean_operation_template("pemda"), "pemda")
+
+    def test_request_reaches_target_and_target_responds(self):
+        pemda, tni = _org("pemda"), _org("tni")
+        asker = make_actor(org=pemda)
+        tni_owner = make_actor(org=tni, org_role="owner")
+        tni_member = make_actor(org=tni, org_role="member")
+        with as_user(asker.user):
+            names = [o["name"] for o in dms.agency_options(organization=pemda.name)]
+            self.assertIn(tni.name, names)
+            self.assertNotIn(pemda.name, names)
+            saved = dms.save_record("bantuan-antarinstansi", self._request(tni.name), organization=pemda.name)
+        self.assertEqual(saved["data"]["status"], "Diajukan")
+        self.assertEqual(saved["data"]["tujuan_org"], tni.name)
+        self.assertEqual(saved["arah"], "keluar")
+        with as_user(tni_member.user):
+            rows = dms.list_records("bantuan-antarinstansi", organization=tni.name)["records"]
+            self.assertEqual([(r["name"], r["arah"]) for r in rows], [(saved["name"], "masuk")])
+            with self.assertRaises(frappe.PermissionError):   # anggota biasa tidak boleh memutuskan
+                dms.respond_request(saved["name"], "Disetujui", organization=tni.name)
+        with as_user(tni_owner.user):
+            with self.assertRaises(frappe.ValidationError):   # harus disetujui/ditolak dulu
+                dms.respond_request(saved["name"], "Dalam Perjalanan")
+            done = dms.respond_request(saved["name"], "Disetujui", note="Heli berangkat 14.00")
+        self.assertEqual(done["data"]["status"], "Disetujui")
+        self.assertEqual(done["data"]["tanggapan"], "Heli berangkat 14.00")
+        with as_user(asker.user):
+            with self.assertRaises(frappe.ValidationError):   # sudah ditanggapi: tak bisa diedit
+                dms.save_record("bantuan-antarinstansi", self._request(tni.name), organization=pemda.name, name=saved["name"])
+            final = dms.respond_request(saved["name"], "Selesai")
+            self.assertEqual(final["data"]["status"], "Selesai")
+            with self.assertRaises(frappe.ValidationError):   # status akhir terkunci
+                dms.respond_request(saved["name"], "Dibatalkan")
+        self.assertEqual(len(final["data"]["riwayat"]), 3)
+
+    def test_request_rules(self):
+        pemda, pmi, other = _org("pemda"), _org("pmi"), _org("bnpb")
+        open_org = _org("umum", privacy="open")
+        asker = make_actor(org=pemda)
+        stranger = make_actor(org=other, org_role="owner")
+        with as_user(asker.user):
+            for bad in (pemda.name, open_org.name, "tidak-ada"):
+                with self.assertRaises(frappe.ValidationError):
+                    dms.save_record("bantuan-antarinstansi", self._request(bad), organization=pemda.name)
+            saved = dms.save_record("bantuan-antarinstansi", self._request(pmi.name), organization=pemda.name)
+            with self.assertRaises(frappe.ValidationError):   # peminta tidak bisa menyetujui sendiri
+                dms.respond_request(saved["name"], "Disetujui", organization=pemda.name)
+        with as_user(stranger.user):
+            self.assertEqual(dms.list_records("bantuan-antarinstansi", organization=other.name)["records"], [])
+            with self.assertRaises(frappe.PermissionError):
+                dms.respond_request(saved["name"], "Disetujui")
+        with as_guest(), self.assertRaises(frappe.ValidationError):
+            dms.respond_request(saved["name"], "Disetujui")

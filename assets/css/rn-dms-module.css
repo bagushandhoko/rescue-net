@@ -32,3 +32,22 @@
   border-radius: 5px; background: #854629; color: white; font: inherit; cursor: pointer;
 }
 .dms-template-control { display: grid; gap: 3px; color: #c8d1d9; font-size: .75rem; font-weight: 700; }
+
+/* DMS Tahap 1 (owner 12 Des 2026): tombol tindakan permintaan + cetak berkop */
+.dms-module .dms-mini { margin: 2px 4px 2px 0; min-height: 30px; padding: 2px 9px; font-size: .82rem; }
+.dms-module .dms-mini-alt { background: #23384a; border-color: #5d7a91; }
+.dms-module .dms-actions { white-space: normal; }
+.dms-print { display: none; }
+@media print {
+  body.dms-printing { background: #fff; color: #000; }
+  body.dms-printing > *:not(.dms-print) { display: none !important; }
+  body.dms-printing .dms-print { display: block !important; color: #000; font: 11pt/1.4 "Times New Roman", serif; }
+  .dms-print .dms-kop { display: grid; text-align: center; border-bottom: 3px double #000; padding-bottom: 6px; margin-bottom: 10px; }
+  .dms-print .dms-kop strong { font-size: 14pt; letter-spacing: .03em; }
+  .dms-print h1 { font-size: 13pt; text-align: center; margin: 8px 0 2px; text-transform: uppercase; }
+  .dms-print p { text-align: center; margin: 0 0 10px; color: #000; }
+  .dms-print table { width: 100%; border-collapse: collapse; margin-bottom: 12px; page-break-inside: avoid; }
+  .dms-print th, .dms-print td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; text-align: left; white-space: pre-line; color: #000; }
+  .dms-print th { width: 34%; background: #eee; }
+  .dms-print .dms-sign { margin: 24px 0 0 55%; white-space: pre-line; }
+}

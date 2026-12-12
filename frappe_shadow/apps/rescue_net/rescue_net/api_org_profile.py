@@ -440,13 +440,13 @@ def ecosystem_performance(disaster_event):
 
 # --- Template operasi (owner 2026-11-22): menu khusus Edisi Tertutup BNPB/BPBD, TNI, PMI -------------
 # Satu definisi menu dipakai CT202 (DMS Edisi Tertutup) dan RN untuk organisasi tertutup.
-OPERATION_TEMPLATES = ("umum", "bnpb", "tni", "pmi", "kementerian")
+OPERATION_TEMPLATES = ("umum", "bnpb", "tni", "pmi", "kementerian", "pemda")
 
 
 def clean_operation_template(value):
     value = (value or "umum").strip().lower()
     if value not in OPERATION_TEMPLATES:
-        frappe.throw("Template operasi tidak valid (umum/bnpb/tni/pmi/kementerian).")
+        frappe.throw("Template operasi tidak valid (umum/bnpb/tni/pmi/kementerian/pemda).")
     return value
 
 

@@ -312,6 +312,8 @@ def osmand(**kwargs):
     from datetime import timedelta
 
     dev, lat, lng, acc, ts = _osmand_fields()
+    # Frappe only commits POST/PUT; classic OsmAnd / older Traccar Client send GET (found live 2026-12-12)
+    frappe.local.flags.commit = True
     if not dev:
         # opened in a browser (owner 2026-12-12 saw "Internal Server Error"): explain instead of an error page
         return ("Alamat ini khusus untuk aplikasi Traccar Client (Server URL), bukan untuk dibuka di peramban. "

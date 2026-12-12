@@ -130,8 +130,86 @@
     });
   }
 
+  /* Pelacak perjalanan ORANG (owner 12 Des): pengelola posko / petugas kawal logistik / relawan dalam perjalanan.
+     Tidak publik: hanya pengelola posko yang melihat. Mati sendiri saat "Sudah sampai" atau maks 24 jam.
+     host = elemen; opt = {posko, poskoTitle} (Pengaturan Posko) atau {} (halaman pelacak.html: pilih posko). */
+  var PT = "rescue_net.api_person_tracker.";
+  function orang(host, opt) {
+    css(); opt = opt || {};
+    var hp = ANDROID || IOS_DEV, pesan = "", kodeManual = null, info = null;
+    function pt(fn, args, post) { return window.RN_FRAPPE.call(PT + fn, args || {}, post ? { method: "POST" } : undefined); }
+    function lokasi(r) {
+      return r.last_pos ? '<a href="https://www.openstreetmap.org/?mlat=' + r.last_pos[0] + "&mlon=" + r.last_pos[1] + "#map=15/" +
+        r.last_pos[0] + "/" + r.last_pos[1] + '" target="_blank" rel="noopener">' + esc(r.last_at) + " (lihat peta)</a>" : "belum ada posisi masuk";
+    }
+    function render(mine, board, poskos) {
+      var aktif = (mine || []).filter(function (r) { return r.status === "aktif"; })[0];
+      var h = '<div class="rn-plk-st" style="background:#f0f9ff;border-color:#bae6fd">' +
+        "<b>📍 Lacak perjalanan saya</b><div class='rn-muted' style='font-size:13px'>Untuk pengelola posko, petugas kawal logistik, atau relawan yang sedang menuju lokasi. " +
+        "Posisi Anda <b>hanya terlihat oleh pengelola posko</b>, tidak untuk umum, dan pelacak <b>mati sendiri</b> saat Anda menekan Sudah sampai atau paling lama 24 jam.</div>";
+      if (aktif) {
+        h += '<p style="margin:8px 0"><span class="rn-plk-ok">● Sedang dilacak</span> · ' + esc(aktif.role_label) + (aktif.purpose ? " · " + esc(aktif.purpose) : "") +
+          "<br>Posko: " + esc(aktif.posko_title || aktif.posko) + "<br>Posisi terakhir: " + lokasi(aktif) + "<br>Mati otomatis: " + esc(aktif.expires_at) + "</p>" +
+          '<button class="btn primary" type="button" data-pt="stop" data-id="' + esc(aktif.name) + '">✅ Sudah sampai — matikan pelacak</button>' +
+          (kodeManual ? '<details style="margin-top:6px"><summary>Cara manual</summary>Device identifier:<div class="rn-plk-isi"><code data-v="kode">' + esc(kodeManual) +
+            '</code></div>Server URL:<div class="rn-plk-isi"><code data-v="url">' + esc(info) + "</code></div></details>" : "");
+      } else {
+        var pilihPosko = opt.posko ? "<input type='hidden' name='posko' value='" + esc(opt.posko) + "'>" :
+          "<label>Posko tujuan / penugasan<select name='posko' required>" + ((poskos || []).length ? poskos.map(function (p) {
+            return "<option value='" + esc(p.name) + "'>" + esc(p.title) + "</option>"; }).join("") : "<option value=''>— tidak ada posko penugasan —</option>") + "</select></label>";
+        h += "<form data-pt-form style='display:grid;gap:8px;margin-top:8px'>" + pilihPosko +
+          "<label>Saya sebagai<select name='person_role'><option value='pengelola_posko'>Pengelola posko</option>" +
+          "<option value='petugas_kawal'>Petugas kawal logistik</option><option value='relawan' selected>Relawan dalam perjalanan</option><option value='lainnya'>Lainnya</option></select></label>" +
+          "<label>Tujuan perjalanan (boleh kosong)<input name='purpose' maxlength='140' placeholder='mis. Kawal truk beras ke Kalianda'></label>" +
+          "<label>Mati otomatis setelah<select name='hours'><option value='4'>4 jam</option><option value='8'>8 jam</option><option value='12'>12 jam</option><option value='24' selected>24 jam</option></select></label>" +
+          "<p class='rn-muted' style='margin:0;font-size:13px'>1) Pasang aplikasi gratis <b>Traccar Client</b> (<a href='" + PLAY + "' target='_blank' rel='noopener'>Play Store</a> · <a href='" + IOS + "' target='_blank' rel='noopener'>App Store</a>). 2) Tekan tombol hijau. Aplikasi terbuka dan terisi sendiri; nyalakan <b>Service status</b>.</p>" +
+          (hp ? '<button class="btn" type="submit" style="background:#16a34a;color:#fff;border:0;font-weight:700;width:100%!important;min-height:48px">⚡ Mulai lacak saya (otomatis)</button>'
+              : '<p class="rn-plk-warn" style="margin:0">Buka halaman ini di HP yang Anda bawa, lalu tekan tombol hijau.</p><button class="btn" type="submit">Buat kode (isi manual di aplikasi)</button>') +
+          "</form>" + (kodeManual ? "" : "");
+      }
+      h += (pesan ? "<p class='rn-plk-warn'>" + esc(pesan) + "</p>" : "") + "</div>";
+      if (board && board.length) {
+        h += '<div class="rn-plk-st"><b>👥 Petugas & relawan yang sedang dilacak (hanya pengelola posko)</b><ul style="margin:6px 0;padding-left:18px">' +
+          board.map(function (r) {
+            return "<li><b>" + esc(r.person) + "</b> · " + esc(r.role_label) + (r.purpose ? " · " + esc(r.purpose) : "") +
+              "<br><small>Posisi terakhir: " + lokasi(r) + " · mati " + esc(r.expires_at) + "</small> " +
+              '<button class="btn mini" type="button" data-pt="stop" data-id="' + esc(r.name) + '">Matikan</button></li>';
+          }).join("") + "</ul></div>";
+      }
+      host.innerHTML = h;
+    }
+    function muat() {
+      var tasks = [pt("mine"), opt.posko ? pt("board", { posko: opt.posko }).catch(function () { return { rows: [] }; }) : Promise.resolve({ rows: [] }),
+        opt.posko ? Promise.resolve({ poskos: [] }) : pt("my_poskos")];
+      return Promise.all(tasks).then(function (r) { render(r[0].rows, r[1].rows, r[2].poskos); })
+        .catch(function (e) { host.innerHTML = "<p class='rn-muted'>Pelacak perjalanan: " + esc((e && e.message) || e) + "</p>"; });
+    }
+    host.addEventListener("submit", function (e) {
+      var f = e.target.closest("[data-pt-form]"); if (!f) return;
+      e.preventDefault();
+      var d = Object.fromEntries(new FormData(f).entries());
+      if (!d.posko) { pesan = "Pilih posko dulu."; return muat(); }
+      var b = f.querySelector("[type=submit]"); b.disabled = true; b.textContent = "Menyiapkan…";
+      pt("start", d, true).then(function (r) {
+        kodeManual = r.token; info = r.server_url;
+        pesan = hp ? "Aplikasi Traccar dibuka. Nyalakan Service status. Bila tidak terbuka: perbarui Traccar Client (9.6.1+) atau isi manual (lihat Cara manual)."
+          : "Kode dibuat. Isi di aplikasi Traccar: Device identifier dan Server URL (lihat Cara manual).";
+        return muat().then(function () { if (hp) location.href = linkOtomatis(r.server_url, r.token); });
+      }).catch(function (err) { pesan = "Gagal: " + ((err && err.message) || err); muat(); });
+    });
+    host.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pt=stop]"); if (!b) return;
+      if (!confirm("Matikan pelacak perjalanan ini?")) return;
+      b.disabled = true;
+      pt("stop", { tracker: b.dataset.id, reason: "sudah sampai" }, true).then(function () { pesan = "Pelacak dimatikan. Matikan juga Service status di aplikasi."; kodeManual = null; muat(); })
+        .catch(function (err) { pesan = "Gagal: " + ((err && err.message) || err); muat(); });
+    });
+    host.innerHTML = "<p class='rn-muted'>Memuat pelacak perjalanan…</p>";
+    muat();
+  }
+
   window.RNPelacak = {
-    buka: buka, pilih: pilih,
+    buka: buka, pilih: pilih, orang: orang,
     tombol: function (id, judul) {
       return '<button class="btn mini" type="button" data-pelacak="' + esc(id) + '" data-pelacak-judul="' + esc(judul || "") + '">📱 Pasang pelacak gratis (aplikasi Traccar Client)</button>';
     }

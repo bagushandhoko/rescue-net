@@ -78,15 +78,33 @@
             '">Buka posko</a>')
           .addTo(lapArmada);
       });
-      if (jumlah) jumlah.textContent = hidup.length ? "(" + hidup.length + ")" : "(0)";
+      var orang = [];
+      if (r.logged_in) {   // owner 12 Des: petugas/relawan dalam perjalanan — hanya pengelola posko yang menerima baris
+        try {
+          orang = ((await window.RN_FRAPPE.call("rescue_net.api_person_tracker.board", { disaster_event: eventId() })).rows || [])
+            .filter(function (o) { return o.last_pos; });
+        } catch (e2) { orang = []; }
+        orang.forEach(function (o) {
+          var m = menitLalu(o.last_at), basi = m != null && m > BASI_MENIT;
+          L.marker(o.last_pos, { zIndexOffset: 2100, title: o.person, icon: L.divIcon({ className: "",
+            html: '<span class="rn-cc-armada' + (basi ? " basi" : "") + '" style="background:#7c3aed">🧍</span>',
+            iconSize: [26, 26], iconAnchor: [13, 13] }) })
+            .bindPopup("<b>" + esc(o.person) + "</b><br>" + esc(o.role_label) + (o.purpose ? " · " + esc(o.purpose) : "") +
+              "<br>Posko: " + esc(o.posko_title || o.posko) + "<br>📍 " + esc(o.last_at) + (m != null ? " (" + m + " menit lalu)" : "") +
+              '<br><small>Hanya terlihat oleh pengelola posko.</small><br><a href="#" data-cc-jejak-orang="' + esc(o.name) + '">Lihat jejak</a>')
+            .addTo(lapArmada);
+        });
+      }
+      if (jumlah) jumlah.textContent = "(" + hidup.length + (orang.length ? " + " + orang.length + " orang" : "") + ")";
     } catch (e) {
       if (jumlah) jumlah.textContent = "(gagal dimuat)";
     }
   }
 
-  async function tampilJejak(id) {
+  async function tampilJejak(id, orang) {
     try {
-      var r = await window.RN_FRAPPE.call("rescue_net.api_armada.armada_trail", { transport_space: id });
+      var r = orang ? await window.RN_FRAPPE.call("rescue_net.api_person_tracker.trail", { tracker: id })
+        : await window.RN_FRAPPE.call("rescue_net.api_armada.armada_trail", { transport_space: id });
       if (jejak) { peta.removeLayer(jejak); jejak = null; }
       var pts = (r.points || []).map(function (p) { return [p[0], p[1]]; });
       if (!pts.length) { alert("Belum ada jejak GPS untuk armada ini."); return; }
@@ -110,7 +128,7 @@
         d.innerHTML = '<b>Pantau</b>' +
           '<label><input type="checkbox" data-p="posko"' + (pilih.posko ? " checked" : "") + "> Posko</label>" +
           '<label><input type="checkbox" data-p="armada"' + (pilih.armada ? " checked" : "") +
-          '> Armada bergerak <span data-jml></span></label>' +
+          '> Armada & petugas bergerak <span data-jml></span></label>' +
           '<small>GPS dari aplikasi pelacak / HP armada</small>';
         L.DomEvent.disableClickPropagation(d);
         L.DomEvent.disableScrollPropagation(d);
@@ -132,6 +150,8 @@
     peta.getContainer().addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("[data-cc-jejak]");
       if (a) { e.preventDefault(); tampilJejak(a.getAttribute("data-cc-jejak")); }
+      var o = e.target.closest && e.target.closest("[data-cc-jejak-orang]");
+      if (o) { e.preventDefault(); tampilJejak(o.getAttribute("data-cc-jejak-orang"), true); }
     });
     terapkanPosko();
     muatArmada();

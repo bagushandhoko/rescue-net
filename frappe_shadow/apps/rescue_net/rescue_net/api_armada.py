@@ -319,6 +319,16 @@ def osmand(**kwargs):
     space = len(str(dev)) >= 12 and frappe.db.get_value(
         "RN Transport Space", {"tracker_token_hash": _hash_token(dev)}, ["name", "position_lat", "position_lng", "position_at"],
         as_dict=True)
+    if not space and len(str(dev)) >= 12:
+        # not an armada code: maybe a person's trip tracker (owner 2026-12-12, api_person_tracker)
+        from rescue_net.api_person_tracker import record_osmand
+
+        now = now_datetime()
+        at = min(_osmand_time(ts) or now, now)
+        ok = (lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180 and not (lat == 0 and lng == 0)
+              and at >= now - timedelta(days=TRACKER_MAX_AGE_DAYS))
+        if record_osmand(dev, lat if ok else None, lng if ok else None, acc, at):
+            return ""
     if not space:
         try:   # shape only, never the code itself (diagnosing new Traccar Client formats)
             req = frappe.request

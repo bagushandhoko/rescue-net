@@ -33,7 +33,7 @@
     "Posko": "Posko & Satgas", "Modul": "Klaster Penanganan", "Komando & Admin": "Komando & Administrasi",
     "Koordinasi Organisasi": "Koordinasi Antarinstansi", "Organisasi": "Instansi", "Install App": "Pasang Aplikasi",
     "Contact Directory": "Direktori Kontak", "Posko Evidence": "Bukti Lapangan", "Posko Resource": "Sumber Daya Posko",
-    "Recovery Program & Alat Kerja": "Pemulihan & Alat Kerja", "AI Analyst": "Analisis AI", "Search & Found": "Pencarian & Penemuan",
+    "Recovery Program & Alat Kerja": "Recovery & Alat Kerja", "AI Analyst": "Analisis AI", "Search & Found": "Pencarian & Penemuan",
     "Sistem Verifikasi": "Verifikasi Data", "Dashboard Posko": "Dasbor Posko", "Pindai Barcode / QR": "Pindai Kode QR"
   };
   const AREA_MENU = "header,nav,aside,footer,.rn-public-header,[class*=drawer],[class*=menu],[class*=sidebar]";

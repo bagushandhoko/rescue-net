@@ -199,3 +199,142 @@ def armada_trail(transport_space):
                           limit_page_length=TRAIL_POINTS)
     return {"transport_space": transport_space,
             "points": [[r.latitude, r.longitude, str(r.recorded_at)[:16]] for r in reversed(rows)]}
+
+
+# --- pelacak gratis lewat aplikasi Traccar Client (owner 2026-12-12: "pelacak gratis install") ------------------
+# Peramban HP berhenti mengirim posisi saat layar mati. Traccar Client (Android/iOS, gratis) tetap mengirim di latar
+# belakang memakai protokol OsmAnd ke URL server. Pengelola armada membuat kode rahasia per armada; yang disimpan
+# hanya sha256-nya, kode aslinya ditampilkan sekali. Kode = "Device identifier" di aplikasi.
+TRACKER_PATH = "/rescue-net-frappe/api/method/rescue_net.api_armada.osmand"
+TRACKER_MAX_AGE_DAYS = 3
+TRACKER_MAX_FUTURE_MIN = 10
+
+
+def _hash_token(token):
+    import hashlib
+
+    return hashlib.sha256(str(token or "").strip().encode()).hexdigest()
+
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=60, seconds=3600)
+def tracker_token(transport_space, action="create"):
+    """create / rotate: new secret code for the tracker app (shown once). revoke: tracker off."""
+    import secrets
+
+    space = frappe.db.get_value("RN Transport Space", transport_space,
+                                ["name", "coordination_posko", "created_by_user", "tracker_token_at"], as_dict=True)
+    if not space:
+        frappe.throw("Armada tidak ditemukan.")
+    if not _can_update(space):
+        frappe.throw("Hanya posko pengelola armada ini yang bisa mengatur pelacaknya.", frappe.PermissionError)
+    if action == "revoke":
+        frappe.db.set_value("RN Transport Space", space.name, {"tracker_token_hash": None, "tracker_token_at": None},
+                            update_modified=False)
+        return {"transport_space": space.name, "active": False}
+    if action not in ("create", "rotate"):
+        frappe.throw("Tindakan tidak dikenal.")
+    token = "rn" + secrets.token_urlsafe(18).replace("-", "x").replace("_", "y")
+    now = now_datetime()
+    frappe.db.set_value("RN Transport Space", space.name, {"tracker_token_hash": _hash_token(token), "tracker_token_at": now},
+                        update_modified=False)
+    base = (frappe.utils.get_url() or "").rstrip("/")
+    return {"transport_space": space.name, "active": True, "token": token, "created_at": str(now)[:16],
+            "server_url": base + TRACKER_PATH}
+
+
+@frappe.whitelist()
+def tracker_status(transport_space):
+    """For the armada manager: is a tracker code set, and the last position the app sent."""
+    space = frappe.db.get_value("RN Transport Space", transport_space,
+                                ["name", "coordination_posko", "created_by_user", "tracker_token_hash", "tracker_token_at"],
+                                as_dict=True)
+    if not space:
+        frappe.throw("Armada tidak ditemukan.")
+    if not _can_update(space):
+        frappe.throw("Hanya posko pengelola armada ini yang bisa melihat pelacaknya.", frappe.PermissionError)
+    last = frappe.get_all("RN Transport Position", filters={"transport_space": space.name, "source": "traccar"},
+                          fields=["recorded_at", "latitude", "longitude"], order_by="recorded_at desc", limit_page_length=1)
+    base = (frappe.utils.get_url() or "").rstrip("/")
+    return {"transport_space": space.name, "active": bool(space.tracker_token_hash),
+            "created_at": str(space.tracker_token_at or "")[:16], "server_url": base + TRACKER_PATH,
+            "last_at": str(last[0].recorded_at)[:16] if last else "",
+            "last_pos": [last[0].latitude, last[0].longitude] if last else None}
+
+
+def _osmand_fields():
+    """Read both the classic OsmAnd query (id, lat, lon, timestamp, accuracy) and the JSON body newer Traccar Client
+    versions POST ({"device_id": .., "location": {"timestamp": .., "coords": {"latitude", "longitude", "accuracy"}}})."""
+    f = frappe.local.form_dict or {}
+    dev, lat, lng, acc, ts = f.get("id") or f.get("deviceid"), f.get("lat"), f.get("lon"), f.get("accuracy"), f.get("timestamp")
+    loc = f.get("location")
+    if isinstance(loc, str):
+        try:
+            loc = frappe.parse_json(loc)
+        except Exception:
+            loc = None
+    if isinstance(loc, dict):
+        c = loc.get("coords") or {}
+        dev = dev or f.get("device_id")
+        lat, lng = c.get("latitude", lat), c.get("longitude", lng)
+        acc, ts = c.get("accuracy", acc), loc.get("timestamp", ts)
+    return dev, _num(lat), _num(lng), _num(acc), ts
+
+
+def _osmand_time(ts):
+    """unix seconds / milliseconds or ISO text -> naive local datetime; None when missing/unreadable."""
+    import datetime
+
+    from frappe.utils import convert_utc_to_system_timezone
+
+    if ts in (None, ""):
+        return None
+    try:
+        v = float(ts)
+        if v > 1e11:
+            v /= 1000.0
+        utc = datetime.datetime.fromtimestamp(v, datetime.timezone.utc)
+    except (TypeError, ValueError):
+        try:
+            utc = datetime.datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if utc.tzinfo is None:
+            return utc
+    return convert_utc_to_system_timezone(utc).replace(tzinfo=None)
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
+@rate_limit(limit=3600, seconds=3600)
+def osmand(**kwargs):
+    """Position from the Traccar Client app (OsmAnd protocol). The device identifier is the armada's secret code.
+    Answers 200 with an empty body when stored or skipped (the app keeps retrying anything else)."""
+    from datetime import timedelta
+
+    dev, lat, lng, acc, ts = _osmand_fields()
+    if not dev or len(str(dev)) < 12:
+        frappe.throw("Kode pelacak tidak valid.", frappe.PermissionError)
+    space = frappe.db.get_value("RN Transport Space", {"tracker_token_hash": _hash_token(dev)},
+                                ["name", "position_lat", "position_lng", "position_at"], as_dict=True)
+    if not space:
+        frappe.throw("Kode pelacak tidak valid.", frappe.PermissionError)
+    if lat is None or lng is None or not (-90 <= lat <= 90 and -180 <= lng <= 180) or (lat == 0 and lng == 0):
+        return ""   # no fix yet: accept silently so the app does not resend it forever
+    now = now_datetime()
+    at = _osmand_time(ts) or now
+    if at > now + timedelta(minutes=TRACKER_MAX_FUTURE_MIN) or at < now - timedelta(days=TRACKER_MAX_AGE_DAYS):
+        return ""
+    if at > now:
+        at = now
+    newer = not space.position_at or at >= get_datetime(space.position_at)
+    if newer and space.position_at and space.position_lat is not None:
+        age = (at - get_datetime(space.position_at)).total_seconds()
+        moved = _km(float(space.position_lat), float(space.position_lng), lat, lng) * 1000
+        if age < MIN_SECONDS and moved < MIN_METERS:
+            return ""
+    frappe.get_doc({"doctype": "RN Transport Position", "transport_space": space.name, "latitude": lat, "longitude": lng,
+                    "accuracy_m": acc, "recorded_at": at, "source": "traccar"}).insert(ignore_permissions=True)
+    if newer:   # points buffered offline arrive late: they fill the trail but never move the armada backwards
+        frappe.db.set_value("RN Transport Space", space.name, {"position_lat": lat, "position_lng": lng, "position_at": at},
+                            update_modified=False)
+    return ""

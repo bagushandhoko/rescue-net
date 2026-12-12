@@ -91,3 +91,64 @@ class TestArmadaPosition(RNTestCase):
         self.assertTrue(row["pos_live"])
         self.assertEqual(row["pos"], [4.16, 96.15])
         self.assertEqual(row["status"], "dipakai")
+
+
+class TestArmadaTracker(RNTestCase):
+    """Owner 2026-12-12: free tracker app (Traccar Client, OsmAnd protocol) keeps sending with the screen off."""
+
+    def setUp(self):
+        super().setUp()
+        self.w = make_world()
+        self.mgr = make_actor(posko=self.w.posko_a)
+        self.space = _insert("RN Transport Space", title="Truk Traccar", provider_name="Truk Traccar",
+                             disaster_event=self.w.event.name, coordination_posko=self.w.posko_a.name,
+                             transport_type="darat", capacity_weight_kg=1000, transport_status="in_transit")
+
+    def _kirim(self, **f):
+        frappe.local.form_dict = frappe._dict(f)
+        with as_guest():
+            return af.osmand()
+
+    def test_token_only_for_manager_and_never_stored_plain(self):
+        with as_guest(), self.assertRaises(frappe.PermissionError):
+            af.tracker_token(self.space.name)
+        with as_user(make_actor(posko=self.w.posko_b).user), self.assertRaises(frappe.PermissionError):
+            af.tracker_token(self.space.name)
+        with as_user(make_actor(posko=self.w.posko_b).user), self.assertRaises(frappe.PermissionError):
+            af.tracker_status(self.space.name)
+        with as_user(self.mgr.user):
+            r = af.tracker_token(self.space.name)
+        self.assertTrue(r["token"].startswith("rn") and len(r["token"]) >= 20)
+        self.assertTrue(r["server_url"].endswith("/rescue-net-frappe/api/method/rescue_net.api_armada.osmand"))
+        stored = frappe.db.get_value("RN Transport Space", self.space.name, "tracker_token_hash")
+        self.assertNotEqual(stored, r["token"])
+        self.assertEqual(stored, af._hash_token(r["token"]))
+        # the code never leaks through the public armada list
+        with as_guest():
+            rows = af.armada_finder(self.w.event.name)["rows"]
+        self.assertNotIn(r["token"], frappe.as_json(rows))
+        self.assertNotIn(stored, frappe.as_json(rows))
+
+    def test_osmand_get_and_json_wrong_and_revoked_code(self):
+        with as_user(self.mgr.user):
+            tok = af.tracker_token(self.space.name)["token"]
+        with self.assertRaises(frappe.PermissionError):
+            self._kirim(id="rnSALAH-kode-123456", lat="4.14", lon="96.13")
+        import time
+        self.assertEqual(self._kirim(id=tok, lat="4.14", lon="96.13", timestamp=str(int(time.time()) - 120), accuracy="8"), "")
+        self.assertEqual(self._kirim(id=tok, lat="0", lon="0"), "")          # no fix: accepted, not stored
+        self.assertEqual(self._kirim(id=tok, lat="4.14", lon="96.13", timestamp=str(int(time.time()) - 86400 * 5)), "")  # too old
+        # newer Traccar Client: JSON body
+        self._kirim(device_id=tok, location={"timestamp": frappe.utils.now_datetime().isoformat(),
+                                             "coords": {"latitude": 4.16, "longitude": 96.15, "accuracy": 5}})
+        pos = frappe.get_all("RN Transport Position", filters={"transport_space": self.space.name},
+                             fields=["latitude", "longitude", "source"], order_by="recorded_at asc")
+        self.assertEqual([(p.latitude, p.longitude, p.source) for p in pos], [(4.14, 96.13, "traccar"), (4.16, 96.15, "traccar")])
+        self.assertEqual(frappe.db.get_value("RN Transport Space", self.space.name, ["position_lat", "position_lng"]), (4.16, 96.15))
+        with as_user(self.mgr.user):
+            st = af.tracker_status(self.space.name)
+            self.assertTrue(st["active"])
+            self.assertEqual(st["last_pos"], [4.16, 96.15])
+            af.tracker_token(self.space.name, action="revoke")
+        with self.assertRaises(frappe.PermissionError):
+            self._kirim(id=tok, lat="4.2", lon="96.2")

@@ -132,8 +132,10 @@ class TestArmadaTracker(RNTestCase):
     def test_osmand_get_and_json_wrong_and_revoked_code(self):
         with as_user(self.mgr.user):
             tok = af.tracker_token(self.space.name)["token"]
-        with self.assertRaises(frappe.PermissionError):
-            self._kirim(id="rnSALAH-kode-123456", lat="4.14", lon="96.13")
+        self.assertIn("tidak dikenal", self._kirim(id="rnSALAH-kode-123456", lat="4.14", lon="96.13"))
+        self.assertEqual(frappe.local.response.http_status_code, 403)
+        frappe.local.response.http_status_code = None
+        self.assertIn("Traccar", self._kirim())   # opened in a browser: explanation, no error page
         import time
         self.assertEqual(self._kirim(id=tok, lat="4.14", lon="96.13", timestamp=str(int(time.time()) - 120), accuracy="8"), "")
         self.assertEqual(self._kirim(id=tok, lat="0", lon="0"), "")          # no fix: accepted, not stored
@@ -150,5 +152,6 @@ class TestArmadaTracker(RNTestCase):
             self.assertTrue(st["active"])
             self.assertEqual(st["last_pos"], [4.16, 96.15])
             af.tracker_token(self.space.name, action="revoke")
-        with self.assertRaises(frappe.PermissionError):
-            self._kirim(id=tok, lat="4.2", lon="96.2")
+        self.assertIn("tidak dikenal", self._kirim(id=tok, lat="4.2", lon="96.2"))
+        self.assertEqual(frappe.local.response.http_status_code, 403)
+        self.assertEqual(frappe.db.count("RN Transport Position", {"transport_space": self.space.name}), 2)

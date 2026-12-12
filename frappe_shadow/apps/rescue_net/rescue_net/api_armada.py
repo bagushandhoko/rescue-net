@@ -312,12 +312,17 @@ def osmand(**kwargs):
     from datetime import timedelta
 
     dev, lat, lng, acc, ts = _osmand_fields()
-    if not dev or len(str(dev)) < 12:
-        frappe.throw("Kode pelacak tidak valid.", frappe.PermissionError)
-    space = frappe.db.get_value("RN Transport Space", {"tracker_token_hash": _hash_token(dev)},
-                                ["name", "position_lat", "position_lng", "position_at"], as_dict=True)
+    if not dev:
+        # opened in a browser (owner 2026-12-12 saw "Internal Server Error"): explain instead of an error page
+        return ("Alamat ini khusus untuk aplikasi Traccar Client (Server URL), bukan untuk dibuka di peramban. "
+                "Isi alamat ini dan kode pelacak armada di aplikasi.")
+    space = len(str(dev)) >= 12 and frappe.db.get_value(
+        "RN Transport Space", {"tracker_token_hash": _hash_token(dev)}, ["name", "position_lat", "position_lng", "position_at"],
+        as_dict=True)
     if not space:
-        frappe.throw("Kode pelacak tidak valid.", frappe.PermissionError)
+        # plain 403 (frappe.throw renders an HTML error page that itself crashes for Guest on this site)
+        frappe.local.response.http_status_code = 403
+        return "Kode pelacak tidak dikenal. Buat kode di Pengaturan Posko > Armada > Pasang pelacak gratis."
     if lat is None or lng is None or not (-90 <= lat <= 90 and -180 <= lng <= 180) or (lat == 0 and lng == 0):
         return ""   # no fix yet: accept silently so the app does not resend it forever
     now = now_datetime()

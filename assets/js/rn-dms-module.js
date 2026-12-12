@@ -99,9 +99,11 @@
       ["jenis_bantuan", "Jenis Bantuan"], ["jumlah", "Jumlah"], ["status", "Status"]];
     const validity = menu.id === "status-keadaan-darurat";
     let orgTitle = "";
+    let orgTemplate = "";
     window.RNEdisiData.myOrganizations?.().then((m) => {
       const row = (m.organizations || []).find((o) => o.organization === m.organization);
       orgTitle = row?.title || "";
+      orgTemplate = m.template || "";
     }).catch(() => {});
 
     // Owner 12 Des 2026: pengingat masa berlaku SK status darurat.
@@ -137,7 +139,12 @@
       renderRecords(fresh.records || [], fresh.recordNotice);
     }
 
-    function cell(row, text) { row.insertCell().textContent = text ?? "—"; }
+    let currentLabels = [];
+    function cell(row, text) {
+      const td = row.insertCell();
+      td.textContent = text ?? "—";
+      td.dataset.label = currentLabels[td.cellIndex] || "";
+    }
 
     function renderRecords(records, notice) {
       const head = find("[data-dms-records] thead tr");
@@ -146,6 +153,7 @@
       const labels = flow ? flowColumns.map(([, l]) => l) : recordFields.map((f) => f.label);
       if (validity) labels.push("Masa berlaku");
       labels.push("Tindakan");
+      currentLabels = labels;
       for (const label of labels) {
         const th = document.createElement("th");
         th.scope = "col"; th.textContent = label; head.append(th);
@@ -163,6 +171,7 @@
         if (validity) cell(row, validityText(d));
         const tools = row.insertCell();
         tools.className = "dms-actions";
+        tools.dataset.label = "Tindakan";
         for (const status of actionsFor(record)) {
           const b = document.createElement("button");
           b.type = "button"; b.className = "dms-mini"; b.textContent = actionLabel[status] || status;
@@ -173,8 +182,8 @@
             if (note === null) return;
             b.disabled = true;
             const result = await window.RNEdisiData.respond(record.name, status, note);
-            find("[data-dms-records-note]").textContent = result.notice;
             if (result.saved) await refresh(); else b.disabled = false;
+            find("[data-dms-records-note]").textContent = result.notice;
           });
           tools.append(b);
         }
@@ -196,7 +205,8 @@
       const kop = document.createElement("header");
       kop.className = "dms-kop";
       const t1 = document.createElement("strong"); t1.textContent = (orgTitle || "Instansi").toUpperCase();
-      const t2 = document.createElement("span"); t2.textContent = "Template operasi: " + (window.RNDmsMenus.labels[menu.instansi] || menu.instansi);
+      const t2 = document.createElement("span"); const tpl = orgTemplate || menu.instansi;
+      t2.textContent = "Instansi: " + (window.RNDmsMenus.labels[tpl] || tpl);
       kop.append(t1, t2);
       const title = document.createElement("h1"); title.textContent = menu.judul;
       const meta = document.createElement("p");
@@ -252,6 +262,7 @@
     });
     status.hidden = true;
     find("[data-dms-content]").hidden = false;
+    if (!menu.sumber_rn) find("#daftar")?.closest("section")?.setAttribute("hidden", "");
     const result = await window.RNEdisiData.list(menu.id);
     renderRows(menu.kolom, result.rows);
     find("[data-dms-source]").textContent = result.notice;

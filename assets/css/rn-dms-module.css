@@ -51,3 +51,14 @@
   .dms-print th { width: 34%; background: #eee; }
   .dms-print .dms-sign { margin: 24px 0 0 55%; white-space: pre-line; }
 }
+/* HP: catatan instansi tampil sebagai kartu, bukan tabel sempit */
+@media (max-width: 640px) {
+  .dms-module [data-dms-records] thead { display: none; }
+  .dms-module [data-dms-records], .dms-module [data-dms-records] tbody,
+  .dms-module [data-dms-records] tr, .dms-module [data-dms-records] td { display: block; width: 100%; }
+  .dms-module [data-dms-records] tr { border: 1px solid #405565; border-radius: 8px; margin: 0 0 10px; padding: 6px 10px; }
+  .dms-module [data-dms-records] td { border: 0; padding: 3px 0; display: grid; grid-template-columns: 8.5rem 1fr; gap: 8px; }
+  .dms-module [data-dms-records] td::before { content: attr(data-label); font-weight: 700; font-size: .82rem; opacity: .8; }
+  .dms-module [data-dms-records] td.dms-actions { display: block; padding-top: 6px; }
+  .dms-module [data-dms-records] td.dms-actions::before { display: none; }
+}

@@ -34,7 +34,14 @@
       const message = await read("api_dms.list_records", { menu_id: menuId });
       return { records: message.records || [], recordNotice: "" };
     } catch (error) {
-      return { records: [], recordNotice: /403|Login/.test(String(error)) ? "Login sebagai anggota organisasi tertutup untuk melihat dan menyimpan catatan." : "Catatan instansi belum dapat dimuat." };
+      let notice = "Catatan instansi belum dapat dimuat.";
+      if (/403|Login/.test(String(error))) {
+        const menu = (await load().catch(() => [])).find((entry) => entry.id === menuId);
+        notice = menu?.klasifikasi === "RAHASIA"
+          ? "Data RAHASIA hanya dapat dibuka pemilik/wakil organisasi tertutup."
+          : "Login sebagai anggota organisasi tertutup untuk melihat dan menyimpan catatan.";
+      }
+      return { records: [], recordNotice: notice };
     }
   }
 
@@ -45,24 +52,47 @@
     return message;
   }
 
-  // Scope operational feeds to a public, active real event, never an unscoped inventory.
+  // Scope operational feeds to one active event, never an unscoped inventory.
+  // Follow the site view (riil/simulasi cookie): forcing "riil" left every list empty in simulation view.
+  const viewMode = () => (/(?:^|;\s*)rn_tampilan=simulasi(?:;|$)/.test(document.cookie) ? "simulasi" : "riil");
+  let eventsCache;
   async function activeEvents() {
-    const data = await read("api_control_centre.active_disasters_board", { rn_tampilan: "riil" });
-    return data.events;
+    eventsCache ??= read("api_control_centre.active_disasters_board", { rn_tampilan: viewMode() }).then((d) => d.events || []);
+    return eventsCache;
+  }
+  const bare = (v) => String(v || "").replace(/^disaster_events:/, "");
+  let chosenEvent = null;
+
+  // Chosen event: ?event=, then the event last picked elsewhere in RN, then the one with most people at risk.
+  async function currentEvent() {
+    const events = await activeEvents();
+    let stored = "";
+    try { stored = localStorage.getItem("rn_active_event") || ""; } catch (_) {}
+    const want = [new URLSearchParams(location.search).get("event"), stored].map(bare).filter(Boolean);
+    for (const id of want) {
+      const hit = events.find((row) => bare(row.event_id) === id || bare(row.id) === id);
+      if (hit) return hit;
+    }
+    return [...events].sort((a, b) => (b.jiwa_berisiko || 0) - (a.jiwa_berisiko || 0))[0] || null;
   }
 
   async function withEvent(readEvent) {
-    const events = await activeEvents();
-    const id = new URLSearchParams(location.search).get("event");
-    const event = id ? events.find((row) => row.id === id || row.event_id === id) : events[0];
+    const event = await currentEvent();
+    chosenEvent = event;
     return event ? readEvent(event) : [];
   }
+
+  const STATUS = { active: "aktif", inactive: "tidak aktif", closed: "ditutup", draft: "draf", open: "terbuka", planned: "direncanakan",
+    in_progress: "berjalan", completed: "selesai", done: "selesai", verified: "terverifikasi", pending: "menunggu", new: "baru",
+    full: "penuh", operational: "beroperasi", standby: "siaga", maintenance: "perawatan", damaged: "rusak", available: "tersedia",
+    in_use: "dipakai", resolved: "selesai", rejected: "ditolak", accepted: "diterima", converted: "ditindaklanjuti" };
+  const st = (v) => STATUS[v] || v;
 
   function poskos(types, service) {
     return () => withEvent(async (event) => {
       const { points } = await read("api_control_centre.event_poskos", { disaster_event: event.event_id });
       return points.filter((point) => types.includes(point.posko_type) || point.functions?.includes(service))
-        .map((point) => ({ nama: point.name, wilayah: event.location, status: point.status }));
+        .map((point) => ({ nama: point.name, wilayah: event.location, status: st(point.status) }));
     });
   }
 
@@ -75,14 +105,14 @@
     relawan: poskos(["volunteer"]),
     async bencana() {
       const { disasters } = await read("api_events.disasters", { include_drill: 0 });
-      return disasters.map((row) => ({ nama: row.title, wilayah: row.location_summary, status: row.event_status }));
+      return disasters.map((row) => ({ nama: row.title, wilayah: row.location_summary, status: st(row.event_status) }));
     },
     async korban() {
       return (await activeEvents()).map((event) => ({ nama: event.name, wilayah: event.location, jumlah: event.jiwa_berisiko }));
     },
     laporan: () => withEvent(async (event) => {
       const reports = await read("api_frontend_bridge.community_reports", { disaster_event: event.event_id });
-      return reports.map((row) => ({ judul: row.title, wilayah: row.location_text, status: row.status }));
+      return reports.map((row) => ({ judul: row.title, wilayah: row.location_text, status: st(row.status) }));
     }),
     kebutuhan: () => withEvent(async (event) => {
       const { needs } = await read("api_public_needs.board", { event: event.event_id });
@@ -99,15 +129,15 @@
     },
     recovery: () => withEvent(async (event) => {
       const rows = await read("api_recovery.list_projects", { disaster_event_id: event.event_id });
-      return rows.map((row) => ({ nama: row.project_name, wilayah: row.location, status: row.status }));
+      return rows.map((row) => ({ nama: row.project_name, wilayah: row.location, status: st(row.status) }));
     }),
     alat: () => withEvent(async (event) => {
       const { asset_registry: rows } = await read("api_resource_tools.tools_board", { disaster_event: event.event_id });
-      return rows.map((row) => ({ nama: row.resource_name, wilayah: row.location, status: row.status }));
+      return rows.map((row) => ({ nama: row.resource_name, wilayah: row.location, status: st(row.status) }));
     }),
     akses: () => withEvent(async (event) => {
       const { items } = await read("api_access_status.board", { disaster_event: event.event_id });
-      return items.map((row) => ({ nama: row.place_name, wilayah: event.location, status: row.status }));
+      return items.map((row) => ({ nama: row.place_name, wilayah: event.location, status: st(row.status) }));
     }),
     pencarian: () => withEvent(async (event) => {
       const { kpis } = await read("api_search_found.dashboard", { disaster_event: event.event_id });
@@ -119,7 +149,7 @@
     }),
     donor: () => withEvent(async (event) => {
       const { programs } = await read("api_donor_program.program_board", { disaster_event: event.event_id });
-      return programs.map((row) => ({ nama: row.program_name, wilayah: row.location, status: row.status }));
+      return programs.map((row) => ({ nama: row.program_name, wilayah: row.location, status: st(row.status) }));
     })
   };
 
@@ -132,7 +162,8 @@
         if (!Object.hasOwn(sources, source)) return { rows: [], notice: "Tidak ada data RN untuk menu ini; isi lewat formulir di bawah.", ...saved };
         try {
           const rows = await sources[source]();
-          const label = source === "bmkg" ? "Sumber: BMKG melalui Rescue-Net." : "Sumber: Rescue-Net.";
+          let label = source === "bmkg" ? "Sumber: BMKG melalui Rescue-Net." : "Sumber: Rescue-Net.";
+          if (chosenEvent) label = "Sumber: Rescue-Net · " + chosenEvent.name + ".";
           return { rows, notice: rows.length ? label : label + " Belum ada data yang dapat ditampilkan.", ...saved };
         } catch (_) {
           return { rows: [], notice: "Data RN belum dapat dimuat. Periksa koneksi dan izin akun.", ...saved };

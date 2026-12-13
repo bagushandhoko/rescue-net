@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Menu Instansi · Rescue-Net</title>
-  <link rel="stylesheet" href="../assets/css/rn-dms-module.css?v=dms-20261122">
+  <link rel="stylesheet" href="../assets/css/rn-dms-module.css?v=dms-20261213">
 </head>
 <body class="dms-module">
   <main class="dms-module-main">
@@ -41,18 +41,25 @@
         const h = document.createElement("h2");
         h.textContent = labels[inst];
         section.append(h);
-        const ul = document.createElement("ul");
+        const grid = document.createElement("div");
+        grid.className = "dms-mi-grid";
         for (const m of items) {
-          const li = document.createElement("li");
           const a = document.createElement("a");
+          a.className = "dms-mi-card";
+          a.dataset.menu = m.id;
           a.href = "dms-modul.html?asal=rn&menu=" + encodeURIComponent(m.id);
-          a.textContent = m.judul;
+          const title = document.createElement("strong");
+          title.textContent = m.judul;
+          const chip = document.createElement("span");
+          chip.className = "dms-classification";
+          chip.dataset.level = m.klasifikasi;
+          chip.textContent = m.klasifikasi;
           const small = document.createElement("small");
-          small.textContent = " · " + m.klasifikasi + " — " + m.ringkas;
-          li.append(a, small);
-          ul.append(li);
+          small.textContent = m.ringkas;
+          a.append(title, chip, small);
+          grid.append(a);
         }
-        section.append(ul);
+        section.append(grid);
         groups.append(section);
       }
     } catch (_) {

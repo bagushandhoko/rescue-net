@@ -117,11 +117,11 @@
         const next = (lastRecords || []).map((r) => r.data || {})
           .filter((o) => o !== data && o.tanggal_mulai && o.tanggal_mulai >= end)
           .sort((a, b) => a.tanggal_mulai.localeCompare(b.tanggal_mulai))[0];
-        if (next) return "Selesai " + end + " — dilanjutkan SK " + (next.nomor_sk || "berikutnya") + (next.tingkat_status ? " (" + next.tingkat_status + ")" : "");
+        if (next) return "Selesai " + tgl(end) + " — dilanjutkan SK " + (next.nomor_sk || "berikutnya") + (next.tingkat_status ? " (" + next.tingkat_status + ")" : "");
         return "Sudah berakhir " + -days + " hari lalu — perlu perpanjangan/SK baru";
       }
       if (days === 0) return "Berakhir hari ini";
-      return (days <= 3 ? "⚠ " : "") + "Sisa " + days + " hari (s/d " + end + ")";
+      return (days <= 3 ? "⚠ " : "") + "Sisa " + days + " hari (s/d " + tgl(end) + ")";
     }
 
     function actionsFor(record) {
@@ -147,9 +147,15 @@
     }
 
     let currentLabels = [];
+    // ISO dates (2026-11-28) are shown the Indonesian way (28 Nov 2026).
+    const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    function tgl(v) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v ?? ""));
+      return m ? +m[3] + " " + BULAN[+m[2] - 1] + " " + m[1] : v;
+    }
     function cell(row, text) {
       const td = row.insertCell();
-      td.textContent = text ?? "—";
+      td.textContent = tgl(text) ?? "—";
       td.dataset.label = currentLabels[td.cellIndex] || "";
     }
 
@@ -226,7 +232,7 @@
           if (value === undefined || value === null || value === "") return;
           const tr = table.insertRow();
           const th = document.createElement("th"); th.textContent = label; tr.append(th);
-          tr.insertCell().textContent = String(value);
+          tr.insertCell().textContent = String(tgl(value));
         };
         add("Nomor catatan", record.name);
         for (const field of menu.isian) add(field.label, field.jenis === "instansi" ? d[field.id] : d[field.id]);

@@ -491,21 +491,21 @@
   "id": "data-korban",
   "instansi": "bnpb",
   "judul": "Data Korban baku",
-  "ringkas": "Data terpilah korban jiwa dan pengungsi sesuai dengan standar DIBI BNPB.",
+  "ringkas": "Data terpilah korban jiwa dan pengungsi sesuai standar DIBI BNPB. Daftar = angka agregat RN; data per orang dicatat di formulir (RAHASIA).",
   "sumber_rn": "korban",
   "klasifikasi": "RAHASIA",
   "kolom": [
    {
-    "id": "nama",
-    "label": "Bencana"
-   },
-   {
-    "id": "wilayah",
-    "label": "Wilayah"
+    "id": "kategori",
+    "label": "Kategori (agregat)"
    },
    {
     "id": "jumlah",
-    "label": "Jiwa berisiko"
+    "label": "Jumlah"
+   },
+   {
+    "id": "sumber",
+    "label": "Sumber"
    }
   ],
   "isian": [
@@ -1187,20 +1187,24 @@
   "instansi": "tni",
   "judul": "Pergeseran Pasukan & BKO",
   "ringkas": "Catatan pengiriman satuan TNI dan status Bawah Kendali Operasi (BKO).",
-  "sumber_rn": "relawan",
+  "sumber_rn": "penempatan",
   "klasifikasi": "TERBATAS",
   "kolom": [
    {
     "id": "nama",
-    "label": "Posko relawan"
+    "label": "Personel/relawan"
+   },
+   {
+    "id": "organisasi",
+    "label": "Organisasi"
    },
    {
     "id": "wilayah",
-    "label": "Wilayah"
+    "label": "Posko penempatan"
    },
    {
     "id": "status",
-    "label": "Status"
+    "label": "Status · tugas"
    }
   ],
   "isian": [
@@ -1608,16 +1612,20 @@
   "instansi": "tni",
   "judul": "Kesehatan Lapangan",
   "ringkas": "Pendataan rumah sakit lapangan, Satkes, dan pasien yang dirujuk.",
-  "sumber_rn": "posko-medis",
+  "sumber_rn": "medis",
   "klasifikasi": "TERBUKA",
   "kolom": [
    {
     "id": "nama",
-    "label": "Posko"
+    "label": "Posko medis"
    },
    {
     "id": "wilayah",
     "label": "Wilayah"
+   },
+   {
+    "id": "pasien",
+    "label": "Pasien (dirujuk)"
    },
    {
     "id": "status",
@@ -1888,16 +1896,24 @@
   "instansi": "pmi",
   "judul": "Satgana & Pengerahan Relawan",
   "ringkas": "Manajemen pengerahan KSR/TSR/SIBAT, shift, dan asal markas.",
-  "sumber_rn": "relawan",
+  "sumber_rn": "relawan-rn",
   "klasifikasi": "TERBUKA",
   "kolom": [
    {
     "id": "nama",
-    "label": "Posko relawan"
+    "label": "Relawan"
+   },
+   {
+    "id": "organisasi",
+    "label": "Organisasi"
+   },
+   {
+    "id": "keahlian",
+    "label": "Keahlian"
    },
    {
     "id": "wilayah",
-    "label": "Wilayah"
+    "label": "Lokasi"
    },
    {
     "id": "status",
@@ -2053,16 +2069,20 @@
   "instansi": "pmi",
   "judul": "Layanan Kesehatan & Ambulans",
   "ringkas": "Pendataan pos kesehatan, ambulans, pasien, dan rujukan.",
-  "sumber_rn": "posko-medis",
+  "sumber_rn": "medis",
   "klasifikasi": "TERBATAS",
   "kolom": [
    {
     "id": "nama",
-    "label": "Posko"
+    "label": "Posko medis"
    },
    {
     "id": "wilayah",
     "label": "Wilayah"
+   },
+   {
+    "id": "pasien",
+    "label": "Pasien (dirujuk)"
    },
    {
     "id": "status",
@@ -2435,7 +2455,7 @@
   "instansi": "pmi",
   "judul": "Shelter & Paket Bantuan",
   "ringkas": "Distribusi tenda, hygiene kit, dan paket keluarga untuk penyintas.",
-  "sumber_rn": "posko-shelter",
+  "sumber_rn": "shelter",
   "klasifikasi": "TERBATAS",
   "kolom": [
    {
@@ -2444,7 +2464,11 @@
    },
    {
     "id": "wilayah",
-    "label": "Wilayah"
+    "label": "Lokasi"
+   },
+   {
+    "id": "terisi",
+    "label": "Penghuni / kapasitas"
    },
    {
     "id": "status",
@@ -3543,6 +3567,86 @@
     "jenis": "teks_panjang",
     "wajib": false
    }
+  ]
+ },
+ {
+  "id": "dapur-umum-daerah",
+  "instansi": "pemda",
+  "judul": "Dapur Umum & Permakanan",
+  "ringkas": "Produksi porsi dan jiwa yang dilayani dapur umum (Dinsos/Tagana/PMI) per hari.",
+  "sumber_rn": "dapur",
+  "klasifikasi": "TERBUKA",
+  "kolom": [
+   {
+    "id": "nama",
+    "label": "Dapur umum"
+   },
+   {
+    "id": "porsi",
+    "label": "Porsi hari ini"
+   },
+   {
+    "id": "jiwa",
+    "label": "Jiwa dilayani"
+   },
+   {
+    "id": "status",
+    "label": "Status"
+   }
+  ],
+  "isian": [
+   {
+    "id": "tanggal",
+    "label": "Tanggal",
+    "jenis": "tanggal",
+    "wajib": true
+   },
+   {
+    "id": "lokasi_dapur",
+    "label": "Lokasi Dapur Umum",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "pengelola",
+    "label": "Pengelola (OPD/Tagana/PMI)",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "porsi_pagi",
+    "label": "Porsi Pagi",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "porsi_siang",
+    "label": "Porsi Siang",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "porsi_malam",
+    "label": "Porsi Malam",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "jiwa_dilayani",
+    "label": "Jiwa Dilayani",
+    "jenis": "angka",
+    "wajib": true
+   },
+   {
+    "id": "kebutuhan_bahan",
+    "label": "Kebutuhan Bahan/Gas",
+    "jenis": "teks_panjang",
+    "wajib": false
+   }
+  ],
+  "template_tambahan": [
+   "bnpb",
+   "pmi"
   ]
  }
 ]

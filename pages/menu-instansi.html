@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Menu Instansi · Rescue-Net</title>
-  <link rel="stylesheet" href="../assets/css/rn-dms-module.css?v=dms-20261213">
+  <link rel="stylesheet" href="../assets/css/rn-dms-module.css?v=dms-20261214">
 </head>
 <body class="dms-module">
   <main class="dms-module-main">
@@ -18,16 +18,53 @@
       <h2 data-mi-beranda-judul></h2>
       <p data-mi-beranda-tugas></p>
       <p><small data-mi-beranda-istilah></small></p>
+      <div class="dms-mi-angka" data-mi-angka hidden></div>
+      <p><small data-mi-angka-sumber></small></p>
     </section>
     <div data-mi-groups></div>
   </main>
   <script>window.RN_DMS_STRICT = true;</script>
-  <script src="../assets/js/rn-dms-menus.js?v=dms-org-20261213"></script>
+  <script src="../assets/js/rn-dms-menus.js?v=dms-org-20261214"></script>
+  <script src="../assets/js/rn-edisi-data.js?v=dms-org-20261214"></script>
   <script>
   (async () => {
     "use strict";
     const { load, resolveTemplate, visible, labels } = window.RNDmsMenus;
     const status = document.querySelector("[data-mi-status]");
+    // Angka ringkas per instansi (tahap 2, owner 14 Des 2026): satu bencana, dibaca dari RN (SITREP, armada, pengungsian).
+    const TILES = {
+      bnpb: [["jiwa", "Jiwa terdampak"], ["hilang", "Orang hilang"], ["posko", "Posko aktif"], ["kebutuhan", "Kebutuhan terbuka"], ["shelter", "Pengungsi di shelter"], ["kiriman_terhambat", "Kiriman terhambat"]],
+      tni: [["armada", "Armada RN"], ["hilang", "Orang hilang"], ["posko", "Posko aktif"], ["relawan", "Relawan/personel"], ["kiriman", "Kiriman logistik"], ["pasien_rujuk", "Pasien dirujuk"]],
+      pmi: [["pasien", "Pasien medis"], ["shelter", "Pengungsi di shelter"], ["relawan", "Relawan"], ["porsi", "Porsi dapur"], ["hilang", "Orang hilang (RFL)"], ["kebutuhan", "Kebutuhan terbuka"]],
+      kementerian: [["jiwa", "Jiwa terdampak"], ["kebutuhan", "Kebutuhan terbuka"], ["posko", "Posko aktif"], ["posko_kritis", "Posko kritis"], ["shelter", "Pengungsi di shelter"], ["pasien", "Pasien medis"]],
+      pemda: [["ungsi_jiwa", "Rencana mengungsi (jiwa)"], ["ungsi_kk", "Rencana mengungsi (KK)"], ["shelter", "Pengungsi di shelter"], ["porsi", "Porsi dapur"], ["kebutuhan", "Kebutuhan terbuka"], ["posko", "Posko aktif"]]
+    };
+    async function showNumbers(template) {
+      const box = document.querySelector("[data-mi-angka]");
+      const note = document.querySelector("[data-mi-angka-sumber]");
+      if (!window.RNEdisiData?.summary || !TILES[template]) return;
+      note.textContent = "Memuat angka ringkas dari Rescue-Net…";
+      try {
+        const { event, angka } = await window.RNEdisiData.summary();
+        if (!event) { note.textContent = "Belum ada bencana aktif untuk diringkas."; return; }
+        box.replaceChildren(...TILES[template].map(([key, label]) => {
+          const tile = document.createElement("div");
+          tile.className = "dms-mi-tile";
+          tile.dataset.key = key;
+          const b = document.createElement("b");
+          const v = angka[key];
+          b.textContent = v === undefined || v === null || isNaN(Number(v)) ? "—" : Number(v).toLocaleString("id-ID");
+          const span = document.createElement("span");
+          span.textContent = label;
+          tile.append(b, span);
+          return tile;
+        }));
+        box.hidden = false;
+        note.textContent = "Sumber: Rescue-Net · " + event.name + (event.location ? " (" + event.location + ")" : "") + ". Organisasi tertutup terhitung sebagai ringkasan.";
+      } catch (_) {
+        note.textContent = "Angka ringkas belum dapat dimuat.";
+      }
+    }
     const groups = document.querySelector("[data-mi-groups]");
     try {
       const [menus, selection] = await Promise.all([load(), resolveTemplate()]);
@@ -49,6 +86,7 @@
         box.querySelector("[data-mi-beranda-tugas]").textContent = beranda[1];
         box.querySelector("[data-mi-beranda-istilah]").textContent = beranda[2] + " Data operasional dibaca dari Rescue-Net; catatan instansi tersimpan di Rescue-Net.";
         box.hidden = false;
+        showNumbers(selection.value);
       }
       if (selection.managed && selection.value === "umum") {
         status.textContent += " Menu khusus BNPB/TNI/PMI hanya untuk organisasi Tertutup; pemilik organisasi dapat mengganti template.";

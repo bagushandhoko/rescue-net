@@ -53,6 +53,22 @@ class TestDMSRecord(RNTestCase):
         with as_user(other.user), self.assertRaises(frappe.PermissionError):
             dms.list_records(menu["id"], organization=pmi.name)
 
+    def test_dapur_umum_pemda_and_extra_templates(self):
+        """Tahap 2 (14 Des 2026): Dapur Umum milik Pemda, juga untuk BNPB & PMI; TNI ditolak."""
+        menu = dms._catalog()["dapur-umum-daerah"]
+        data = {f["id"]: {"angka": 120, "tanggal": "2026-12-14"}.get(f["jenis"], "isi uji")
+                for f in menu["isian"] if f.get("wajib")}
+        for template in ("pemda", "pmi", "bnpb"):
+            org = _org(template)
+            user = make_actor(org=org)
+            with as_user(user.user):
+                saved = dms.save_record(menu["id"], json.dumps(data), organization=org.name)
+            self.assertEqual(saved["classification"], "TERBUKA")
+        tni = _org("tni")
+        other = make_actor(org=tni)
+        with as_user(other.user), self.assertRaises(frappe.PermissionError):
+            dms.save_record(menu["id"], json.dumps(data), organization=tni.name)
+
     def test_guest_rejected(self):
         with as_guest(), self.assertRaises(frappe.ValidationError):
             dms.list_records("buffer-stock")

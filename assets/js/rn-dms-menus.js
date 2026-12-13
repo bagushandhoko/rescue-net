@@ -2,7 +2,7 @@
   "use strict";
 
   const api = "/rescue-net-frappe/api/method/";
-  const catalogUrl = new URL("../data/dms-menu.json?v=dms-org-20261213", document.currentScript.src);
+  const catalogUrl = new URL("../data/dms-menu.json?v=dms-org-20261214", document.currentScript.src);
   const storageKey = "rn_dms_operation_template";
   const labels = Object.freeze({ umum: "Umum", bnpb: "BNPB-BPBD", tni: "TNI/POLRI", pmi: "PMI", kementerian: "Kementerian", pemda: "Pemda", bersama: "Bersama" });
   // Di RN (asal=rn) template HANYA dari organisasi pengguna (API); tanpa pilihan manual.

@@ -73,3 +73,8 @@
 .dms-mi-card small { font-size: .85rem; line-height: 1.4; }
 .dms-classification[data-level="TERBUKA"] { color: #9be3b4; border-color: #4f8f66; }
 html.rn-dms-tema .dms-classification[data-level="TERBUKA"] { color: #166534 !important; border-color: #86efac !important; background: #f0fdf4 !important; }
+/* Beranda instansi: angka ringkas dari RN (tahap 2, 14 Des 2026) */
+.dms-mi-angka { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; margin: 12px 0 4px; }
+.dms-mi-tile { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid rgba(127,140,155,.4); border-radius: 10px; }
+.dms-mi-tile b { font-size: 1.4rem; line-height: 1.2; }
+.dms-mi-tile span { font-size: .82rem; line-height: 1.3; }

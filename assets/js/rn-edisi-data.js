@@ -87,10 +87,27 @@
     full: "penuh", operational: "beroperasi", standby: "siaga", maintenance: "perawatan", damaged: "rusak", available: "tersedia",
     in_use: "dipakai", resolved: "selesai", pending_verification: "menunggu verifikasi", needs_info: "perlu info", in_review: "ditinjau", duplicate: "duplikat", rejected: "ditolak", accepted: "diterima", converted: "ditindaklanjuti" };
   const st = (v) => STATUS[v] || v;
+  const RELAWAN = { available: "siap", limited: "terbatas", assigned: "bertugas", unavailable: "tidak siap" };
+
+  // One request per event for data several menus/beranda share.
+  const cache = new Map();
+  const once = (key, fn) => { if (!cache.has(key)) cache.set(key, fn().catch((e) => { cache.delete(key); throw e; })); return cache.get(key); };
+  const eventPoints = (event) => once("poskos:" + event.event_id,
+    () => read("api_control_centre.event_poskos", { disaster_event: event.event_id }).then((d) => d.points || []));
+  const eventSitrep = (event) => once("sitrep:" + event.event_id,
+    () => read("api_sitrep.sitrep", { disaster_event: event.event_id }));
+  const angka = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? "—" : Number(v).toLocaleString("id-ID"));
+  const ofType = (points, type, service) => points.filter((pt) => pt.posko_type === type || pt.functions?.includes(service));
+  // Per-posko boards: at most 15 calls, a failing posko shows "—" instead of breaking the list.
+  const perPosko = (points, fn) => Promise.all(points.slice(0, 15).map((pt) => fn(pt).catch(() => null)));
+  const MEDIS = { active: "dirawat", stabilized: "stabil", referred: "dirujuk", evacuating: "dievakuasi", admitted: "dirawat inap",
+    discharged: "pulang", deceased: "meninggal dunia", closed: "kasus ditutup", lainnya: "lainnya" };
+  const RENTAN = { female_count: "perempuan", male_count: "laki-laki", children_count: "anak", elderly_count: "lansia",
+    disability_count: "penyandang disabilitas", pregnant_count: "ibu hamil", infants_count: "bayi" };
 
   function poskos(types, service, namePattern) {
     return () => withEvent(async (event) => {
-      const { points } = await read("api_control_centre.event_poskos", { disaster_event: event.event_id });
+      const points = await eventPoints(event);
       return points.filter((point) => types.includes(point.posko_type) || point.functions?.includes(service)
           || (namePattern && namePattern.test(point.name || "")))
         .map((point) => ({ nama: point.name, wilayah: event.location, status: st(point.status) }));
@@ -109,9 +126,68 @@
     async bencana() {
       return (await activeEvents()).map((row) => ({ nama: row.name, wilayah: row.location, status: row.status_label || "aktif" }));
     },
-    async korban() {
-      return (await activeEvents()).map((event) => ({ nama: event.name, wilayah: event.location, jumlah: event.jiwa_berisiko }));
-    },
+    // Data korban (tahap 2): angka terpilah dari SITREP RN (agregat, tanpa data pribadi). Data per orang tetap
+    // lewat catatan RAHASIA instansi di formulir.
+    korban: () => withEvent(async (event) => {
+      const r = await eventSitrep(event);
+      const s = r.situasi || {}, lay = r.layanan || {};
+      const rows = [
+        { kategori: "Jiwa terdampak", jumlah: angka(s.jiwa_terdampak), sumber: "Laporan & posko RN" },
+        { kategori: "Hilang", jumlah: angka(s.orang_hilang), sumber: "Laporan orang hilang RN" },
+        { kategori: "Mengungsi di shelter", jumlah: angka(s.pengungsi_shelter), sumber: "Hunian shelter RN" }
+      ];
+      for (const [status, n] of Object.entries(lay.medis_per_status || {})) {
+        rows.push({ kategori: "Pasien medis: " + (MEDIS[status] || status), jumlah: angka(n), sumber: "Posko medis RN" });
+      }
+      for (const [src, label] of [["shelter", "Shelter"], ["laporan_warga", "Laporan warga"]]) {
+        for (const [key, n] of Object.entries(r.kelompok_rentan?.[src] || {})) {
+          if (Number(n) > 0) rows.push({ kategori: "Rentan: " + (RENTAN[key] || key), jumlah: angka(n), sumber: label + " RN" });
+        }
+      }
+      return rows;
+    }),
+    // Shelter, dapur, medis, relawan (tahap 2). Semua API di bawah ini baca-tamu (allow_guest) di RN:
+    // tidak membuka data yang tertutup bagi pengunjung umum.
+    shelter: () => withEvent(async (event) => {
+      const { daftar_shelter: rows } = await read("api_shelter.shelter_board", { disaster_event: event.event_id });
+      return (rows || []).map((row) => ({ nama: row.title, wilayah: row.lokasi,
+        terisi: angka(row.penghuni) + " / " + angka(row.kapasitas) + (row.okupansi_pct != null ? " (" + row.okupansi_pct + "%)" : ""),
+        status: row.status === "overcapacity" ? "melebihi kapasitas" : "aman" }));
+    }),
+    dapur: () => withEvent(async (event) => {
+      const kitchens = ofType(await eventPoints(event), "kitchen", "kitchen");
+      const boards = await perPosko(kitchens, (pt) => read("api_kitchen.kitchen_board", { posko: pt.posko_id || pt.id, disaster_event: event.event_id }));
+      return kitchens.slice(0, 15).map((pt, i) => {
+        const t = boards[i]?.totals || {};
+        return { nama: pt.name, porsi: angka(t.produksi_hari_ini), jiwa: angka(t.jiwa_dilayani), status: st(pt.status) };
+      });
+    }),
+    // Pasien per posko medis dari daftar pasien publik (hanya hitungan; nama tidak ditampilkan).
+    medis: () => withEvent(async (event) => {
+      const posts = ofType(await eventPoints(event), "medical", "medical");
+      const boards = await perPosko(posts, (pt) => read("api_medical.public_patients", { posko: pt.posko_id || pt.id }));
+      return posts.slice(0, 15).map((pt, i) => {
+        const b = boards[i];
+        const list = b?.allowed ? b.patients || [] : null;
+        const rujuk = list ? list.filter((p) => ["referred", "evacuating"].includes(p.case_status) || p.evacuation_status).length : null;
+        return { nama: pt.name, wilayah: event.location, pasien: list ? angka(list.length) + " (dirujuk " + angka(rujuk) + ")" : "khusus petugas",
+          status: st(pt.status) };
+      });
+    }),
+    "relawan-rn": () => withEvent(async (event) => {
+      const { daftar_relawan: rows } = await read("api_volunteer.volunteer_board", { disaster_event: event.event_id });
+      return (rows || []).map((row) => ({ nama: row.volunteer_name, organisasi: row.organisasi,
+        keahlian: (row.skills || []).join(", ") || row.skill_category, wilayah: row.lokasi, status: RELAWAN[row.status] || st(row.status) }));
+    }),
+    // BKO: personel yang sudah ditempatkan di posko (di bawah kendali posko) + penugasan yang menunggu diterima.
+    penempatan: () => withEvent(async (event) => {
+      const board = await read("api_volunteer.volunteer_board", { disaster_event: event.event_id });
+      const placed = (board.relawan_ditempatkan || []).map((row) => ({ nama: row.volunteer_name, organisasi: row.organisasi,
+        wilayah: row.posko_ditempatkan, status: "ditempatkan" + (row.tugas?.length ? " · " + row.tugas.join(", ") : "") }));
+      const waiting = (board.papan_penugasan || []).map((row) => ({ nama: row.volunteer_name, organisasi: "—",
+        wilayah: row.posko, status: "menunggu diterima · " + row.task_title }));
+      return [...placed, ...waiting];
+    }),
     laporan: () => withEvent(async (event) => {
       const reports = await read("api_frontend_bridge.community_reports", { disaster_event: event.event_id });
       return reports.map((row) => ({ judul: row.title, wilayah: row.location_text, status: st(row.status) }));
@@ -219,6 +295,28 @@
       csrf = null;
       return { saved: false, notice: "Belum tersimpan: " + (error.message || error) };
     }
+  };
+  // Beranda instansi (tahap 2): angka ringkas satu bencana dari RN. Setiap bagian boleh gagal sendiri.
+  adapters.RN.summary = async () => {
+    const event = await currentEvent();
+    if (!event) return { event: null, angka: {} };
+    const safe = (p) => p.catch(() => null);
+    const [r, armada, ungsi] = await Promise.all([
+      safe(eventSitrep(event)),
+      safe(read("api_armada.armada_finder", { disaster_event: event.event_id })),
+      safe(read("api_displacement.displacement_board", { disaster_event: event.event_id }))
+    ]);
+    const s = r?.situasi || {}, lay = r?.layanan || {};
+    const medis = Object.entries(lay.medis_per_status || {});
+    return { event, angka: {
+      jiwa: s.jiwa_terdampak, hilang: s.orang_hilang, posko: s.posko_aktif, posko_kritis: s.posko_kritis,
+      kebutuhan: s.kebutuhan_terbuka, relawan: s.relawan, shelter: s.pengungsi_shelter, shelter_kapasitas: lay.shelter?.kapasitas,
+      porsi: lay.porsi_dapur, pasien: r ? medis.reduce((n, [, v]) => n + (Number(v) || 0), 0) : undefined,
+      pasien_rujuk: r ? medis.filter(([k]) => ["referred", "evacuating"].includes(k)).reduce((n, [, v]) => n + (Number(v) || 0), 0) : undefined,
+      kiriman: r?.logistik?.kiriman_total, kiriman_terhambat: r?.logistik?.kiriman_terhambat,
+      armada: armada ? (armada.rows || []).length : undefined,
+      ungsi_kk: ungsi?.totals?.household_count, ungsi_jiwa: ungsi?.totals?.people_total, ungsi_rentan: ungsi?.totals?.vulnerable_total
+    } };
   };
   adapters.RN.myOrganizations = () => read("api_org_profile.my_operation_template");
   window.RNEdisiData = adapters.RN;

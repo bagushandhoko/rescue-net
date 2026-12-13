@@ -126,7 +126,11 @@
     }),
     async bmkg() {
       const data = await read("api_early_warning.banner");
-      if (data.source_ok === false && !data.warnings.length) throw new Error("BMKG belum terjangkau");
+      if (data.source_ok === false && !data.warnings.length) {
+        const e = new Error("BMKG belum terjangkau");
+        e.notice = "Sumber gempa BMKG sedang tidak dapat diakses server" + (data.checked_at ? " (cek terakhir " + String(data.checked_at).slice(11, 16) + ")" : "") + ". Catat peringatan manual lewat formulir di bawah.";
+        throw e;
+      }
       return data.warnings.map((row) => ({ nama: row.title, wilayah: row.area_desc, waktu: row.issued_at }));
     },
     recovery: () => withEvent(async (event) => {
@@ -190,8 +194,8 @@
           let label = source === "bmkg" ? "Sumber: BMKG melalui Rescue-Net." : "Sumber: Rescue-Net.";
           if (chosenEvent) label = "Sumber: Rescue-Net · " + chosenEvent.name + ".";
           return { rows, notice: rows.length ? label : label + " Belum ada data yang dapat ditampilkan.", ...saved };
-        } catch (_) {
-          return { rows: [], notice: "Data RN belum dapat dimuat. Periksa koneksi dan izin akun.", ...saved };
+        } catch (error) {
+          return { rows: [], notice: error?.notice || "Data RN belum dapat dimuat. Periksa koneksi dan izin akun.", ...saved };
         }
       },
       async save(menuId, record) {

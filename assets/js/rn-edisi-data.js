@@ -85,7 +85,7 @@
   const STATUS = { active: "aktif", inactive: "tidak aktif", closed: "ditutup", draft: "draf", open: "terbuka", planned: "direncanakan",
     in_progress: "berjalan", completed: "selesai", done: "selesai", verified: "terverifikasi", pending: "menunggu", new: "baru",
     full: "penuh", operational: "beroperasi", standby: "siaga", maintenance: "perawatan", damaged: "rusak", available: "tersedia",
-    in_use: "dipakai", resolved: "selesai", rejected: "ditolak", accepted: "diterima", converted: "ditindaklanjuti" };
+    in_use: "dipakai", resolved: "selesai", pending_verification: "menunggu verifikasi", needs_info: "perlu info", in_review: "ditinjau", duplicate: "duplikat", rejected: "ditolak", accepted: "diterima", converted: "ditindaklanjuti" };
   const st = (v) => STATUS[v] || v;
 
   function poskos(types, service) {

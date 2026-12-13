@@ -163,6 +163,7 @@
       const head = find("[data-dms-records] thead tr");
       const body = find("[data-dms-records] tbody");
       head.replaceChildren(); body.replaceChildren();
+      lastRecords = records;
       const labels = flow ? flowColumns.map(([, l]) => l) : recordFields.map((f) => f.label);
       if (validity) labels.push("Masa berlaku");
       labels.push("Tindakan");

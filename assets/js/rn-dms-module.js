@@ -112,7 +112,14 @@
       if (!end) return "—";
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const days = Math.round((new Date(end + "T00:00:00") - today) / 86400000);
-      if (days < 0) return "Sudah berakhir " + -days + " hari lalu — perlu perpanjangan/SK baru";
+      if (days < 0) {
+        // A later SK (e.g. Siaga -> Tanggap Darurat) replaces this one: no renewal warning.
+        const next = (lastRecords || []).map((r) => r.data || {})
+          .filter((o) => o !== data && o.tanggal_mulai && o.tanggal_mulai >= end)
+          .sort((a, b) => a.tanggal_mulai.localeCompare(b.tanggal_mulai))[0];
+        if (next) return "Selesai " + end + " — dilanjutkan SK " + (next.nomor_sk || "berikutnya") + (next.tingkat_status ? " (" + next.tingkat_status + ")" : "");
+        return "Sudah berakhir " + -days + " hari lalu — perlu perpanjangan/SK baru";
+      }
       if (days === 0) return "Berakhir hari ini";
       return (days <= 3 ? "⚠ " : "") + "Sisa " + days + " hari (s/d " + end + ")";
     }

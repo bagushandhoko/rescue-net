@@ -45,7 +45,7 @@ def banner():
         "weather_ok": st.get("weather_ok", True),
         "source_ok": st.get("ok", True),
         "checked_at": st.get("checked_at"),
-        "attribution": "Sumber: BMKG (data.bmkg.go.id). Belum diverifikasi oleh Rescue-Net.",
+        "attribution": "Sumber: BMKG (www.bmkg.go.id). Belum diverifikasi oleh Rescue-Net.",
     }
 
 

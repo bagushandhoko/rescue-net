@@ -17,12 +17,16 @@ import frappe
 from frappe.utils import flt, get_datetime, now_datetime
 
 SOURCE = "BMKG"
+# Desember 2026: data.bmkg.go.id/DataMKG/TEWS/*.json kini 301 ke www.bmkg.go.id/publik/gempa*.
+# URL resmi baru (halaman BMKG "Data Terbuka - Gempa Bumi", www.bmkg.go.id/data/gempabumi), format JSON
+# sama (Infogempa.gempa). Ketentuan BMKG: cantumkan BMKG sebagai sumber; batas 60 permintaan/menit/IP.
+# Redirect tetap TIDAK diikuti: bila BMKG pindah lagi, fetch gagal jelas, bukan diam-diam ke host lain.
 URLS = (
-    "https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json",
-    "https://data.bmkg.go.id/DataMKG/TEWS/gempaterkini.json",
-    "https://data.bmkg.go.id/DataMKG/TEWS/gempadirasakan.json",
+    "https://www.bmkg.go.id/publik/gempa",            # gempa terbaru (dulu autogempa.json)
+    "https://www.bmkg.go.id/publik/gempa/m5",         # 15 gempa M 5,0+ (dulu gempaterkini.json)
+    "https://www.bmkg.go.id/publik/gempa/dirasakan",  # 15 gempa dirasakan (dulu gempadirasakan.json)
 )
-ALLOWED_HOST = "data.bmkg.go.id"
+ALLOWED_HOST = "www.bmkg.go.id"
 # Peringatan dini cuaca (nowcast) BMKG, RSS publik; owner 23 Nov: "yang bisa di konek langsung kerjakan"
 NOWCAST_URL = "https://www.bmkg.go.id/alerts/nowcast/id"
 NOWCAST_HOST = "www.bmkg.go.id"
@@ -136,7 +140,7 @@ def store_quake(q):
 
             notify_admins("Pengumuman BMKG: %s — bukan bencana; jadikan bencana di Kelola Bencana bila sudah dinyatakan" % doc.title)
         except Exception:
-            frappe.log_error(frappe.get_traceback(), "bmkg notice notify")
+            frappe.log_error(title="bmkg notice notify", message=frappe.get_traceback())
     doc.insert(ignore_permissions=True)
     return doc.name
 
@@ -229,13 +233,15 @@ def fetch_and_process():
         try:
             payloads.append(_get_json(u))
         except (urllib.error.URLError, ValueError, OSError) as e:
-            errors.append("%s: %s" % (u.rsplit("/", 1)[-1], str(e)[:80]))
+            errors.append("%s: %s" % (u.split(ALLOWED_HOST, 1)[-1], str(e)[:80]))
     new = process(payloads) if payloads else 0
     new_weather, werr = fetch_weather()
     errors += werr
     frappe.cache().set_value(STATUS_KEY, {
         "ok": bool(payloads), "weather_ok": not werr, "checked_at": str(now_datetime()), "errors": errors})
     if errors:
-        frappe.log_error("; ".join(errors), "RN early warning fetch")
+        # Frappe v15: argumen pertama log_error = JUDUL (maks 140). Dulu pesan dikirim sebagai judul -> saat
+        # semua sumber gagal (301 Des 2026) Error Log melempar CharacterLengthExceededError dan job terjatuh.
+        frappe.log_error(title="RN early warning fetch", message="; ".join(errors))
     frappe.db.commit()
     return {"new": new, "new_weather": new_weather, "errors": errors}

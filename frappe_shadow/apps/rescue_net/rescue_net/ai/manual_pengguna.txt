@@ -972,7 +972,7 @@ Sebaran Posko: titik = posko yang punya koordinat. Warna mengikuti tingkat kepar
 Rollup per Provinsi: kolom Provinsi, Severity, Bencana, Posko, Terverifikasi, Kebutuhan Terbuka, Jiwa. Provinsi dengan keparahan tertinggi di atas. Posko tanpa provinsi tercatat sebagai "Belum Terdata".
 Hanya bencana aktif. Posko dan bencana latihan tidak masuk angka nasional.
 Peringatan dini gempa BMKG
-Setiap 10 menit Rescue-Net mengambil data gempa terbaru dari BMKG (data.bmkg.go.id). Setiap gempa disimpan sekali saja dan berlaku 48 jam .
+Setiap 10 menit Rescue-Net mengambil data gempa terbaru dari BMKG (www.bmkg.go.id). Setiap gempa disimpan sekali saja dan berlaku 48 jam .
 Gempa dianggap melewati ambang bila: magnitudo 5,0 atau lebih , kedalaman 100 km atau kurang , dan titiknya di dalam kotak wilayah Indonesia (lintang −12 sampai 6,5; bujur 94 sampai 142).
 Tingkat: M 6,5 ke atas = kritis; M 5,5 ke atas = tinggi; selain itu = sedang.
 Untuk gempa yang melewati ambang, sistem mendaftar posko di sekitarnya dengan radius mengikuti magnitudo: 100 km pada M5 , bertambah 100 km per kenaikan 1 magnitudo, paling jauh 300 km (M6 = 200 km, M7 ke atas = 300 km). Super admin mendapat pemberitahuan "Pengumuman BMKG: … — bukan bencana".

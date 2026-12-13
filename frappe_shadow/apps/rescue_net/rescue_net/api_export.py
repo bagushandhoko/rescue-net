@@ -52,7 +52,7 @@ def _cap_xml(w):
         "<note>Diteruskan Rescue-Net dari BMKG; belum diverifikasi Rescue-Net.</note>"
         "<info><language>id-ID</language><category>Geo</category><event>Gempa bumi</event>"
         "<urgency>Immediate</urgency><severity>%s</severity><certainty>Observed</certainty>"
-        "<senderName>Rescue-Net (sumber: BMKG data.bmkg.go.id)</senderName>"
+        "<senderName>Rescue-Net (sumber: BMKG www.bmkg.go.id)</senderName>"
         "<headline>%s</headline><description>%s</description>"
         "<web>https://rescue-net.online/rescue-net/pages/bencana-aktif.html</web>"
         "<parameter><valueName>magnitude</valueName><value>%s</value></parameter>"

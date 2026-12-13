@@ -146,3 +146,58 @@ class TestEarlyWarningCuaca(RNTestCase):
         self.assertIn(w["title"], titles)
         self.assertNotIn(w["title"], [x["title"] for x in b["warnings"] + b["latest"]])
         self.assertNotIn("raw", b["weather"][0])
+
+
+class TestEarlyWarningSumberBaru(RNTestCase):
+    """14 Des 2026: data.bmkg.go.id/DataMKG/TEWS/*.json 301 -> www.bmkg.go.id/publik/gempa*.
+    URL resmi baru dari halaman BMKG "Data Terbuka - Gempa Bumi"; redirect tetap tidak diikuti."""
+
+    def test_urls_resmi_baru_di_host_yang_diizinkan(self):
+        self.assertEqual(ew.ALLOWED_HOST, "www.bmkg.go.id")
+        self.assertEqual(ew.URLS, (
+            "https://www.bmkg.go.id/publik/gempa",
+            "https://www.bmkg.go.id/publik/gempa/m5",
+            "https://www.bmkg.go.id/publik/gempa/dirasakan",
+        ))
+        for u in ew.URLS:
+            self.assertTrue(u.startswith("https://" + ew.ALLOWED_HOST + "/"))
+
+    def test_host_lain_ditolak_tanpa_jaringan(self):
+        for u in ("https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json",
+                  "http://www.bmkg.go.id/publik/gempa",
+                  "https://www.bmkg.go.id.evil.example/publik/gempa",
+                  "https://evil.example/https://www.bmkg.go.id/"):
+            with self.assertRaises(ValueError):
+                ew._get_raw(u)
+
+    def test_redirect_tidak_diikuti(self):
+        from unittest import mock
+
+        self.assertIsNone(ew._NoRedirect().redirect_request(None, None, 301, "Moved", {}, "https://x/"))
+        with mock.patch.object(ew.urllib.request, "build_opener", wraps=ew.urllib.request.build_opener) as bo, \
+                mock.patch.object(ew.urllib.request.OpenerDirector, "open", side_effect=ew.urllib.error.URLError("x")):
+            with self.assertRaises(ew.urllib.error.URLError):
+                ew._get_raw("https://www.bmkg.go.id/publik/gempa")
+        self.assertIn(ew._NoRedirect, bo.call_args[0])
+
+    def test_format_baru_m5_terbaca_dan_identifier_tetap(self):
+        # Bentuk asli www.bmkg.go.id/publik/gempa/m5 (daftar) dan /publik/gempa (satu objek + Shakemap).
+        q = {"Tanggal": "x", "Jam": "x WIB", "DateTime": RECENT, "Coordinates": "3.00,126.81",
+             "Lintang": "3.00 LU", "Bujur": "126.81 BT", "Magnitude": "5.4", "Kedalaman": "10 km",
+             "Wilayah": "111 km Tenggara MELONGUANE-SULUT", "Potensi": "Tidak berpotensi tsunami"}
+        daftar = ew.parse_quakes({"Infogempa": {"gempa": [q]}})
+        satu = ew.parse_quakes({"Infogempa": {"gempa": dict(q, Dirasakan="", Shakemap="x.mmi.jpg")}})
+        self.assertEqual(len(daftar), 1)
+        self.assertEqual(daftar[0]["identifier"], satu[0]["identifier"])
+        self.assertEqual((daftar[0]["lat"], daftar[0]["lng"], daftar[0]["depth_km"]), (3.0, 126.81, 10.0))
+        self.assertEqual(ew.process([{"Infogempa": {"gempa": [q]}}, {"Infogempa": {"gempa": q}}]), 1)
+
+    def test_fetch_gagal_tetap_status_jelas(self):
+        from unittest import mock
+
+        with mock.patch.object(ew, "_get_raw", side_effect=ew.urllib.error.URLError("HTTP 301")), \
+                mock.patch.object(ew.frappe.db, "commit"):
+            r = ew.fetch_and_process()
+        st = frappe.cache().get_value(ew.STATUS_KEY)
+        self.assertFalse(st["ok"])
+        self.assertTrue(any(e.startswith("/publik/gempa/m5:") for e in r["errors"]))

@@ -67,7 +67,7 @@
     { label: "Home", href: `${prefix}index.html` }, { label: "Bencana Aktif", href: `${prefix}pages/bencana-aktif.html` },
     // Owner 12 Des: menu "Posko" di header atas; 13 Des: dipindah setelah Control Centre
     { label: "Control Centre", href: `${prefix}pages/war-room.html?event=${encodeURIComponent(window.rnActiveEvent)}` },
-    { label: "Posko", children: [ { label: "Daftar Posko & Organisasi", href: `${prefix}pages/organisasi-posko.html` }, { label: "Daftarkan Posko Baru", href: `${prefix}pages/registrasi-posko.html` }, { label: "Kelola Posko Saya", href: `${prefix}pages/kelola-posko.html` }, { label: "📍 Lacak Perjalanan Saya", href: `${prefix}pages/management-relawan.html#saya` } ] },
+    { label: "Posko", children: [ { label: "Daftar Posko & Organisasi", href: `${prefix}pages/organisasi-posko.html` }, { label: "Daftarkan Posko Baru", href: `${prefix}pages/registrasi-posko.html` }, { label: "Kelola Posko Saya", href: `${prefix}pages/kelola-posko.html` }, { label: "Lacak Perjalanan Saya", href: `${prefix}pages/management-relawan.html#saya` } ] },
     { label: "Install App", href: `${prefix}pages/install.html` },
     { label: "Laporan Masyarakat", href: `${prefix}pages/laporan-masyarakat.html` },
     { label: "Kirim Bantuan", href: `${prefix}pages/kirim-bantuan.html` }, { label: "Donasi", href: `${prefix}pages/program-khusus.html` }, { label: "Saran", href: `${prefix}pages/saran.html` }

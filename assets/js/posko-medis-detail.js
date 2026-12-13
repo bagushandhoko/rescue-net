@@ -57,7 +57,7 @@ function safe(v) {
     v === null ||
     v === undefined ||
     v === ""
-  ) ? "n/a" : v;
+  ) ? "n/a" : escHtml(v);
 }
 
 function rowId(row) {
@@ -72,7 +72,7 @@ function rowId(row) {
 function evidenceLink(
   objectType,
   objectId,
-  label = "Add Evidence"
+  label = "📎 Tambah bukti"
 ) {
   if (!objectId) {
     return "";
@@ -83,7 +83,7 @@ function evidenceLink(
     `object_type=${encodeURIComponent(objectType)}` +
     `&object_id=${encodeURIComponent(objectId)}` +
     `&node_id=${encodeURIComponent(getMedicalPoskoId())}` +
-    `">${label}</a>`
+    `" class="rn-md-evid">${label}</a>`
   );
 }
 
@@ -211,10 +211,10 @@ function renderCases(items) {
           <div class="event-main">
             <div>
               <h4>${safe(c.patient_code)}${c.patient_name ? " · " + safe(c.patient_name) : ""}</h4>
-              <p>Complaint: ${safe(c.complaint)}<br>
-              Severity: ${safe(c.severity)} · Triage: ${safe(c.triage_status)}<br>
-              Treatment: ${safe(c.treatment_notes)}<br>
-              Case ID: ${safe(id)}${evidenceLink("medical_case", id)}</p>
+              <p>Keluhan: ${safe(c.complaint)}<br>
+              Tingkat: ${mdLabel(SEVERITY_LABEL, c.severity)} · Triase: ${mdLabel(TRIAGE_LABEL, c.triage_status)}<br>
+              Penanganan: ${c.treatment_notes ? safe(c.treatment_notes) : "belum ada catatan"}<br>
+              <small class="rn-md-meta">ID kasus: ${safe(id)}</small>${evidenceLink("medical_case", id)}</p>
               ${statusControl(id, current)}
               <p class="rn-case-actions">
                 <button type="button" class="rn-card-btn" data-case="${safe(id)}">
@@ -385,9 +385,9 @@ function caseCardHtml(data) {
   return `
     <h3 style="margin:0 0 .25rem">${safe(c.patient_code)}${c.patient_name ? " · " + safe(c.patient_name) : ""}</h3>
     <p style="margin:.1rem 0">${safe(c.complaint)}</p>
-    <p style="margin:.1rem 0"><small>Severity: ${safe(c.severity)} &middot;
-      Triage: ${safe(c.triage_status)} &middot;
-      Umur: ${safe(c.age_group)} &middot; ${safe(c.gender)}</small></p>
+    <p style="margin:.1rem 0"><small>Tingkat: ${mdLabel(SEVERITY_LABEL, c.severity)} &middot;
+      Triase: ${mdLabel(TRIAGE_LABEL, c.triage_status)} &middot;
+      Umur: ${mdLabel(AGE_LABEL, c.age_group)} &middot; ${mdLabel(GENDER_LABEL_FULL, c.gender)}</small></p>
     <p style="margin:.1rem 0"><b>Status: ${caseStatusLabel(c.case_status)}</b></p>
     <hr>
     <h4 style="margin:.4rem 0">Riwayat</h4>
@@ -545,6 +545,9 @@ const CASE_LABEL = {
 const SEVERITY_LABEL = { mild: "ringan", minor: "ringan", moderate: "sedang", severe: "berat", critical: "kritis" };
 const AGE_LABEL = { infant: "bayi", child: "anak", adolescent: "remaja", adult: "dewasa", elderly: "lansia" };
 const GENDER_LABEL = { male: "L", female: "P", other: "lainnya" };
+const GENDER_LABEL_FULL = { male: "laki-laki", female: "perempuan", other: "lainnya", unknown: "belum diketahui" };
+// Label Indonesia untuk nilai kode (severity/triage/umur/gender); nilai tak dikenal ditampilkan apa adanya.
+function mdLabel(map, v) { return v ? escHtml(map[v] || v) : "belum diisi"; }
 const EVAC_LABEL = {
   requested: "diminta", assigned: "armada ditugaskan", en_route_pickup: "menuju penjemputan",
   patient_on_board: "pasien di kendaraan", arrived_hospital: "tiba di faskes",
@@ -881,10 +884,13 @@ async function loadMedical() {
   }
 
   if (subtitle) {
-    subtitle.textContent =
-      `${safe(posko.posko_type)} · ` +
-      `${safe(posko.operational_status)} · ` +
-      `${safe(posko.verification_status)}`;
+    const VERIF = { official_verified: "Terverifikasi resmi", community_verified: "Terverifikasi komunitas",
+      verified: "Terverifikasi", self_reported: "Belum terverifikasi", unverified: "Belum terverifikasi",
+      operational: "Beroperasi", active: "Aktif", closed: "Ditutup", standby: "Siaga" };
+    const lab = v => VERIF[v] || (window.RNUI && RNUI.statusLabel ? RNUI.statusLabel(v) : v) || v;
+    subtitle.textContent = ["Posko medis",
+      posko.operational_status && lab(posko.operational_status),
+      posko.verification_status && lab(posko.verification_status)].filter(Boolean).join(" · ");
   }
 
   // KPI (owner 2026-10-18): angka yang berguna + bisa diklik ke bagiannya.
@@ -951,7 +957,7 @@ async function loadMedical() {
   }
 
   statusMsg(
-    "Loaded from Frappe"
+    "Data terbaru sudah dimuat"
   );
 }
 

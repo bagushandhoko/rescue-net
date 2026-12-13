@@ -1,0 +1,62 @@
+{
+ "doctype": "DocType",
+ "name": "RN Person Position",
+ "module": "RN Logistics",
+ "custom": 0,
+ "autoname": "hash",
+ "engine": "InnoDB",
+ "modified": "2026-12-12 21:00:00.000000",
+ "owner": "Administrator",
+ "creation": "2026-12-12 21:00:00.000000",
+ "field_order": [
+  "tracker",
+  "latitude",
+  "longitude",
+  "accuracy_m",
+  "recorded_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "tracker",
+   "label": "Pelacak",
+   "fieldtype": "Link",
+   "options": "RN Person Tracker",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "latitude",
+   "label": "Latitude",
+   "fieldtype": "Float",
+   "precision": "6"
+  },
+  {
+   "fieldname": "longitude",
+   "label": "Longitude",
+   "fieldtype": "Float",
+   "precision": "6"
+  },
+  {
+   "fieldname": "accuracy_m",
+   "label": "Akurasi (m)",
+   "fieldtype": "Float"
+  },
+  {
+   "fieldname": "recorded_at",
+   "label": "Waktu",
+   "fieldtype": "Datetime",
+   "search_index": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

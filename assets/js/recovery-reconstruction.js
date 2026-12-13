@@ -16,7 +16,7 @@ function setText(id, value) {
   if (el) el.textContent = value;
 }
 
-function evidenceLink(objectType, objectId, label = "Add Evidence") {
+function evidenceLink(objectType, objectId, label = "📎 Tambah bukti") {
   if (!objectId || objectId === "n/a") return "";
   const eventId = encodeURIComponent(getEventId());
   return `<br><a href="evidence.html?event=${eventId}&object_type=${encodeURIComponent(objectType)}&object_id=${encodeURIComponent(objectId)}">${label}</a>`;

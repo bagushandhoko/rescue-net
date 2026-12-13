@@ -46,6 +46,7 @@ GUEST_ENDPOINTS = {
     "api_assistant.status",  # reviewed: guest gets only {"status": "login"}; no data
     "api_armada.armada_finder",  # reviewed: armada schedule/capacity/status + posko title; no phone numbers
     "api_armada.armada_trail",  # reviewed: GPS points (lat, lng, time) of an armada — no person data
+    "api_armada.osmand",  # reviewed 2026-12-12: tracker app input; needs the secret armada code, returns "" only
     "api_events.disasters", "api_events.health",
     "api_ai.ai_providers", "api_ai.public_active_disasters", "api_ai.public_context", "api_ai.public_map_context",
     "api_auth.register", "api_auth.session_info", "api_auth.social_login_url",

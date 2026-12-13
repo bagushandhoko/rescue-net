@@ -157,7 +157,8 @@
     var pending = a.booking_counts.requested || 0;
     return '<details class="kp-arm"' + (pending ? " open" : "") + "><summary>" +
       '<span class="chip ' + chip + '">' + esc(avail) + "</span><b>" + esc(a.title) + "</b><small>" + esc(a.type) + " · " + esc(a.route) + "</small>" +
-      (pending ? '<span class="kp-badge">' + esc(pending) + " menunggu</span>" : "") + "</summary>" +
+      (pending ? '<span class="kp-badge">' + esc(pending) + " menunggu</span>" : "") +
+      (window.RNPelacak ? " " + window.RNPelacak.tombol(a.name, a.title) : "") + "</summary>" +
       '<div class="kp-arm-body">' +
       "<div>Berangkat: " + esc(a.departure || "fleksibel") + (a.left_kg != null ? " · sisa " + esc(a.left_kg) + " dari " + esc(a.capacity_kg) + " kg" : "") + "</div>" +
       '<div class="kp-arm-row"><label>Status <select data-arm-status="' + esc(a.name) + '">' + opts + "</select></label>" +

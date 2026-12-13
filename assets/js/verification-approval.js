@@ -269,7 +269,8 @@ const DISASTER_ID =
 let VERIFY_CONTEXT = null;
 
 function safe(v) {
-  return v === null || v === undefined || v === "" ? "n/a" : v;
+  if (v === null || v === undefined || v === "") return "n/a";
+  return String(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 }
 
 function statusMsg(msg) {
@@ -488,11 +489,23 @@ function renderActions(items) {
   const el = document.getElementById("verificationActions");
   if (!el) return;
 
+  const OBJ = { posko: "Posko", organization: "Organisasi", reporter_account: "Akun pelapor", volunteer: "Relawan",
+    aid_offer: "Tawaran bantuan", work_tool_request: "Permintaan alat", reporter: "Pelapor", verifier: "Verifikator" };
+  const ACT = { approve: "Disetujui", reject: "Ditolak", request_verification: "Minta verifikasi", revoke: "Dicabut",
+    verify: "Diverifikasi", suspend: "Ditangguhkan", "endorse:site_visit": "Endorsement · kunjungan lapangan",
+    "endorse:phone_call": "Endorsement · telepon", "endorse:document": "Endorsement · dokumen", "endorse:personal_knowledge": "Endorsement · kenal langsung" };
+  const ST = { approved: "Disetujui", pending: "Menunggu", rejected: "Ditolak", official_verified: "Terverifikasi resmi",
+    community_verified: "Terverifikasi komunitas", verified: "Terverifikasi", revoked: "Dicabut", self_reported: "Belum terverifikasi" };
+  const lbl = (m, v) => m[v] || (String(v || "").startsWith("endorse:") ? "Endorsement · " + String(v).slice(8).replace(/_/g, " ") : (v ? String(v).replace(/_/g, " ") : "-"));
   el.innerHTML = items.length ? items.map(a => card(
-    `${safe(a.object_type)} ? ${safe(a.object_id)}`,
-    `Action: ${safe(a.action_type)}<br>Status: ${safe(a.verification_status)}<br>Trust: ${safe(a.trust_level)}<br>Reviewer: ${safe(a.reviewed_by)}<br>Notes: ${safe(a.review_notes)}`,
-    a.verification_status
-  )).join("") : card("Belum ada verification action", "Aksi verifikasi akan tampil di sini.", "empty");
+    `${safe(lbl(OBJ, a.object_type))}: ${a.object_label ? safe(a.object_label) : a.object_type === "reporter_account" ? "pelapor" : safe(a.object_id)}`,
+    `Tindakan: ${safe(lbl(ACT, a.action_type))}` +
+      (a.trust_level ? `<br>Tingkat kepercayaan: ${safe(a.trust_level)}` : "") +
+      `<br>Oleh: ${a.reviewer_name ? safe(a.reviewer_name) : "petugas verifikasi"}` +
+      (a.review_notes ? `<br>Catatan: ${safe(a.review_notes)}` : "") +
+      (a.creation ? `<br><small>${safe(window.RNUI && RNUI.niceTime ? RNUI.niceTime(a.creation) : a.creation)}</small>` : ""),
+    lbl(ST, a.verification_status)
+  )).join("") : card("Belum ada tindakan verifikasi", "Tindakan verifikasi akan tampil di sini.", "empty");
 }
 
 /* One table for every verifiable object (replaces five separate lists). */

@@ -125,7 +125,7 @@
       more.hidden = true;
       return;
     }
-    title.textContent = TAB === "aset" ? "Papan Pencocokan Aset / Barang" : TAB === "hewan" ? "Papan Pencocokan Hewan" : "Papan Pencocokan (Possible Matches)";
+    title.textContent = TAB === "aset" ? "Papan Pencocokan Aset / Barang" : TAB === "hewan" ? "Papan Pencocokan Hewan" : "Papan Pencocokan (Kemungkinan Cocok)";
     var pairs = ((CTX.board || {})[kind] || { possible: [] }).possible;
     CTX._pairs = pairs;
     var shown = SHOW_ALL ? pairs : pairs.slice(0, BOARD_LIMIT);
@@ -231,7 +231,7 @@
   function evidenceLink(type, id) {
     if (!id) return "";
     return '<br><a href="evidence.html?event=' + encodeURIComponent(eventId()) + "&object_type=" + encodeURIComponent(type) +
-      "&object_id=" + encodeURIComponent(id) + '">Add Evidence</a>';
+      "&object_id=" + encodeURIComponent(id) + '">📎 Tambah bukti</a>';
   }
   function card(title, body, chip) {
     return '<article class="event-card"><div class="event-main"><div><h4>' + title + "</h4><p>" + body + "</p></div>" +

@@ -527,9 +527,11 @@
       (a.position_lat ? ' · <a href="https://www.openstreetmap.org/?mlat=' + a.position_lat + "&mlon=" + a.position_lng +
         "#map=14/" + a.position_lat + "/" + a.position_lng + '" target="_blank" rel="noopener">lihat di peta</a>' : "") : "Belum ada posisi GPS.";
     return '<div class="rn-pd-gps"><b>📍 Posisi armada (GPS)</b><div class="rn-muted" data-gps-last>' + last + "</div>" +
+      (window.RNPelacak ? '<div class="form-actions">' + window.RNPelacak.tombol(a.id, a.title || a.name).replace('class="btn mini"', 'class="btn primary"') + "</div>" : "") +
       '<div class="form-actions"><button class="btn primary mini" type="button" data-gps-now>Kirim posisi sekarang</button>' +
       '<label class="rn-pd-gps-auto"><input type="checkbox" data-gps-auto' + (GPS_WATCH ? " checked" : "") + "> Lacak otomatis selama halaman ini terbuka</label></div>" +
       '<small class="rn-muted">Publik melihat posisi & jejak armada di Manajemen Distribusi → Cari Armada. Bawa HP di armada saat lacak otomatis.</small>' +
+      '<small class="rn-muted">Lacak otomatis di halaman ini berhenti saat layar HP mati. Untuk pelacakan terus-menerus pakai aplikasi gratis Traccar Client.</small>' +
       '<span class="rn-pd-bk-msg" data-gps-msg></span></div>';
   }
   function sendPos(id, p, msgEl, lastEl) {

@@ -197,6 +197,23 @@
    "fieldtype": "Datetime"
   },
   {
+   "fieldname": "tracker_token_hash",
+   "label": "Kode Pelacak (sha256)",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1,
+   "description": "Hash kode aplikasi pelacak (Traccar Client). Kode aslinya hanya ditampilkan sekali ke pengelola."
+  },
+  {
+   "fieldname": "tracker_token_at",
+   "label": "Kode Pelacak Dibuat",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "fieldname": "handover_location",
    "label": "Lokasi Serah Terima",
    "fieldtype": "Data",
@@ -381,5 +398,5 @@
   }
  ],
  "track_changes": 1,
- "modified": "2026-11-23 22:50:00.000000"
+ "modified": "2026-12-12 18:00:00.000000"
 }

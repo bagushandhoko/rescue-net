@@ -115,7 +115,7 @@
     return h;
   }
 
-  var tabs = { posko: "Posko", kontak: "Kontak & Notifikasi", armada: "Armada & Ruang Muat", data: "Data lain", bencana: "Bencana dilayani" };
+  var tabs = { posko: "Posko", kontak: "Kontak & Notifikasi", armada: "Armada & Ruang Muat", data: "Data lain", bencana: "Bencana dilayani", pelacak: "📍 Pelacak perjalanan" };
 
   function openModal(p, tab, armada, add) {
     if (document.querySelector(".rn-ps-ov")) return;
@@ -206,7 +206,8 @@
       "</form>" + panel("armada") +
       '<div id="rnPsArmada"></div><div class="rn-ps-act"><button type="button" class="rn-ps-cancel" id="rnPsArmadaCancel">Batal</button></div></section>' +
       panel("bencana") + '<div id="poskoEventsPanel">Memuat bencana…</div>' +
-      '<div class="rn-ps-act"><button type="button" class="rn-ps-cancel" id="rnPsEventsClose">Tutup</button></div></section></div>'
+      '<div class="rn-ps-act"><button type="button" class="rn-ps-cancel" id="rnPsEventsClose">Tutup</button></div></section>' +
+      panel("pelacak") + '<div id="rnPsPelacak">Memuat…</div><div class="rn-ps-act"><button type="button" class="rn-ps-cancel" id="rnPsPelacakClose">Tutup</button></div></section></div>'
     ));
 
     function panel(key) {
@@ -222,6 +223,7 @@
     var active;
     var armadaLoaded = false;
     var eventsLoaded = false;
+    var pelacakLoaded = false;
     function selectTab(key) {
       active = Object.hasOwn(tabs, key) ? key : "posko";
       buttons.forEach(function (button) {
@@ -230,7 +232,17 @@
         button.tabIndex = selected ? 0 : -1;
         ov.querySelector("#rnPsPanel-" + button.dataset.tab).hidden = !selected;
       });
-      ov.querySelector("#rnPsSaveActions").hidden = active === "armada" || active === "bencana";
+      ov.querySelector("#rnPsSaveActions").hidden = active === "armada" || active === "bencana" || active === "pelacak";
+      if (active === "pelacak" && !pelacakLoaded) {
+        pelacakLoaded = true;
+        var hostP = ov.querySelector("#rnPsPelacak");
+        var mulai = function () { window.RNPelacak.orang(hostP, { posko: POSKO, poskoTitle: p.name }); };
+        if (window.RNPelacak) mulai();
+        else {   // owner 12 Des: pelacak pengelola posko di Pengaturan Posko
+          var sc = document.createElement("script"); sc.src = "../assets/js/rn-pelacak.js?v=orang2-20261213";
+          sc.onload = mulai; document.head.appendChild(sc);
+        }
+      }
       if (active === "bencana" && !eventsLoaded) {
         eventsLoaded = true;
         window.RNPoskoEventsSettings.mount(ov.querySelector("#poskoEventsPanel"), POSKO, onSaved);
@@ -274,7 +286,7 @@
     }
     document.addEventListener("keydown", onKey);
     ov.addEventListener("click", function (e) { if (e.target === ov) close(); });
-    ["#rnPsCancel", "#rnPsArmadaCancel", "#rnPsEventsClose"].forEach(function (selector) {
+    ["#rnPsCancel", "#rnPsArmadaCancel", "#rnPsEventsClose", "#rnPsPelacakClose"].forEach(function (selector) {
       ov.querySelector(selector).addEventListener("click", close);
     });
 

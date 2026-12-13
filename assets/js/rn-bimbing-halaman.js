@@ -18,6 +18,7 @@
     en: { j: en[0], t: en[1], link: en[2] }, ...state, href: state.href || id[2] || en[2]
   });
   const reg = "#regForm";
+  const rep = "[data-community-report-form]";
   const aid = "[data-public-aid-form]";
   const inHub = () => visible("#kpHub");
   const orgMember = () => visible("#koMemberSection");
@@ -115,6 +116,92 @@
         ["Kelola anggota", "Buka daftar anggota untuk memeriksa peran dan penempatan. Gunakan tindakan yang tersedia sesuai hak Anda."],
         ["Manage members", "Open the member list to check roles and assignments. Use the actions available to your role."],
         { tersedia: orgAdmin, hasil: "member-managed" })
+    ],
+    // owner 13 Des: "pastikan rn juga punya real time assist" -> Control Centre, Laporan Masyarakat, Relawan
+    "war-room": () => [
+      step([".rn-event-picker select", "#activeEventSelect"],
+        ["Pilih bencana", "Pilih bencana yang ingin dipantau. Semua angka, peta dan daftar di halaman ini mengikuti pilihan ini."],
+        ["Choose the disaster", "Choose the disaster to monitor. Every number, map and list on this page follows this choice."]),
+      step("section.cc-kpis:not(.cc-kpis-program)",
+        ["Angka utama", "Baca jiwa berisiko, posko kritis, bantuan mengalir, distribusi terhambat, medis dan donasi. Tekan kartu untuk melihat rinciannya."],
+        ["Key figures", "Read people at risk, critical posts, aid flow, blocked distribution, medical and donations. Select a card for details."]),
+      step("#ccProgramKpis",
+        ["Program dan pengadaan", "Pantau Donor Program, Pengadaan & Tender, serta Program Khusus beserta milestone yang terlambat."],
+        ["Programs and procurement", "Monitor Donor Programs, Procurement & Tenders and Special Programs, including late milestones."]),
+      step("article.cc-map-card",
+        ["Peta situasi", "Lihat sebaran posko: merah kritis, oranye terganggu, hijau aman. Lewat kotak Pantau, nyalakan lapisan armada dan petugas yang bergerak."],
+        ["Situation map", "See where posts are: red critical, orange disrupted, green safe. Use the Watch box to show moving fleet and staff."]),
+      step([".cc-map-card .rn-mapfs-btn", "article.cc-map-card"],
+        ["Peta layar penuh", "Tekan Layar penuh agar peta memenuhi layar, cocok untuk ruang rapat. Tekan Kembali untuk keluar."],
+        ["Full-screen map", "Select Full screen to fill the screen with the map, useful in a briefing room. Select Back to exit."]),
+      step(["article.cc-card:has(#priorityDecisionList)", "#priorityDecisionList"],
+        ["Prioritas keputusan", "Mulai dari nomor 1: hal paling mendesak untuk diputuskan. Tekan satu baris untuk membuka tindakannya."],
+        ["Priority decisions", "Start at number 1, the most urgent decision. Select a row to open its action."]),
+      step(["article.cc-card:has(#criticalNeedsBody)", "#criticalNeedsBody"],
+        ["Kebutuhan kritis", "Kolom Gap menunjukkan kekurangan 72 jam ke depan. Tekan nama barang untuk melihat posko yang membutuhkannya."],
+        ["Critical needs", "The Gap column shows the shortfall for the next 72 hours. Select an item to see which posts need it."]),
+      step("section.cc-modules",
+        ["Ringkasan modul", "Tiap kartu merangkum satu modul dengan grafik tren dan status. Tekan kartu untuk membuka modulnya."],
+        ["Module summary", "Each card summarizes a module with a trend chart and status. Select a card to open the module."],
+        { tersedia: () => visible("section.cc-modules") }),
+      step("#ccShareBtn",
+        ["Bagikan situasi", "Tekan Bagikan Situasi untuk mengirim ringkasan keadaan bencana ke grup koordinasi."],
+        ["Share the situation", "Select Share Situation to send a summary of the disaster to your coordination group."],
+        { hasil: "cc-shared" })
+    ],
+    "laporan-masyarakat": () => [
+      step(["[data-community-report-form] [name=intake_mode]", "[data-community-report-form]"],
+        ["Cara melapor", "Pilih cara melapor: ceritakan bebas (AI membantu merapikan) atau isi formulir per kolom."],
+        ["How to report", "Choose how to report: tell it freely (AI helps structure it) or fill the form field by field."]),
+      step(["[data-community-report-form] [name=narrative]", "[data-community-report-form] [name=title]"],
+        ["Ceritakan kejadian", "Tulis apa yang terjadi, di mana, dan berapa orang terdampak. Kalimat sederhana sudah cukup."],
+        ["Describe what happened", "Write what happened, where, and how many people are affected. Simple sentences are enough."],
+        { selesai: () => !!(value(rep, "narrative") || value(rep, "title")), hasil: "report-sent" }),
+      step("[data-community-report-form] [name=reporter_phone]",
+        ["Kontak pelapor", "Isi nama dan nomor HP atau WhatsApp agar petugas posko bisa menghubungi Anda."],
+        ["Reporter contact", "Enter your name and phone or WhatsApp number so post staff can contact you."],
+        { tersedia: () => visible("[data-community-report-form] [name=reporter_phone]"), selesai: () => !!value(rep, "reporter_phone"), hasil: "report-sent" }),
+      step(["#reportMapWrap", "[data-community-report-form] [name=location_text]"],
+        ["Lokasi kejadian", "Pakai lokasi saat ini, pilih titik di peta, atau tulis alamatnya. Lokasi yang tepat membuat laporan sampai ke posko terdekat."],
+        ["Location", "Use your current location, pick a point on the map, or type the address. An accurate location routes the report to the nearest post."],
+        { tersedia: () => visible("#reportMapWrap") || visible("[data-community-report-form] [name=location_text]"), selesai: () => !!(value(rep, "lat") || value(rep, "location_text")), hasil: "report-sent" }),
+      step("[data-community-report-form] [name=urgent_needs]",
+        ["Kebutuhan mendesak", "Tulis kebutuhan paling mendesak, misalnya air bersih, makanan bayi, atau obat."],
+        ["Urgent needs", "Write the most urgent needs, for example clean water, baby food or medicine."],
+        { tersedia: () => visible("[data-community-report-form] [name=urgent_needs]"), selesai: () => !!value(rep, "urgent_needs"), hasil: "report-sent" }),
+      step("[data-community-report-form] [name=evidence_url]",
+        ["Foto bukti", "Tambahkan foto atau tautan bukti bila ada. Laporan berbukti lebih cepat diverifikasi."],
+        ["Photo evidence", "Add a photo or evidence link if you have one. Reports with evidence are verified faster."],
+        { tersedia: () => visible("[data-community-report-form] [name=evidence_url]"), hasil: "report-sent" }),
+      step("[data-community-report-form] button[type=submit]",
+        ["Kirim laporan", "Centang persetujuan dihubungi bila bersedia, periksa isian, lalu tekan Kirim. Status laporan muncul setelah terkirim."],
+        ["Send the report", "Tick consent to be contacted if you agree, check the form, then select Send. The report status appears afterwards."],
+        { hasil: "report-sent" })
+    ],
+    "management-relawan": () => [
+      step(["#rsSelfBtn", "#openRegisterBtn"],
+        ["Daftar jadi relawan", "Tekan tombol daftar untuk membuka pengaturan relawan Anda. Masuk dulu bila belum login."],
+        ["Sign up as a volunteer", "Select the sign-up button to open your volunteer settings. Sign in first if needed."],
+        { selesai: () => visible("#rsPanel") }),
+      step(["#rsOfferForm", "#rsEvents"],
+        ["Bencana yang dibantu", "Centang bencana yang ingin Anda bantu, lalu simpan. Anda bisa membantu lebih dari satu bencana."],
+        ["Disasters you help", "Tick the disasters you want to help with, then save. You can help more than one."],
+        { tersedia: () => visible("#rsPanel"), hasil: "offer-saved" }),
+      step("#rsProfileForm",
+        ["Profil relawan", "Isi keahlian, kontak darurat dan ketersediaan waktu agar posko bisa menempatkan Anda dengan tepat."],
+        ["Volunteer profile", "Fill in your skills, emergency contact and availability so posts can place you well."],
+        { tersedia: () => visible("#rsPanel"), hasil: "profile-saved" }),
+      step(["#rsPelacakHost [data-pt-form]", "#rsPelacak"],
+        ["Lacak perjalanan", "Saat menuju lokasi atau mengawal logistik, pilih posko tujuan lalu nyalakan pelacak dari HP. Hanya pengelola posko yang melihat posisi Anda."],
+        ["Track your trip", "When travelling to a site or escorting supplies, choose the destination post and start the tracker from your phone. Only post managers see your position."],
+        { tersedia: () => visible("#rsPelacak") }),
+      step(["#rsOptions", "#rsBookings"],
+        ["Tugas dan perjalanan", "Lihat tawaran tugas, jadwal berangkat, tempat menginap dan pulang. Konfirmasi yang sesuai dengan Anda."],
+        ["Tasks and travel", "See task offers, departure, lodging and return. Confirm the ones that suit you."],
+        { tersedia: () => visible("#rsPanel") }),
+      step(["#panelTersedia", "#relawanKpi"],
+        ["Untuk pengelola: relawan tersedia", "Pengelola posko melihat relawan yang siap, lalu menugaskannya lewat Papan Penugasan."],
+        ["For managers: available volunteers", "Post managers see ready volunteers and assign them through the Assignment Board."])
     ]
   };
 
@@ -142,7 +229,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (form.id === "kpNeedForm") mark("need-saved");
     if (form.id === "kpStockForm") mark("stock-saved");
     if (form.id === "koAddMemberForm") mark("member-added");
+    if (form.matches("[data-community-report-form]")) mark("report-sent");
+    if (form.id === "rsOfferForm") mark("offer-saved");
+    if (form.id === "rsProfileForm") mark("profile-saved");
   }));
+  document.getElementById("ccShareBtn")?.addEventListener("click", () => mark("cc-shared"));
   document.addEventListener("change", (event) => {
     if (event.target.matches("#regEventPicker input[type=checkbox]")) {
       const root = document.querySelector("#regEventPicker");

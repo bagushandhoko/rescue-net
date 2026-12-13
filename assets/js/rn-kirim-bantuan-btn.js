@@ -97,7 +97,11 @@
       body.textContent = 'Memuat pantauan…';
       window.RN_FRAPPE.call('rescue_net.api_public_needs.incoming_for_posko',
         {posko: id, event: q.get('event') || undefined}, {method: 'GET'})
-        .then(render).catch(function () { body.textContent = 'Pantauan belum dapat dimuat. Coba perbarui kembali.'; })
+        .then(render).catch(function (err) {
+          var m = String((err && (err.message || err.exc_type)) || err || '');
+          if (/tidak dibuka untuk publik|PermissionError/i.test(m)) { body.textContent = 'Pantauan kiriman posko ini hanya untuk pengelola posko.'; refresh.hidden = true; }
+          else body.textContent = 'Pantauan belum dapat dimuat. Coba perbarui kembali.';
+        })
         .finally(function () { refresh.disabled = false; });
     }
     refresh.addEventListener('click', load); load();

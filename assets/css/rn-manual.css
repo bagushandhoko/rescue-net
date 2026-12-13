@@ -67,3 +67,13 @@ body { margin: 0; background: var(--bg, #fff6ef); color: var(--text, #2d211b); }
    tables now scroll inside .table-wrap instead */
 .manual-grid > * { min-width: 0; }
 .manual-card { min-width: 0; max-width: 100%; }
+
+/* Video panduan (owner 13 Des) */
+.rn-vid-wrap { padding: 22px; margin-bottom: 18px; }
+.rn-vid-wrap h2 { margin: 0 0 6px; }
+.rn-vid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 12px; }
+.rn-vid { margin: 0; background: #fff7f2; border: 1px solid rgba(104,64,45,.14); border-radius: 12px; overflow: hidden; }
+.rn-vid video { display: block; width: 100%; aspect-ratio: 16/9; background: #3c0e0a; }
+.rn-vid figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; font-size: 14px; }
+.rn-vid figcaption span { color: #8a6a5c; white-space: nowrap; }
+@media (max-width: 600px) { .rn-vid-wrap { padding: 14px; } .rn-vid-grid { grid-template-columns: 1fr; } }

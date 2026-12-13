@@ -429,7 +429,7 @@
   /* ---------- legacy raw panels (unchanged behaviour) ---------- */
 
   function evidenceLink(objectType, objectId, label) {
-    label = label || "Add Evidence";
+    label = label || "📎 Tambah bukti";
     if (!objectId) return "";
     var ctx = BOARD_CACHE || {};
     var eventId = ctx.disaster_event || getEventId() || "event-sim-001";

@@ -160,11 +160,26 @@
     var el = $("#kebutuhanRelawan");
     if (!el) return;
     var avail = (jenis || []).map(function (j) { return esc(j.label) + " <b>" + fmt(j.count) + "</b>"; }).join(" · ");
+    // tanggal = {date_from, date_to} dari server; kebutuhan identik (bidang+lokasi+tanggal) digabung.
+    var tgl = function (t) {
+      if (!t || typeof t !== "object") return t || "";
+      var nice = function (d) { return d ? (window.RNUI && RNUI.niceTime ? RNUI.niceTime(String(d)) : String(d)) : ""; };
+      var a = nice(t.date_from), b = nice(t.date_to);
+      return a && b && a !== b ? a + " – " + b : (a || b);
+    };
+    var merged = [], seen = {};
+    rows.forEach(function (k) {
+      var key = [String(k.bidang || "").trim().toLowerCase(), k.lokasi || "", tgl(k.tanggal)].join("|");
+      if (seen[key]) { seen[key].dibutuhkan = (Number(seen[key].dibutuhkan) || 0) + (Number(k.dibutuhkan) || 0); return; }
+      seen[key] = { bidang: k.bidang, dibutuhkan: Number(k.dibutuhkan) || 0, tersedia: k.tersedia, lokasi: k.lokasi, tanggal: tgl(k.tanggal) };
+      merged.push(seen[key]);
+    });
+    rows = merged;
     el.innerHTML = (rows.length ? rows.map(function (k) {
       var kurang = Math.max((Number(k.dibutuhkan) || 0) - (Number(k.tersedia) || 0), 0);
       return '<div class="rs-opt"><div><b>' + esc(k.bidang || "Relawan") + "</b> — dibutuhkan <b>" + fmt(k.dibutuhkan) + "</b>, tersedia <b>" + fmt(k.tersedia) + "</b>" +
         (kurang ? ' <span class="chip warning">kurang ' + fmt(kurang) + "</span>" : ' <span class="chip good">cukup</span>') +
-        "<br><small>" + esc([k.lokasi, k.tanggal, k.bencana].filter(Boolean).join(" · ")) + "</small></div></div>";
+        "<br><small>" + esc([k.lokasi, k.tanggal].filter(Boolean).join(" · ")) + "</small></div></div>";
     }).join("") : '<p class="rn-muted">Belum ada kebutuhan relawan terbuka untuk bencana ini.</p>') +
       (avail ? '<p class="rn-muted" style="margin-top:8px">Relawan tersedia per bidang: ' + avail + "</p>" : "");
   }

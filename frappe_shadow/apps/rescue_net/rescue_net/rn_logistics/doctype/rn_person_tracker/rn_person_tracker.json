@@ -1,0 +1,145 @@
+{
+ "doctype": "DocType",
+ "name": "RN Person Tracker",
+ "module": "RN Logistics",
+ "custom": 0,
+ "autoname": "hash",
+ "engine": "InnoDB",
+ "modified": "2026-12-12 21:00:00.000000",
+ "owner": "Administrator",
+ "creation": "2026-12-12 21:00:00.000000",
+ "field_order": [
+  "user_account",
+  "posko",
+  "disaster_event",
+  "person_role",
+  "purpose",
+  "transport_space",
+  "status",
+  "token_hash",
+  "started_at",
+  "expires_at",
+  "ended_at",
+  "ended_reason",
+  "last_lat",
+  "last_lng",
+  "last_at",
+  "last_accuracy_m"
+ ],
+ "fields": [
+  {
+   "fieldname": "user_account",
+   "label": "Orang yang dilacak",
+   "fieldtype": "Link",
+   "options": "RN User Account",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "posko",
+   "label": "Posko (yang boleh melihat)",
+   "fieldtype": "Link",
+   "options": "RN Posko",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "disaster_event",
+   "label": "Bencana",
+   "fieldtype": "Link",
+   "options": "RN Disaster Event"
+  },
+  {
+   "fieldname": "person_role",
+   "label": "Peran",
+   "fieldtype": "Select",
+   "options": "pengelola_posko\npetugas_kawal\nrelawan\nlainnya",
+   "default": "relawan",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "purpose",
+   "label": "Tujuan perjalanan",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "transport_space",
+   "label": "Armada yang dikawal / dinaiki",
+   "fieldtype": "Link",
+   "options": "RN Transport Space"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "aktif\nselesai",
+   "default": "aktif",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "token_hash",
+   "label": "Kode (sha256)",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "started_at",
+   "label": "Mulai",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "expires_at",
+   "label": "Mati otomatis",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "ended_at",
+   "label": "Selesai",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "ended_reason",
+   "label": "Alasan selesai",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "last_lat",
+   "label": "Lat terakhir",
+   "fieldtype": "Float",
+   "precision": "6"
+  },
+  {
+   "fieldname": "last_lng",
+   "label": "Lng terakhir",
+   "fieldtype": "Float",
+   "precision": "6"
+  },
+  {
+   "fieldname": "last_at",
+   "label": "Posisi terakhir",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "last_accuracy_m",
+   "label": "Akurasi (m)",
+   "fieldtype": "Float"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

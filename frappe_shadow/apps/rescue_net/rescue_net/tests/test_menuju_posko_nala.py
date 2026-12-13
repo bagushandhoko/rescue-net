@@ -56,6 +56,16 @@ class TestMenujuPosko(RNTestCase):
         self.flow()
         self.assertEqual(self.feed(event=make_event().name)['in_transit'], [])
 
+    def test_private_posko_visible_to_its_manager_only(self):
+        from rescue_net.tests.factories import as_user, make_actor
+        private = make_posko(self.ev, public_detail='private')
+        stranger = make_actor()
+        operator = make_actor(posko=private)
+        with as_user(stranger.user), self.assertRaises(frappe.PermissionError):
+            incoming_for_posko(private.name)
+        with as_user(operator.user):
+            self.assertEqual(incoming_for_posko(private.name)['posko'], private.name)
+
     def test_simulation_hidden_in_riil(self):
         frappe.db.set_value('RN Disaster Event', self.ev.name, 'title', '[SIMULASI] Bencana uji')
         self.flow()

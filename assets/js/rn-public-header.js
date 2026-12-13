@@ -65,9 +65,9 @@
   const links = [
     { label: "About Us", children: [ { label: "Fitur/Mock up", href: `${prefix}pages/mockup.html?screen=welcome` }, { label: "Manual Rescue Net", href: `${prefix}pages/manual.html` }, { label: "Panduan Langkah demi Langkah", href: `${prefix}pages/panduan.html` }, { label: "Manual Teknis", href: `${prefix}pages/manual-teknis.html` }, { label: "Rancangan Arsitektur", href: `${prefix}pages/manual.html#arsitektur` }, { label: "Scenario Tested", href: `${prefix}pages/scenario-tested.html` }, { label: "Profil Organisasi", href: `${prefix}pages/profil-organisasi.html` }, { label: "Kebijakan Privasi", href: `${prefix}pages/kebijakan-privasi.html` } ] },
     { label: "Home", href: `${prefix}index.html` }, { label: "Bencana Aktif", href: `${prefix}pages/bencana-aktif.html` },
-    // Owner 12 Des: menu "Posko" di header atas (sebelum side menu muncul)
-    { label: "Posko", children: [ { label: "Daftar Posko & Organisasi", href: `${prefix}pages/organisasi-posko.html` }, { label: "Daftarkan Posko Baru", href: `${prefix}pages/registrasi-posko.html` }, { label: "Kelola Posko Saya", href: `${prefix}pages/kelola-posko.html` }, { label: "📍 Lacak Perjalanan Saya", href: `${prefix}pages/management-relawan.html#saya` } ] },
+    // Owner 12 Des: menu "Posko" di header atas; 13 Des: dipindah setelah Control Centre
     { label: "Control Centre", href: `${prefix}pages/war-room.html?event=${encodeURIComponent(window.rnActiveEvent)}` },
+    { label: "Posko", children: [ { label: "Daftar Posko & Organisasi", href: `${prefix}pages/organisasi-posko.html` }, { label: "Daftarkan Posko Baru", href: `${prefix}pages/registrasi-posko.html` }, { label: "Kelola Posko Saya", href: `${prefix}pages/kelola-posko.html` }, { label: "📍 Lacak Perjalanan Saya", href: `${prefix}pages/management-relawan.html#saya` } ] },
     { label: "Install App", href: `${prefix}pages/install.html` },
     { label: "Laporan Masyarakat", href: `${prefix}pages/laporan-masyarakat.html` },
     { label: "Kirim Bantuan", href: `${prefix}pages/kirim-bantuan.html` }, { label: "Donasi", href: `${prefix}pages/program-khusus.html` }, { label: "Saran", href: `${prefix}pages/saran.html` }

@@ -7,7 +7,7 @@
  *    never cached — logged-in data stays out of the shared cache; offline
  *    writes go through the page's own queue (rn-sync-engine.js).
  */
-const CACHE = "rescue-net-web-v28"; // v28 2026-12-12: menu Posko di header publik, pelacak orang. v27 2026-12-12: pelacak Traccar + Pantau armada CC. v26 2026-12-12: Menu Instansi DMS Tahap 1 (Pemda, permintaan antarinstansi, cetak berkop). v25 2026-12-10: menu Supervisi Posko + catatan rencana kerja. v24 2026-12-10: label status Diproses (rn-ui). v23 2026-12-10: menu teratas Control Centre Organisasi. v22 2026-11-24: menu Posko/Modul hanya untuk pengelola (publik: Daftarkan Posko; halaman donasi: grup Donasi saja); QRIS di samping rekening. v21 2026-11-24: rencana pengungsian riil hanya angka untuk tamu/non-pengelola. v20 2026-11-24: nominal donasi min 1000 step 1 (dulu step 1000 + min 1 = semua nominal bulat ditolak browser). v19 2026-11-24: Program Donasi detail publik di atas, tombol pengelola disembunyikan, HP gulir ke detail. v18 2026-11-24: 2FA wajib pemilik org tertutup (pengalihan ke Pengaturan Akun). v17 2026-11-24: menu HP (laci) tidak lagi menimpa menu publik, grup tampil tanpa menunggu server. v16: dua menu pengaturan. v15 2026-11-23: blok Pengaturan Posko paling atas; v14 Pengaturan dan booking armada; v13 2026-11-24: banner BMKG ringkas; v12 2026-11-23: peta risiko CC tanpa bencana riil; v11 2026-11-23: lapisan InaRISK + cuaca BMKG; v10 rincian Bencana Aktif.
+const CACHE = "rescue-net-web-v29"; // v29 2026-12-13: menu Posko setelah Control Centre, tombol layar penuh peta CC. v28 2026-12-12: menu Posko di header publik, pelacak orang. v27 2026-12-12: pelacak Traccar + Pantau armada CC. v26 2026-12-12: Menu Instansi DMS Tahap 1 (Pemda, permintaan antarinstansi, cetak berkop). v25 2026-12-10: menu Supervisi Posko + catatan rencana kerja. v24 2026-12-10: label status Diproses (rn-ui). v23 2026-12-10: menu teratas Control Centre Organisasi. v22 2026-11-24: menu Posko/Modul hanya untuk pengelola (publik: Daftarkan Posko; halaman donasi: grup Donasi saja); QRIS di samping rekening. v21 2026-11-24: rencana pengungsian riil hanya angka untuk tamu/non-pengelola. v20 2026-11-24: nominal donasi min 1000 step 1 (dulu step 1000 + min 1 = semua nominal bulat ditolak browser). v19 2026-11-24: Program Donasi detail publik di atas, tombol pengelola disembunyikan, HP gulir ke detail. v18 2026-11-24: 2FA wajib pemilik org tertutup (pengalihan ke Pengaturan Akun). v17 2026-11-24: menu HP (laci) tidak lagi menimpa menu publik, grup tampil tanpa menunggu server. v16: dua menu pengaturan. v15 2026-11-23: blok Pengaturan Posko paling atas; v14 Pengaturan dan booking armada; v13 2026-11-24: banner BMKG ringkas; v12 2026-11-23: peta risiko CC tanpa bencana riil; v11 2026-11-23: lapisan InaRISK + cuaca BMKG; v10 rincian Bencana Aktif.
 const PRECACHE = [
  "/rescue-net/index.html",
  "/rescue-net/pages/laporan-masyarakat.html",
@@ -67,7 +67,7 @@ const PRECACHE = [
  "/rescue-net/assets/js/rn-posko-settings.js",
  "/rescue-net/assets/js/rn-posko-events-settings.js",
  "/rescue-net/assets/js/rn-account-tabs.js",
- "/rescue-net/assets/js/rn-public-header.js?v=posko-20261212",
+ "/rescue-net/assets/js/rn-public-header.js?v=posko-20261213",
  "/rescue-net/assets/js/rn-sync-engine.js",
  "/rescue-net/assets/js/rn-ui.js",
  "/rescue-net/assets/js/rn-verif-badge.js",

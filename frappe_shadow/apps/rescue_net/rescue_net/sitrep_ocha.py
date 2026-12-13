@@ -11,7 +11,8 @@ _TEST = re.compile(r"smoke test|\[uji|uji-beban|uji beban|\btest\b|\buat\b", re.
 _PRIO = {"critical": "kritis", "urgent": "mendesak", "high": "tinggi", "medium": "sedang", "low": "rendah"}
 _STATUS = {"planned": "direncanakan", "in_progress": "berjalan", "done": "selesai", "completed": "selesai",
            "active": "aktif", "closed": "ditutup", "monitoring": "pemantauan", "stabilized": "stabil", "treated": "ditangani",
-           "referred": "dirujuk", "discharged": "pulang", "logistics": "logistik", "distribution": "distribusi",
+           "referred": "dirujuk", "discharged": "pulang", "evacuating": "dievakuasi", "admitted": "dirawat inap",
+           "deceased": "meninggal", "logistics": "logistik", "distribution": "distribusi",
            "transport": "transportasi", "shelter": "shelter", "health": "kesehatan"}
 # sektor/klaster OCHA -> kata kunci barang kebutuhan
 _SEKTOR = [

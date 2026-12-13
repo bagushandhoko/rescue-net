@@ -125,7 +125,7 @@
       more.hidden = true;
       return;
     }
-    title.textContent = TAB === "aset" ? "Papan Pencocokan Aset / Barang" : TAB === "hewan" ? "Papan Pencocokan Hewan" : "Papan Pencocokan (Possible Matches)";
+    title.textContent = TAB === "aset" ? "Papan Pencocokan Aset / Barang" : TAB === "hewan" ? "Papan Pencocokan Hewan" : "Papan Pencocokan (Kemungkinan Cocok)";
     var pairs = ((CTX.board || {})[kind] || { possible: [] }).possible;
     CTX._pairs = pairs;
     var shown = SHOW_ALL ? pairs : pairs.slice(0, BOARD_LIMIT);

@@ -5,9 +5,11 @@
   function esc(s) { return window.RNUI.esc(s); }
   function n(x) { return Number(x || 0).toLocaleString("id-ID"); }
   var SEV_COLOR = { critical: "#c0392b", urgent: "#d8862f", high: "#d8862f", normal: "#3b82c4", low: "#7aa7cf" };
+  var SEV_LABEL = { critical: "kritis", urgent: "mendesak", high: "tinggi", normal: "normal", low: "rendah" };
+  function sevLabel(s) { return SEV_LABEL[s] || s || "normal"; }
   function sevChip(s) {
     var c = SEV_COLOR[s] || "#8a7d74";
-    return '<span class="chip" style="color:' + c + ';border-color:' + c + '">' + esc(s || "normal") + "</span>";
+    return '<span class="chip" style="color:' + c + ';border-color:' + c + '">' + esc(sevLabel(s)) + "</span>";
   }
 
   var MAP = null, LAYER = null, DATA = null;
@@ -39,7 +41,7 @@
       }).bindPopup(
         "<b>" + esc(p.title) + "</b><br>" +
         esc(p.posko_type || "") + " · " + esc(p.city || p.province || "") + "<br>" +
-        (p.event ? "Bencana: " + esc(p.event) + " (" + esc(p.severity) + ")<br>" : "") +
+        (p.event ? "Bencana: " + esc(p.event) + " (" + esc(sevLabel(p.severity)) + ")<br>" : "") +
         badge + '<br><a href="posko-detail.html?id=' + encodeURIComponent(p.posko) + '">Buka detail posko →</a>'
       ).addTo(LAYER);
       bounds.push([lat, lng]);
@@ -82,7 +84,7 @@
     });
     return out.map(function (r) {
       var n = rows(prov).filter(function (x) { return x.event_id === r.event_id; }).length;
-      return { title: r.event || r.event_id, sub: "Tingkat: " + (r.severity || "normal") + " · " + n + " posko" + (prov ? " di " + prov : ""),
+      return { title: r.event || r.event_id, sub: "Tingkat: " + sevLabel(r.severity) + " · " + n + " posko" + (prov ? " di " + prov : ""),
                href: "war-room.html?event=" + encodeURIComponent(r.event_id) };
     });
   }
@@ -110,7 +112,7 @@
       if (prov) list = eventsOf(prov);
       else list = (DATA.disasters || []).map(function (d) {
         var c = rows("").filter(function (r) { return r.event_id === d.id; }).length;
-        return { title: d.title || d.id, sub: "Tingkat: " + (d.severity || "-") + (d.location ? " · " + d.location : "") + " · " + c + " posko",
+        return { title: d.title || d.id, sub: "Tingkat: " + (d.severity ? sevLabel(d.severity) : "-") + (d.location ? " · " + d.location : "") + " · " + c + " posko",
                  href: "war-room.html?event=" + encodeURIComponent(d.id) };
       });
       sub = list.length + " bencana. Klik untuk membuka Control Centre bencana itu.";

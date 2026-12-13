@@ -38,6 +38,21 @@ class TestDMSRecord(RNTestCase):
         self.assertEqual(saved["classification"], self.menu["klasifikasi"])
         self.assertEqual([r["name"] for r in rows], [saved["name"]])
 
+    def test_kementerian_has_own_menus(self):
+        """Owner 13 Des 2026: DMS spesifik organisasi — Kementerian punya menu sendiri, template lain ditolak."""
+        menu = dms._catalog()["dukungan-sumber-daya-kl"]
+        data = {f["id"]: {"angka": 3, "tanggal": "2026-12-13", "pilihan": (f.get("pilihan") or ["x"])[0]}.get(f["jenis"], "isi uji")
+                for f in menu["isian"] if f.get("wajib")}
+        org = _org("kementerian")
+        user = make_actor(org=org)
+        with as_user(user.user):
+            saved = dms.save_record(menu["id"], json.dumps(data), organization=org.name)
+        self.assertEqual(saved["classification"], "TERBATAS")
+        pmi = _org("pmi")
+        other = make_actor(org=pmi)
+        with as_user(other.user), self.assertRaises(frappe.PermissionError):
+            dms.list_records(menu["id"], organization=pmi.name)
+
     def test_guest_rejected(self):
         with as_guest(), self.assertRaises(frappe.ValidationError):
             dms.list_records("buffer-stock")

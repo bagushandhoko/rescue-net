@@ -1403,16 +1403,16 @@
   "instansi": "tni",
   "judul": "Angkutan Udara & Laut",
   "ringkas": "Pencatatan sorti angkutan udara/laut, manifest, dan tujuan.",
-  "sumber_rn": "posko-distribusi",
+  "sumber_rn": "armada",
   "klasifikasi": "TERBATAS",
   "kolom": [
    {
     "id": "nama",
-    "label": "Posko distribusi"
+    "label": "Armada"
    },
    {
     "id": "wilayah",
-    "label": "Wilayah"
+    "label": "Rute"
    },
    {
     "id": "status",
@@ -1734,6 +1734,150 @@
    {
     "id": "catatan",
     "label": "Catatan",
+    "jenis": "teks_panjang",
+    "wajib": false
+   }
+  ]
+ },
+ {
+  "id": "pengamanan-wilayah",
+  "instansi": "tni",
+  "judul": "Pengamanan Wilayah & Lalu Lintas (POLRI)",
+  "ringkas": "Pengamanan posko, gudang, jalur distribusi, dan pengaturan lalu lintas di wilayah bencana.",
+  "sumber_rn": "akses",
+  "klasifikasi": "TERBATAS",
+  "kolom": [
+   {
+    "id": "nama",
+    "label": "Titik akses"
+   },
+   {
+    "id": "wilayah",
+    "label": "Wilayah"
+   },
+   {
+    "id": "status",
+    "label": "Status"
+   }
+  ],
+  "isian": [
+   {
+    "id": "tanggal",
+    "label": "Tanggal",
+    "jenis": "tanggal",
+    "wajib": true
+   },
+   {
+    "id": "lokasi",
+    "label": "Lokasi/Objek Pengamanan",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "jenis_pengamanan",
+    "label": "Jenis Pengamanan",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Posko",
+     "Gudang Logistik",
+     "Jalur Distribusi",
+     "Pengalihan Lalu Lintas",
+     "Patroli Permukiman Kosong"
+    ]
+   },
+   {
+    "id": "kesatuan",
+    "label": "Kesatuan (Polres/Polsek/Brimob)",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "jumlah_personel",
+    "label": "Jumlah Personel",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "kejadian",
+    "label": "Kejadian Menonjol",
+    "jenis": "teks_panjang",
+    "wajib": false
+   },
+   {
+    "id": "status",
+    "label": "Status",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Aman",
+     "Waspada",
+     "Rawan"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "identifikasi-dvi",
+  "instansi": "tni",
+  "judul": "Identifikasi Korban (DVI POLRI)",
+  "ringkas": "Rekap proses identifikasi korban meninggal oleh tim DVI: jumlah kantong jenazah, teridentifikasi, diserahkan ke keluarga (tanpa data pribadi).",
+  "sumber_rn": "pencarian",
+  "klasifikasi": "RAHASIA",
+  "kolom": [
+   {
+    "id": "nama",
+    "label": "Bencana"
+   },
+   {
+    "id": "hilang",
+    "label": "Orang hilang"
+   },
+   {
+    "id": "ditemukan",
+    "label": "Ditemukan"
+   }
+  ],
+  "isian": [
+   {
+    "id": "tanggal",
+    "label": "Tanggal",
+    "jenis": "tanggal",
+    "wajib": true
+   },
+   {
+    "id": "posko_dvi",
+    "label": "Posko DVI/Rumah Sakit",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "kantong_jenazah",
+    "label": "Kantong Jenazah Diterima",
+    "jenis": "angka",
+    "wajib": true
+   },
+   {
+    "id": "teridentifikasi",
+    "label": "Teridentifikasi",
+    "jenis": "angka",
+    "wajib": true
+   },
+   {
+    "id": "diserahkan",
+    "label": "Diserahkan ke Keluarga",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "data_antemortem",
+    "label": "Data Antemortem Masuk",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "catatan",
+    "label": "Catatan (tanpa nama korban)",
     "jenis": "teks_panjang",
     "wajib": false
    }
@@ -2502,6 +2646,239 @@
   ]
  },
  {
+  "id": "dukungan-sumber-daya-kl",
+  "instansi": "kementerian",
+  "judul": "Dukungan Sumber Daya K/L",
+  "ringkas": "Pengerahan personel, peralatan, dan bantuan dari Kementerian/Lembaga ke daerah bencana.",
+  "sumber_rn": "kebutuhan",
+  "klasifikasi": "TERBATAS",
+  "kolom": [
+   {
+    "id": "nama",
+    "label": "Kebutuhan"
+   },
+   {
+    "id": "jumlah",
+    "label": "Kekurangan"
+   },
+   {
+    "id": "satuan",
+    "label": "Satuan"
+   }
+  ],
+  "isian": [
+   {
+    "id": "tanggal",
+    "label": "Tanggal",
+    "jenis": "tanggal",
+    "wajib": true
+   },
+   {
+    "id": "unit_kerja",
+    "label": "Unit Kerja/Ditjen",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "jenis_dukungan",
+    "label": "Jenis Dukungan",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Personel",
+     "Peralatan",
+     "Logistik",
+     "Anggaran",
+     "Tenaga Ahli"
+    ]
+   },
+   {
+    "id": "uraian",
+    "label": "Uraian Dukungan",
+    "jenis": "teks_panjang",
+    "wajib": true
+   },
+   {
+    "id": "jumlah",
+    "label": "Jumlah",
+    "jenis": "angka",
+    "wajib": false
+   },
+   {
+    "id": "satuan",
+    "label": "Satuan",
+    "jenis": "teks",
+    "wajib": false
+   },
+   {
+    "id": "tujuan",
+    "label": "Daerah/Posko Tujuan",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "status",
+    "label": "Status",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Direncanakan",
+     "Dikirim",
+     "Diterima"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "kebijakan-regulasi-darurat",
+  "instansi": "kementerian",
+  "judul": "Kebijakan & Regulasi Darurat",
+  "ringkas": "Surat edaran, keputusan menteri, relaksasi aturan, dan kebijakan khusus selama status darurat.",
+  "sumber_rn": "bencana",
+  "klasifikasi": "TERBUKA",
+  "kolom": [
+   {
+    "id": "nama",
+    "label": "Bencana"
+   },
+   {
+    "id": "wilayah",
+    "label": "Wilayah"
+   },
+   {
+    "id": "status",
+    "label": "Status"
+   }
+  ],
+  "isian": [
+   {
+    "id": "tanggal",
+    "label": "Tanggal Terbit",
+    "jenis": "tanggal",
+    "wajib": true
+   },
+   {
+    "id": "nomor",
+    "label": "Nomor Dokumen",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "jenis",
+    "label": "Jenis",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Surat Edaran",
+     "Keputusan Menteri",
+     "Peraturan Menteri",
+     "Instruksi",
+     "Relaksasi Aturan"
+    ]
+   },
+   {
+    "id": "judul",
+    "label": "Judul/Perihal",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "ringkasan",
+    "label": "Ringkasan Isi",
+    "jenis": "teks_panjang",
+    "wajib": true
+   },
+   {
+    "id": "berlaku_sampai",
+    "label": "Berlaku Sampai",
+    "jenis": "tanggal",
+    "wajib": false
+   },
+   {
+    "id": "tautan",
+    "label": "Tautan Dokumen",
+    "jenis": "teks",
+    "wajib": false
+   }
+  ]
+ },
+ {
+  "id": "pendampingan-klaster-kl",
+  "instansi": "kementerian",
+  "judul": "Pendampingan Klaster oleh K/L",
+  "ringkas": "Kegiatan Kementerian/Lembaga pengampu klaster: kunjungan, bantuan teknis, dan tindak lanjut di daerah.",
+  "sumber_rn": "sitrep",
+  "klasifikasi": "TERBATAS",
+  "kolom": [
+   {
+    "id": "nama",
+    "label": "Sitrep"
+   },
+   {
+    "id": "mulai",
+    "label": "Mulai"
+   },
+   {
+    "id": "selesai",
+    "label": "Sampai"
+   }
+  ],
+  "isian": [
+   {
+    "id": "tanggal",
+    "label": "Tanggal",
+    "jenis": "tanggal",
+    "wajib": true
+   },
+   {
+    "id": "klaster",
+    "label": "Klaster",
+    "jenis": "pilihan",
+    "wajib": true,
+    "pilihan": [
+     "Kesehatan",
+     "Pencarian & Penyelamatan",
+     "Logistik",
+     "Pengungsian & Perlindungan",
+     "Pendidikan",
+     "Sarana & Prasarana",
+     "Ekonomi",
+     "Pemulihan Dini"
+    ]
+   },
+   {
+    "id": "daerah",
+    "label": "Daerah",
+    "jenis": "teks",
+    "wajib": true
+   },
+   {
+    "id": "kegiatan",
+    "label": "Kegiatan",
+    "jenis": "teks_panjang",
+    "wajib": true
+   },
+   {
+    "id": "temuan",
+    "label": "Temuan/Masalah",
+    "jenis": "teks_panjang",
+    "wajib": false
+   },
+   {
+    "id": "tindak_lanjut",
+    "label": "Tindak Lanjut",
+    "jenis": "teks_panjang",
+    "wajib": false
+   },
+   {
+    "id": "penanggung_jawab",
+    "label": "Penanggung Jawab",
+    "jenis": "teks",
+    "wajib": true
+   }
+  ]
+ },
+ {
   "id": "rapat-koordinasi",
   "instansi": "bersama",
   "judul": "Rapat Koordinasi & Keputusan",
@@ -2998,16 +3375,24 @@
   "instansi": "pemda",
   "judul": "Rekap Pengungsi per Desa",
   "ringkas": "Jumlah KK dan jiwa pengungsi per desa dan lokasi pengungsian, termasuk kelompok rentan (tanpa data pribadi).",
-  "sumber_rn": "",
+  "sumber_rn": "pengungsi-desa",
   "klasifikasi": "TERBATAS",
   "kolom": [
    {
     "id": "desa",
-    "label": "Desa"
+    "label": "Desa asal"
+   },
+   {
+    "id": "jumlah_kk",
+    "label": "KK"
    },
    {
     "id": "jumlah_jiwa",
     "label": "Jiwa"
+   },
+   {
+    "id": "rentan",
+    "label": "Rentan"
    }
   ],
   "isian": [

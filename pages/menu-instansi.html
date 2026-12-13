@@ -11,13 +11,18 @@
     <a href="organisasi-posko.html">← Kembali ke Organisasi</a>
     <header>
       <h1>Menu Instansi</h1>
-      <p data-mi-summary>Menu khusus untuk organisasi tertutup sesuai template operasi (BNPB/BPBD, TNI, PMI, Pemda).</p>
+      <p data-mi-summary>Menu khusus untuk organisasi tertutup sesuai template operasi (BNPB/BPBD, TNI/POLRI, PMI, Kementerian, Pemda).</p>
     </header>
     <p data-mi-status role="status">Memuat menu…</p>
+    <section class="dms-module-panel" data-mi-beranda hidden>
+      <h2 data-mi-beranda-judul></h2>
+      <p data-mi-beranda-tugas></p>
+      <p><small data-mi-beranda-istilah></small></p>
+    </section>
     <div data-mi-groups></div>
   </main>
   <script>window.RN_DMS_STRICT = true;</script>
-  <script src="../assets/js/rn-dms-menus.js?v=dms-20261212"></script>
+  <script src="../assets/js/rn-dms-menus.js?v=dms-org-20261213"></script>
   <script>
   (async () => {
     "use strict";
@@ -30,6 +35,21 @@
       status.textContent = selection.managed
         ? "Template operasi organisasi Anda: " + labels[selection.value] + "."
         : "Masuk dengan akun anggota organisasi untuk melihat menu khusus instansi. Saat ini hanya menu bersama yang tampil.";
+      // Beranda Pusdalops Instansi (owner 13 Des 2026: DMS spesifik organisasi, data tetap dari RN).
+      const beranda = {
+        bnpb: ["Pusdalops BNPB-BPBD", "Komando penanganan darurat: status darurat, struktur komando PDB, kaji cepat, data korban, SITREP, klaster, DSP, dan pemulihan (R3P).", "Istilah: PDB, Pusdalops, SITREP, DSP, Jitupasna, R3P."],
+        tni: ["Posko Satgas TNI/POLRI", "Operasi militer selain perang dan pengamanan: satgas, OPORD, BKO, alut & alat berat, angkutan udara/laut, zeni, SAR, kesehatan lapangan, pengamanan wilayah, DVI.", "Istilah: Satgas, OPORD, BKO, Alutsista, Zeni, DVI."],
+        pmi: ["Posko PMI", "Layanan kemanusiaan: Satgana & relawan, asesmen cepat, kesehatan & ambulans, donor darah (UDD), PSP, RFL, WASH, shelter, gudang, mitra gerakan.", "Istilah: Satgana, UDD, PSP, RFL, WASH."],
+        kementerian: ["Posko Kementerian/Lembaga", "Dukungan nasional: klaster yang diampu, sumber daya K/L, kebijakan & regulasi darurat, pendampingan daerah, SITREP dan peringatan dini.", "Istilah: K/L, klaster nasional, surat edaran, relaksasi aturan."],
+        pemda: ["Posko Pemerintah Daerah", "Tanggung jawab wilayah: status darurat daerah, BTT, tugas perangkat daerah (OPD), rekap pengungsi per desa, layanan dasar, R3P.", "Istilah: BTT, OPD, DSP, R3P, status tanggap darurat."]
+      }[selection.managed && selection.value];
+      if (beranda) {
+        const box = document.querySelector("[data-mi-beranda]");
+        box.querySelector("[data-mi-beranda-judul]").textContent = beranda[0];
+        box.querySelector("[data-mi-beranda-tugas]").textContent = beranda[1];
+        box.querySelector("[data-mi-beranda-istilah]").textContent = beranda[2] + " Data operasional dibaca dari Rescue-Net; catatan instansi tersimpan di Rescue-Net.";
+        box.hidden = false;
+      }
       if (selection.managed && selection.value === "umum") {
         status.textContent += " Menu khusus BNPB/TNI/PMI hanya untuk organisasi Tertutup; pemilik organisasi dapat mengganti template.";
       }

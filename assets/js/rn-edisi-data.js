@@ -147,6 +147,29 @@
       const { frekuensi } = await read("api_comms.comms_board", { disaster_event: event.event_id });
       return frekuensi.map((row) => ({ kanal: row.band_label, jenis: row.network_label, pengelola: row.provider }));
     }),
+    // DMS per organisasi tahap 1 (owner 13 Des 2026): armada RN untuk TNI, pengungsian RN per desa untuk Pemda.
+    armada: () => withEvent(async (event) => {
+      const { rows } = await read("api_armada.armada_finder", { disaster_event: event.event_id });
+      return (rows || []).map((row) => ({ nama: row.title + " (" + row.type_label + ")", wilayah: row.route, status: row.status_label }));
+    }),
+    "pengungsi-desa": () => withEvent(async (event) => {
+      const { plans, totals, detail_hidden: hidden } = await read("api_displacement.displacement_board", { disaster_event: event.event_id });
+      // Per KK hanya untuk pengelola posko (bencana riil); yang lain cukup angka total.
+      if (hidden || !(plans || []).length) {
+        return totals?.household_count ? [{ desa: "Semua desa (rincian khusus pengelola posko)", jumlah_kk: totals.household_count,
+          jumlah_jiwa: totals.people_total, rentan: totals.vulnerable_total }] : [];
+      }
+      const desa = new Map();
+      for (const plan of plans) {
+        const key = plan.origin_area || "Tanpa desa asal";
+        const row = desa.get(key) || { desa: key, jumlah_kk: 0, jumlah_jiwa: 0, rentan: 0 };
+        row.jumlah_kk += 1;
+        row.jumlah_jiwa += Number(plan.people_count) || 0;
+        row.rentan += Number(plan.vulnerable_count) || 0;
+        desa.set(key, row);
+      }
+      return [...desa.values()].sort((a, b) => b.jumlah_jiwa - a.jumlah_jiwa);
+    }),
     donor: () => withEvent(async (event) => {
       const { programs } = await read("api_donor_program.program_board", { disaster_event: event.event_id });
       return programs.map((row) => ({ nama: row.program_name, wilayah: row.location, status: st(row.status) }));

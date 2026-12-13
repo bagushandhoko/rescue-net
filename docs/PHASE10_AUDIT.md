@@ -68,6 +68,7 @@ Belum ada integrasi BMKG/inaRISK sama sekali (hanya `RN Disaster Event`). ADR-00
 
 ### Fakta sumber (dicek langsung dari NAS, 2026-10-08)
 - `https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json` (gempa terbaru: Tanggal, Jam, DateTime UTC, Coordinates, Magnitude, Kedalaman, Wilayah, Potensi, Dirasakan, Shakemap), `gempaterkini.json` (daftar M5+), `gempadirasakan.json` — JSON, HTTP 200.
+- **14 Des 2026:** URL di atas kini HTTP 301 ke `www.bmkg.go.id/publik/gempa*`. URL resmi baru (halaman BMKG Data Terbuka – Gempa Bumi, `www.bmkg.go.id/data/gempabumi`): `/publik/gempa` (terbaru), `/publik/gempa/m5`, `/publik/gempa/dirasakan`; JSON sama; wajib cantumkan BMKG; batas 60 permintaan/menit/IP.
 - `https://www.bmkg.go.id/alerts/nowcast/id/rss.xml` — RSS peringatan dini cuaca (CAP), HTTP 200.
 - Syarat penggunaan/atribusi data BMKG **belum saya verifikasi**; tampilkan "Sumber: BMKG" dan konfirmasi ketentuan sebelum rilis.
 

@@ -28,7 +28,15 @@
       ".rn-plk-isi{display:block;margin:4px 0}.rn-plk-isi code{display:block;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;word-break:break-all;font-size:13px;margin-bottom:4px}" +
       ".rn-plk .rn-plk-isi button{width:auto!important;min-height:34px;padding:4px 14px}.rn-plk-aksi button{width:auto!important}" +
       ".rn-plk-st{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin:8px 0}.rn-plk-ok{color:#15803d;font-weight:600}.rn-plk-warn{color:#b45309}" +
-      ".rn-plk-aksi{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rn-plk button{min-height:40px}";
+      ".rn-plk-aksi{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rn-plk button{min-height:40px}" +
+      // Form "Lacak perjalanan saya" (owner 13 Des: rapikan): label di atas kotak, kotak selebar kolom, 2 kolom di layar lebar
+      ".rn-plk-form{display:grid;grid-template-columns:1fr;gap:12px 16px;margin-top:10px}" +
+      "@media(min-width:700px){.rn-plk-form{grid-template-columns:1fr 1fr}}" +
+      ".rn-plk-form label{display:flex;flex-direction:column;gap:4px;margin:0;font-size:14px;font-weight:600;color:#334155}" +
+      ".rn-plk-form select,.rn-plk-form input{width:100%!important;box-sizing:border-box;min-height:42px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font:400 15px/1.3 inherit;color:#0f172a}" +
+      ".rn-plk-form .rn-plk-penuh{grid-column:1/-1;margin:0}" +
+      ".rn-plk-form button[type=submit]{grid-column:1/-1;justify-self:start;width:auto;min-height:42px;padding:8px 18px;border-radius:8px;font-weight:700}" +
+      ".rn-plk-judul{font-size:16px;margin:0 0 4px;display:block}.rn-plk-form .rn-plk-warn{font-size:14px}";
     document.head.appendChild(s);
   }
   function salin(btn, teks) {
@@ -145,7 +153,7 @@
     function render(mine, board, poskos) {
       var aktif = (mine || []).filter(function (r) { return r.status === "aktif"; })[0];
       var h = '<div class="rn-plk-st" style="background:#f0f9ff;border-color:#bae6fd">' +
-        "<b>📍 Lacak perjalanan saya</b><div class='rn-muted' style='font-size:13px'>Untuk pengelola posko, petugas kawal logistik, atau relawan yang sedang menuju lokasi. " +
+        (opt.judul === false ? "" : "<b class='rn-plk-judul'>📍 Lacak perjalanan saya</b>") + "<div class='rn-muted' style='font-size:13px'>Untuk pengelola posko, petugas kawal logistik, atau relawan yang sedang menuju lokasi. " +
         "Posisi Anda <b>hanya terlihat oleh pengelola posko</b>, tidak untuk umum, dan pelacak <b>mati sendiri</b> saat Anda menekan Sudah sampai atau paling lama 24 jam.</div>";
       if (aktif) {
         h += '<p style="margin:8px 0"><span class="rn-plk-ok">● Sedang dilacak</span> · ' + esc(aktif.role_label) + (aktif.purpose ? " · " + esc(aktif.purpose) : "") +
@@ -157,14 +165,14 @@
         var pilihPosko = opt.posko ? "<input type='hidden' name='posko' value='" + esc(opt.posko) + "'>" :
           "<label>Posko tujuan / penugasan<select name='posko' required>" + ((poskos || []).length ? poskos.map(function (p) {
             return "<option value='" + esc(p.name) + "'>" + esc(p.title) + "</option>"; }).join("") : "<option value=''>— tidak ada posko penugasan —</option>") + "</select></label>";
-        h += "<form data-pt-form style='display:grid;gap:8px;margin-top:8px'>" + pilihPosko +
+        h += "<form data-pt-form class='rn-plk-form'>" + pilihPosko +
           "<label>Saya sebagai<select name='person_role'><option value='pengelola_posko'>Pengelola posko</option>" +
           "<option value='petugas_kawal'>Petugas kawal logistik</option><option value='relawan' selected>Relawan dalam perjalanan</option><option value='lainnya'>Lainnya</option></select></label>" +
           "<label>Tujuan perjalanan (boleh kosong)<input name='purpose' maxlength='140' placeholder='mis. Kawal truk beras ke Kalianda'></label>" +
           "<label>Mati otomatis setelah<select name='hours'><option value='4'>4 jam</option><option value='8'>8 jam</option><option value='12'>12 jam</option><option value='24' selected>24 jam</option></select></label>" +
-          "<p class='rn-muted' style='margin:0;font-size:13px'>1) Pasang aplikasi gratis <b>Traccar Client</b> (<a href='" + PLAY + "' target='_blank' rel='noopener'>Play Store</a> · <a href='" + IOS + "' target='_blank' rel='noopener'>App Store</a>). 2) Tekan tombol hijau. Aplikasi terbuka dan terisi sendiri; nyalakan <b>Service status</b>.</p>" +
+          "<p class='rn-muted rn-plk-penuh' style='font-size:13px'>1) Pasang aplikasi gratis <b>Traccar Client</b> (<a href='" + PLAY + "' target='_blank' rel='noopener'>Play Store</a> · <a href='" + IOS + "' target='_blank' rel='noopener'>App Store</a>). 2) Tekan tombol hijau. Aplikasi terbuka dan terisi sendiri; nyalakan <b>Service status</b>.</p>" +
           (hp ? '<button class="btn" type="submit" style="background:#16a34a;color:#fff;border:0;font-weight:700;width:100%!important;min-height:48px">⚡ Mulai lacak saya (otomatis)</button>'
-              : '<p class="rn-plk-warn" style="margin:0">Buka halaman ini di HP yang Anda bawa, lalu tekan tombol hijau.</p><button class="btn" type="submit">Buat kode (isi manual di aplikasi)</button>') +
+              : '<p class="rn-plk-warn rn-plk-penuh">Buka halaman ini di HP yang Anda bawa, lalu tekan tombol hijau.</p><button class="btn primary" type="submit">Buat kode (isi manual di aplikasi)</button>') +
           "</form>" + (kodeManual ? "" : "");
       }
       h += (pesan ? "<p class='rn-plk-warn'>" + esc(pesan) + "</p>" : "") + "</div>";

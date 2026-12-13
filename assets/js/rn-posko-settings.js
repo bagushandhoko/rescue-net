@@ -239,7 +239,7 @@
         var mulai = function () { window.RNPelacak.orang(hostP, { posko: POSKO, poskoTitle: p.name }); };
         if (window.RNPelacak) mulai();
         else {   // owner 12 Des: pelacak pengelola posko di Pengaturan Posko
-          var sc = document.createElement("script"); sc.src = "../assets/js/rn-pelacak.js?v=orang-20261212";
+          var sc = document.createElement("script"); sc.src = "../assets/js/rn-pelacak.js?v=orang2-20261213";
           sc.onload = mulai; document.head.appendChild(sc);
         }
       }

@@ -415,7 +415,7 @@
   if (!window.RNPelacak) document.addEventListener("DOMContentLoaded", function () {
     if (window.RNPelacak || document.querySelector('script[src*="rn-pelacak.js"]')) return;
     var sc = document.createElement("script");
-    sc.src = "../assets/js/rn-pelacak.js?v=orang-20261212"; document.head.appendChild(sc);
+    sc.src = "../assets/js/rn-pelacak.js?v=orang2-20261213"; document.head.appendChild(sc);
   });
 
   window.RN_ARMADA_SETTINGS = {

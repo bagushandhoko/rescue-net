@@ -153,6 +153,16 @@
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v ?? ""));
       return m ? +m[3] + " " + BULAN[+m[2] - 1] + " " + m[1] : v;
     }
+    // Numbers with thousand separators, money with "Rp", stock below its buffer minimum flagged.
+    function shown(field, d) {
+      const v = d[field.id];
+      if (field.jenis !== "angka" || /tahun/i.test(field.id) || v === undefined || v === null || v === "" || isNaN(Number(v))) return v;
+      const n = Number(v);
+      let out = /rupiah|\(rp\)|biaya|nilai|nominal/i.test(field.label + " " + field.id)
+        ? "Rp " + n.toLocaleString("id-ID") : n.toLocaleString("id-ID");
+      if (field.id === "jumlah_stok" && d.batas_minimum !== undefined && n < Number(d.batas_minimum)) out += " ⚠ di bawah batas minimum";
+      return out;
+    }
     function cell(row, text) {
       const td = row.insertCell();
       td.textContent = tgl(text) ?? "—";
@@ -180,7 +190,7 @@
             cell(row, key === "arah" ? (record.arah === "masuk" ? "Masuk" : "Keluar") : (key === "status" ? (d.status || "Diajukan") : d[key]));
           }
         } else {
-          for (const field of recordFields) cell(row, d[field.id]);
+          for (const field of recordFields) cell(row, shown(field, d));
         }
         if (validity) cell(row, validityText(d));
         const tools = row.insertCell();
@@ -236,7 +246,7 @@
           tr.insertCell().textContent = String(tgl(value));
         };
         add("Nomor catatan", record.name);
-        for (const field of menu.isian) add(field.label, field.jenis === "instansi" ? d[field.id] : d[field.id]);
+        for (const field of menu.isian) add(field.label, shown(field, d));
         if (flow) for (const key of ["instansi_peminta", "status", "tanggapan"]) add(extraLabels[key], d[key]);
         if (validity) add("Masa berlaku", validityText(d));
         if (Array.isArray(d.riwayat) && d.riwayat.length) {

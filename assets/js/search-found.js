@@ -231,7 +231,7 @@
   function evidenceLink(type, id) {
     if (!id) return "";
     return '<br><a href="evidence.html?event=' + encodeURIComponent(eventId()) + "&object_type=" + encodeURIComponent(type) +
-      "&object_id=" + encodeURIComponent(id) + '">Add Evidence</a>';
+      "&object_id=" + encodeURIComponent(id) + '">📎 Tambah bukti</a>';
   }
   function card(title, body, chip) {
     return '<article class="event-card"><div class="event-main"><div><h4>' + title + "</h4><p>" + body + "</p></div>" +

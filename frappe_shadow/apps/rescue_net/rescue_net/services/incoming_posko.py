@@ -17,11 +17,20 @@ LABELS = {
 }
 
 
+def _manages(posko):
+    from rescue_net.access_policy import can_manage_posko, rn_actor
+    if frappe.session.user in (None, '', 'Guest'):
+        return False
+    return can_manage_posko(rn_actor(required=False), posko)
+
+
 def incoming(posko, event=None):
     from rescue_net.reference_resolver import resolve_posko
     from rescue_net.control_centre.common import canonical_event
     posko = resolve_posko(posko)
-    if not posko or not public_posko_allowed(posko):
+    # Public posko: anyone. Closed posko: only people who manage it (operator,
+    # coordinator, command); the feed carries no contacts either way.
+    if not posko or not (public_posko_allowed(posko) or _manages(posko)):
         frappe.throw('Detail posko tidak dibuka untuk publik.', frappe.PermissionError)
     out = {'posko': posko, 'in_transit': [], 'booked': [], 'arrivals': []}
     p = frappe.db.get_value('RN Posko', posko, ['name', 'title', 'disaster_event'], as_dict=True)

@@ -43,6 +43,7 @@ def _verification_rows(
 
     fields = [
         "name",
+        "creation",
         *[
             df.fieldname
             for df in meta.fields
@@ -180,6 +181,8 @@ def verification_context(
             ),
     }
 
+    _label_actions(actions)
+
     return {
         "verifier_profiles":
             profiles,
@@ -196,6 +199,40 @@ def verification_context(
         "summary":
             summary,
     }
+
+
+def _person_name(ref):
+    """Display name for an RN User Account / Frappe user id: full name only,
+    never the e-mail address."""
+    if not ref:
+        return ""
+    user = ref
+    if frappe.db.exists("RN User Account", ref):
+        user = frappe.db.get_value("RN User Account", ref, "frappe_user") or ""
+    if user and frappe.db.exists("User", user):
+        name = (frappe.db.get_value("User", user, "full_name") or "").strip()
+        if name and "@" not in name:
+            return name
+    return ""
+
+
+_OBJECT_DOCTYPE = {"posko": "RN Posko", "organization": "RN Organization"}
+
+
+def _label_actions(actions):
+    """Add `reviewer_name` and `object_label` so the trail shows names, not
+    raw ids. Reporter accounts stay anonymous (no name, no e-mail)."""
+    people, objects = {}, {}
+    for row in actions:
+        who = row.get("reviewed_by")
+        if who not in people:
+            people[who] = _person_name(who)
+        row["reviewer_name"] = people[who]
+        key = (row.get("object_type"), row.get("object_id"))
+        if key not in objects:
+            dt = _OBJECT_DOCTYPE.get(key[0])
+            objects[key] = (frappe.db.get_value(dt, key[1], "title") or "") if dt and key[1] else ""
+        row["object_label"] = objects[key]
 
 
 @frappe.whitelist()

@@ -25,6 +25,12 @@ def payload(mag="5.6", depth="10 km", coords="-6.20,106.80", dt=None, area="Pusa
 
 
 class TestEarlyWarning(RNTestCase):
+    def setUp(self):
+        # Mulai dari tabel kosong: situs uji bisa berisi peringatan BMKG asli (fetch nyata 14 Des 2026
+        # membuat 2 tes gagal "2 != 1"). Dihapus dalam transaksi tes, dikembalikan oleh rollback.
+        super().setUp()
+        frappe.db.delete("RN Early Warning")
+
     def test_parse_handles_single_list_and_garbage(self):
         self.assertEqual(len(ew.parse_quakes(payload())), 1)
         lst = {"Infogempa": {"gempa": [payload()["Infogempa"]["gempa"], {"Magnitude": "x"}]}}

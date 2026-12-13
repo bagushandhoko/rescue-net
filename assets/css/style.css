@@ -7399,7 +7399,8 @@ body.public-report-page:not([data-rn-logged="1"]) .community-report-actions { di
   background: #fff; color: #222; font: 600 14px/1 inherit; padding: 8px 12px; cursor: pointer;
   box-shadow: 0 1px 5px rgba(0,0,0,.3);
 }
-.rn-mapfs-btn { top: 10px; right: 10px; }
+.rn-mapfs-btn { bottom: 24px; left: 10px; }
+.leaflet-container.rn-mapfs .rn-mapfs-btn { display: none; }
 .rn-mapfs-close { top: 12px; left: 12px; font-size: 15px; padding: 11px 16px; background: #c0392b; color: #fff; border-color: #c0392b; }
 .leaflet-container.rn-mapfs {
   position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;

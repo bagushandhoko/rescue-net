@@ -88,24 +88,26 @@
     in_use: "dipakai", resolved: "selesai", pending_verification: "menunggu verifikasi", needs_info: "perlu info", in_review: "ditinjau", duplicate: "duplikat", rejected: "ditolak", accepted: "diterima", converted: "ditindaklanjuti" };
   const st = (v) => STATUS[v] || v;
 
-  function poskos(types, service) {
+  function poskos(types, service, namePattern) {
     return () => withEvent(async (event) => {
       const { points } = await read("api_control_centre.event_poskos", { disaster_event: event.event_id });
-      return points.filter((point) => types.includes(point.posko_type) || point.functions?.includes(service))
+      return points.filter((point) => types.includes(point.posko_type) || point.functions?.includes(service)
+          || (namePattern && namePattern.test(point.name || "")))
         .map((point) => ({ nama: point.name, wilayah: event.location, status: st(point.status) }));
     });
   }
 
   const sources = {
-    "posko-komando": poskos(["command", "command_center", "coordination"]),
+    // Command posts are often registered as org_admin/posko_operator: also match by name.
+    "posko-komando": poskos(["command", "command_center", "coordination"], null, /komando|pusdalops|koordinasi/i),
     "posko-logistik": poskos(["logistics", "collection_hub"], "logistics"),
     "posko-medis": poskos(["medical"]),
     "posko-shelter": poskos(["shelter"], "shelter"),
     "posko-distribusi": poskos(["transport", "distribution"]),
     relawan: poskos(["volunteer"]),
+    // Same riil/simulasi view as the rest of the site (api_events.disasters mixed both).
     async bencana() {
-      const { disasters } = await read("api_events.disasters", { include_drill: 0 });
-      return disasters.map((row) => ({ nama: row.title, wilayah: row.location_summary, status: st(row.event_status) }));
+      return (await activeEvents()).map((row) => ({ nama: row.name, wilayah: row.location, status: row.status_label || "aktif" }));
     },
     async korban() {
       return (await activeEvents()).map((event) => ({ nama: event.name, wilayah: event.location, jumlah: event.jiwa_berisiko }));

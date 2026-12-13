@@ -7839,3 +7839,15 @@ body.home-page .rn-hero-cta { display: flex !important; flex-wrap: wrap; gap: 8p
 .rn-pk-paygrid .rn-pk-acct { flex: 1 1 220px; min-width: 0; }
 .rn-pk-paygrid .rn-pk-qris { flex: 0 1 230px; }
 .rn-pk-paygrid .rn-pk-qris img { display: block; }
+
+/* Antrian Verifikasi (2026-12-13): lebar kolom tetap (total ~574px) melebihi lebar
+   tabel di layar 1280px (~560px) -> kolom Nama ~0px, judul tersusun satu huruf per baris.
+   Tata letak otomatis + lebar minimum Nama; email pembuat boleh patah. */
+.vx-pane[data-sub="antrian"] .rn-vax-table { table-layout: auto; }
+.vx-pane[data-sub="antrian"] .rn-vax-table th { width: auto !important; }
+.vx-pane[data-sub="antrian"] .rn-vax-table td:nth-child(2) { min-width: 140px; }
+.vx-pane[data-sub="antrian"] .rn-vax-table td:nth-child(2) small { display: block; }
+.vx-pane[data-sub="antrian"] .rn-vax-table td:nth-child(3) { max-width: 100px; overflow-wrap: anywhere; font-size: 12px; }
+.vx-pane[data-sub="antrian"] .rn-vax-table th, .vx-pane[data-sub="antrian"] .rn-vax-table td { padding-left: 6px; padding-right: 6px; }
+.vx-pane[data-sub="antrian"] .rn-vax-table th:nth-child(7), .vx-pane[data-sub="antrian"] .rn-vax-table td:nth-child(7) { display: none; }
+.vx-pane[data-sub="antrian"] .rn-vax-table td:nth-child(1) { white-space: nowrap; }

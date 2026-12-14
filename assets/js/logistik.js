@@ -205,7 +205,7 @@ function renderPublicShipments(b) {
       <td>${s.wave ? "Gel. " + s.wave : (safe(s.ready_at) || "—")}</td>
       <td>${statusChip(s.status)}</td>
       ${canManage
-        ? `<td><button type="button" class="btn ghost mini" data-receive-ship="${s.id}">Terima</button> <button type="button" class="btn ghost mini" data-aid-files="${s.id}">Lampiran</button><div data-aid-files-result></div></td>`
+        ? `<td><button type="button" class="btn ghost mini" data-receive-ship="${s.id}" data-flow="${s.flow || ""}" data-qty="${s.quantity || ""}" data-unit="${s.unit || ""}">Terima</button> <button type="button" class="btn ghost mini" data-aid-files="${s.id}">Lampiran</button><div data-aid-files-result></div></td>`
         : ""}
     </tr>`).join("");
   panel.hidden = false;
@@ -226,11 +226,32 @@ function renderPublicShipments(b) {
     finally { btn.disabled = false; }
   }));
   body.querySelectorAll("[data-receive-ship]").forEach(btn =>
-    btn.addEventListener("click", () => receivePublicShipment(btn.dataset.receiveShip))
+    btn.addEventListener("click", () => receivePublicShipment(btn.dataset.receiveShip, btn.dataset))
   );
 }
 
-async function receivePublicShipment(aidOffer) {
+async function receivePublicShipment(aidOffer, ds) {
+  ds = ds || {};
+  // owner 14 Des 2026 (temuan simulasi): bantuan yang dijemput armada berjalan sebagai alur distribusi;
+  // dulu tombol ini selalu gagal ("terima melalui flow tersebut"). Kini langsung diterima lewat alurnya.
+  if (ds.flow) {
+    const qtyText = prompt("Jumlah diterima" + (ds.unit ? " (" + ds.unit + ")" : "") + ":", ds.qty || "");
+    if (qtyText === null) return;
+    const qty = Number(String(qtyText).replace(",", "."));
+    if (!(qty > 0)) { alert("Isi jumlah diterima lebih dari 0."); return; }
+    try {
+      await RN_FRAPPE.call("rescue_net.api_logistics.receive_flow_and_update_stock",
+        { flow: ds.flow, received_quantity: qty, received_unit: ds.unit || null, receipt_note: "Diterima di Posko Logistik." },
+        { method: "POST" });
+      await loadBoard();
+    } catch (err) {
+      const m = String((err && err.message) || err || "").replace(/frappe\.exceptions\.\w+:\s*/g, "");
+      alert(/Flow harus berada pada status/.test(m)
+        ? "Kiriman belum ditandai tiba oleh armada. Minta armada memindai \"Tiba\" di menu Pindai Kode QR, lalu terima lagi."
+        : "Gagal menerima kiriman: " + m);
+    }
+    return;
+  }
   if (!confirm("Tandai kiriman ini sudah diterima dan masukkan ke stok?")) return;
   try {
     await RN_FRAPPE.call(
@@ -240,7 +261,7 @@ async function receivePublicShipment(aidOffer) {
     );
     await loadBoard();
   } catch (err) {
-    alert("Gagal menerima kiriman: " + (err && err.message || err));
+    alert("Gagal menerima kiriman: " + String((err && err.message) || err || "").replace(/frappe\.exceptions\.\w+:\s*/g, ""));
   }
 }
 

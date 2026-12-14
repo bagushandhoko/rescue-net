@@ -436,7 +436,7 @@ function renderFlows(items) {
                   type="button"
                   onclick="receiveFlow('${id}')"
                 >
-                  Verify Received
+                  Terima ke Stok
                 </button>
               `
               : "";
@@ -707,7 +707,7 @@ async function receiveFlow(flowId) {
 
   if (!flow) {
     setStatus(
-      "Distribution Flow tidak ditemukan."
+      "Kiriman tidak ditemukan."
     );
 
     return;
@@ -727,14 +727,14 @@ async function receiveFlow(flowId) {
     quantity <= 0
   ) {
     setStatus(
-      "Verify receipt dibatalkan."
+      "Penerimaan dibatalkan."
     );
 
     return;
   }
 
   setStatus(
-    "Verifying received flow..."
+    "Mencatat penerimaan…"
   );
 
   const result =
@@ -955,8 +955,15 @@ document.addEventListener(
 );
 
 
-window.receiveFlow =
-  receiveFlow;
+// owner 14 Des 2026 (temuan simulasi): gagal terima tampil jelas, tanpa awalan teknis
+window.receiveFlow = async function (flowId) {
+  try {
+    await receiveFlow(flowId);
+  } catch (err) {
+    setStatus("Gagal menerima kiriman: " +
+      String((err && err.message) || err || "").replace(/frappe\.exceptions\.\w+:\s*/g, ""));
+  }
+};
 
 
 // owner 2026-11-08: posko tanpa pengelola — pengguna login bisa mengajukan diri jadi petugas (disetujui super admin)

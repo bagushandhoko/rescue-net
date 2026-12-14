@@ -468,7 +468,7 @@
       select.innerHTML = values.map(function (p) {
         var id = typeof p === "string" ? p : (p.name || p.id);
         var known = ((CACHE && CACHE.transporter_poskos) || []).filter(function (t) { return (t.name || t.id) === id; })[0];
-        var label = typeof p === "string" ? ((known && known.title) || p) : (p.title || id);
+        var label = typeof p === "string" ? ((known && known.title) || (ids.viewer.manages_titles || {})[p] || p) : (p.title || id);
         if (type === "organization") label = ids.viewer.org_title || id;
         return '<option value="' + esc(id) + '">' + esc(label) + '</option>';
       }).join("");

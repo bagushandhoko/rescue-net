@@ -90,7 +90,7 @@
 
   /* Permintaan relawan, kebutuhan, dan stok. */
   var URG = { normal: "", urgent: "warning", critical: "danger" };
-  var KIND = { posko: "Menawarkan diri bertugas", transport: "Minta kursi armada / jemputan", akomodasi: "Minta tempat menginap" };
+  var KIND = { posko: "Menawarkan diri bertugas", transport: "Minta kursi armada / jemputan", akomodasi: "Minta tempat menginap", shelter: "Minta menginap di posko shelter" };
   function call(m, a, post) { return window.RN_FRAPPE.call(m, a || {}, post ? { method: "POST" } : undefined); }
   function say(id, t) { var m = $(id); if (m) m.textContent = t || ""; }
 

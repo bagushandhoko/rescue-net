@@ -66,6 +66,16 @@
     });
   }
 
+  var lastProblem = "";
+  // alasan penolakan server dalam bahasa petugas (status mentah -> label)
+  var ST = { planned: "Direncanakan", pickup_claimed: "Penjemputan diambil", assigned_pickup: "Menunggu jemput", dispatched: "Dikirim",
+    in_transit: "Di jalan", arrived_at_posko: "Tiba", partially_received: "Diterima sebagian", received: "Diterima", cancelled: "Batal" };
+  function tolak(reason) {
+    var m = String(reason || "").match(/Transisi (\w+) \S+ (\w+) tidak diperbolehkan/);
+    if (m) return "kiriman masih berstatus \"" + (ST[m[1]] || m[1]) + "\", belum bisa langsung \"" + (ST[m[2]] || m[2]) +
+      "\". Catat langkah sebelumnya dulu (Kirim → Tiba → Terima).";
+    return reason || "transisi tidak valid";
+  }
   async function flush() {
     if (flushing || !window.RN_FRAPPE || navigator.onLine === false) return;
     flushing = true;
@@ -74,14 +84,15 @@
       for (var i = 0; i < q.length; i++) {
         var it = q[i];
         try {
-          var r = await window.RN_FRAPPE.call(API, it.args);
+          // owner 14 Des 2026 (temuan simulasi): dulu tanpa POST -> GET -> Frappe rollback, scan tidak pernah tersimpan
+          var r = await window.RN_FRAPPE.call(API, it.args, { method: "POST" });
           sent++;
-          if (r && r.scan && r.scan.outcome === "rejected") msg("Ditolak: " + (r.reason || "transisi tidak valid"), "err");
+          if (r && r.scan && r.scan.outcome === "rejected") { lastProblem = "Ditolak: " + tolak(r.reason); msg(lastProblem, "err"); }
         } catch (e) {
           var m = String((e && e.message) || e || "");
           // permanent refusals are dropped from the queue; network/auth stay queued
           if (/tidak dapat|tidak ditemukan|tidak dikenal|PermissionError|DoesNotExist/i.test(m)) {
-            msg("Scan dibuang: " + m, "err");
+            lastProblem = "Scan dibuang: " + m.replace(/frappe\.exceptions\.\w+:\s*/g, ""); msg(lastProblem, "err");
           } else {
             it.last_error = /login|403|Session|Guest/i.test(m) ? "perlu login" : "gagal, akan dicoba lagi";
             keep.push(it);
@@ -89,7 +100,7 @@
         }
       }
       save(keep);
-      if (sent && !keep.length) msg("Semua scan terkirim (" + sent + ").", "ok");
+      if (sent && !keep.length && !lastProblem) msg("Semua scan terkirim (" + sent + ").", "ok");
     } finally { flushing = false; renderQueue(); }
   }
 
@@ -105,13 +116,14 @@
       args.received_quantity = qty;
       args.received_unit = ($("#scUnit").value || "").trim() || undefined;
     }
+    lastProblem = "";
     Object.assign(args, await gps());
     var q = load();
     q.push({ scan_type: type, flow: id.flow, trace: id.trace, args: args });
     save(q); renderQueue();
     msg(navigator.onLine === false ? "Tersimpan offline; terkirim saat ada sinyal." : "Mengirim…", "warn");
     await flush();
-    if (!load().length) msg("Tercatat: " + (LABEL[type] || type) + " · " + (id.flow || id.trace), "ok");
+    if (!load().length && !lastProblem) msg("Tercatat: " + (LABEL[type] || type) + " · " + (id.flow || id.trace), "ok");
     $("#scCode").value = "";
   }
 

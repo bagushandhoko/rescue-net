@@ -259,11 +259,18 @@ def _poskos_viewer_context():
     except Exception:
         manages = []
 
+    # owner 14 Des 2026 (temuan simulasi): form booking armada menampilkan kode posko mentah
+    manages_titles = {}
+    if manages:
+        for row in frappe.get_all("RN Posko", filters={"name": ["in", manages]}, fields=["name", "title"]):
+            manages_titles[row.name] = row.title or row.name
+
     return {
         "logged_in": True,
         "org": org_name,
         "org_title": org_title,
         "manages": manages,
+        "manages_titles": manages_titles,
     }
 
 

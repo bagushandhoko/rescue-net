@@ -553,9 +553,36 @@
         notes: form.notes.value.trim(),
       };
 
-      statusMsg("Menyimpan produksi makanan…");
-      await window.RN_FRAPPE.call("rescue_net.api_kitchen.create_production", payload, { method: "POST" });
-      statusMsg("Produksi makanan tersimpan.");
+      var msg = document.getElementById("mealMsg");
+      var btn = form.querySelector("button[type=submit]");
+      function say(text, html) { if (msg) { if (html) msg.innerHTML = text; else msg.textContent = text; } statusMsg(html ? msg.textContent : text); }
+      // Owner 14 Des 2026 (temuan simulasi): jam dulu teks bebas "Siang, 12.00" ditolak server; kini pemilih tanggal-jam.
+      var jam = form.production_time.value.trim();
+      if (jam) payload.production_time = jam.replace("T", " ") + (jam.length === 16 ? ":00" : "");
+      else delete payload.production_time;
+      if (btn) btn.disabled = true;
+      say("Menyimpan produksi makanan…");
+      try {
+        await window.RN_FRAPPE.call("rescue_net.api_kitchen.create_production", payload, { method: "POST" });
+      } catch (err) {
+        var raw = String((err && err.message) || err || "");
+        if (!raw || /^Frappe HTTP/.test(raw)) {
+          try { raw = JSON.parse(JSON.parse((err.payload || {})._server_messages)[0]).message || raw; } catch (_) {}
+        }
+        raw = raw.replace(/^[\w.]*Error:\s*/, "").replace(/frappe\.exceptions\.\w+:\s*/g, "");
+        var stok = raw.match(/Belum ada Stock Observation untuk\s+(.+?)\s*$/);
+        if (stok) {
+          var href = "kelola-posko.html?id=" + encodeURIComponent(payload.posko) + "#kpStock";
+          say("Gagal: stok <b>" + esc(stok[1]) + "</b> belum pernah dicatat di posko ini. Catat stoknya dulu di "
+            + "<a href=\"" + href + "\">Kelola Posko → Stok posko</a>, lalu simpan lagi.", true);
+        } else {
+          say("Gagal menyimpan: " + (raw || "periksa koneksi lalu coba lagi."));
+        }
+        if (btn) btn.disabled = false;
+        return;
+      }
+      if (btn) btn.disabled = false;
+      say("Produksi makanan tersimpan (" + payload.portions + " porsi).");
       form.reset();
       await refreshAll();
     });

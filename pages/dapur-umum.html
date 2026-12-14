@@ -191,7 +191,8 @@
             <input name="portions" type="number" min="1" placeholder="mis. 100" required>
           </label>
           <label>Waktu Produksi
-            <input name="production_time" placeholder="mis. Siang, 12.00">
+            <input name="production_time" type="datetime-local" aria-describedby="mealTimeHint">
+            <small class="rn-muted" id="mealTimeHint">Pilih tanggal &amp; jam. Kosong = sekarang.</small>
           </label>
           <label>Tujuan Distribusi Makanan
             <input name="target_distribution_location" placeholder="mis. Shelter Masjid Al-Ikhlas">
@@ -213,6 +214,7 @@
         <div class="form-actions">
           <button class="btn primary" type="submit">Simpan Produksi</button>
           <button class="btn" type="button" id="refreshKitchen">Refresh</button>
+          <span class="form-message" id="mealMsg" role="status" aria-live="polite"></span>
         </div>
       </form>
     </details>
@@ -254,7 +256,7 @@
 <script src="../assets/js/rn-armada-settings.js?v=orang2-20261213"></script>
 <script src="../assets/js/rn-posko-events-settings.js?v=dua-20261123"></script>
 <script src="../assets/js/rn-posko-settings.js?v=pelacak2-20261213"></script>
-<script src="../assets/js/dapur-umum.js?v=rapi-20261213"></script>
+<script src="../assets/js/dapur-umum.js?v=dapur-20261214"></script>
 <script src="../assets/js/session-role.js?v=pill-20261201"></script>
 <script src="../assets/js/rn-public-header.js?v=arah-20261214"></script>
 <script src="../assets/js/rn-layout-mode.js?v=huruf100-20261111"></script>

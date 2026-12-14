@@ -2,6 +2,7 @@
  {
   "id": "struktur-komando-pdb",
   "instansi": "bnpb",
+  "kelompok": "komando",
   "judul": "Struktur Komando PDB",
   "ringkas": "Struktur organisasi dan penanggung jawab komando penanganan darurat bencana.",
   "sumber_rn": "posko-komando",
@@ -89,6 +90,7 @@
  {
   "id": "status-keadaan-darurat",
   "instansi": "bnpb",
+  "kelompok": "komando",
   "judul": "Status Keadaan Darurat",
   "ringkas": "Penetapan status tingkatan darurat bencana dan penetapan masa berlakunya SK.",
   "sumber_rn": "bencana",
@@ -170,6 +172,7 @@
  {
   "id": "renops-harian",
   "instansi": "bnpb",
+  "kelompok": "komando",
   "judul": "Rencana Operasi (Renops) harian",
   "ringkas": "Dokumen perencanaan taktis harian untuk pelaksanaan penanganan darurat.",
   "sumber_rn": "",
@@ -250,6 +253,7 @@
  {
   "id": "pusdalops",
   "instansi": "bnpb",
+  "kelompok": "data",
   "judul": "Pusdalops 24 jam",
   "ringkas": "Pencatatan aktivitas piket harian, log kejadian, dan eskalasi laporan bencana.",
   "sumber_rn": "laporan",
@@ -329,6 +333,7 @@
  {
   "id": "klaster-nasional",
   "instansi": "bnpb",
+  "kelompok": "koordinasi",
   "judul": "Klaster Nasional",
   "ringkas": "Koordinasi 8 klaster penanganan darurat bencana dan pemenuhan kebutuhan klaster.",
   "sumber_rn": "kebutuhan",
@@ -409,6 +414,7 @@
  {
   "id": "kaji-cepat",
   "instansi": "bnpb",
+  "kelompok": "data",
   "judul": "Kaji Cepat (Rapid Assessment)",
   "ringkas": "Formulir kaji cepat Tim Reaksi Cepat (TRC) untuk penilaian kebutuhan awal 72 jam.",
   "sumber_rn": "kebutuhan",
@@ -490,6 +496,7 @@
  {
   "id": "data-korban",
   "instansi": "bnpb",
+  "kelompok": "data",
   "judul": "Data Korban baku",
   "ringkas": "Data terpilah korban jiwa dan pengungsi sesuai standar DIBI BNPB. Daftar = angka agregat RN; data per orang dicatat di formulir (RAHASIA).",
   "sumber_rn": "korban",
@@ -584,6 +591,7 @@
  {
   "id": "sitrep-bnpb",
   "instansi": "bnpb",
+  "kelompok": "data",
   "judul": "SITREP baku BNPB",
   "ringkas": "Laporan situasi harian resmi bernomor untuk kebutuhan pelaporan eksekutif.",
   "sumber_rn": "sitrep",
@@ -659,6 +667,7 @@
  {
   "id": "dana-siap-pakai",
   "instansi": "bnpb",
+  "kelompok": "sumberdaya",
   "judul": "Dana Siap Pakai (DSP)",
   "ringkas": "Pengelolaan usulan, persetujuan, dan pertanggungjawaban penggunaan Dana Siap Pakai.",
   "sumber_rn": "",
@@ -746,6 +755,7 @@
  {
   "id": "buffer-stock",
   "instansi": "bnpb",
+  "kelompok": "sumberdaya",
   "judul": "Gudang & Buffer Stock",
   "ringkas": "Manajemen persediaan logistik dan peralatan bantuan bencana di gudang BNPB/BPBD.",
   "sumber_rn": "posko-logistik",
@@ -830,6 +840,7 @@
  {
   "id": "peringatan-dini",
   "instansi": "bnpb",
+  "kelompok": "data",
   "judul": "Peringatan Dini",
   "ringkas": "Integrasi informasi peringatan dini bencana dari BMKG dan pemetaan risiko InaRISK.",
   "sumber_rn": "bmkg",
@@ -931,6 +942,7 @@
  {
   "id": "jitupasna-r3p",
   "instansi": "bnpb",
+  "kelompok": "data",
   "judul": "Jitupasna & R3P (Recovery)",
   "ringkas": "Kajian kebutuhan Recovery dan rencana aksi rehabilitasi serta rekonstruksi.",
   "sumber_rn": "recovery",
@@ -1008,6 +1020,7 @@
  {
   "id": "komando-kendali-satgas",
   "instansi": "tni",
+  "kelompok": "komando",
   "judul": "Komando & Kendali Satgas",
   "ringkas": "Data struktur organisasi TNI beserta nama komandan dan kontaknya.",
   "sumber_rn": "",
@@ -1089,6 +1102,7 @@
  {
   "id": "opord",
   "instansi": "tni",
+  "kelompok": "komando",
   "judul": "Perintah Operasi (OPORD) & Perintah Harian",
   "ringkas": "Dokumentasi perintah operasi dan harian dalam format 5 paragraf standar.",
   "sumber_rn": "",
@@ -1185,6 +1199,7 @@
  {
   "id": "pergeseran-bko",
   "instansi": "tni",
+  "kelompok": "personel",
   "judul": "Pergeseran Pasukan & BKO",
   "ringkas": "Catatan pengiriman satuan TNI dan status Bawah Kendali Operasi (BKO).",
   "sumber_rn": "penempatan",
@@ -1260,6 +1275,7 @@
  {
   "id": "kesiapan-satuan",
   "instansi": "tni",
+  "kelompok": "personel",
   "judul": "Kesiapan Satuan",
   "ringkas": "Status kesiapsiagaan satuan, personel, alat, dan waktu reaksi.",
   "sumber_rn": "",
@@ -1333,6 +1349,7 @@
  {
   "id": "alut-alat-berat",
   "instansi": "tni",
+  "kelompok": "sumberdaya",
   "judul": "Alut & Alat Berat",
   "ringkas": "Daftar alat utama (helikopter, pesawat angkut, KRI, truk) dan alat zeni beserta status dan lokasinya.",
   "sumber_rn": "alat",
@@ -1405,6 +1422,7 @@
  {
   "id": "angkutan-udara-laut",
   "instansi": "tni",
+  "kelompok": "sumberdaya",
   "judul": "Angkutan Udara & Laut",
   "ringkas": "Pencatatan sorti angkutan udara/laut, manifest, dan tujuan.",
   "sumber_rn": "armada",
@@ -1474,6 +1492,7 @@
  {
   "id": "zeni-akses",
   "instansi": "tni",
+  "kelompok": "layanan",
   "judul": "Zeni & Pembukaan Akses",
   "ringkas": "Data pekerjaan zeni TNI: jembatan, pembersihan jalan, air bersih, dan akses.",
   "sumber_rn": "akses",
@@ -1545,6 +1564,7 @@
  {
   "id": "sar-militer",
   "instansi": "tni",
+  "kelompok": "layanan",
   "judul": "SAR Militer",
   "ringkas": "Rekapitulasi operasi SAR militer berupa sektor, tim dan hasil pencarian.",
   "sumber_rn": "pencarian",
@@ -1610,6 +1630,7 @@
  {
   "id": "kesehatan-lapangan",
   "instansi": "tni",
+  "kelompok": "layanan",
   "judul": "Kesehatan Lapangan",
   "ringkas": "Pendataan rumah sakit lapangan, Satkes, dan pasien yang dirujuk.",
   "sumber_rn": "medis",
@@ -1678,6 +1699,7 @@
  {
   "id": "lapisan-peta-terbatas",
   "instansi": "tni",
+  "kelompok": "data",
   "judul": "Lapisan Peta Terbatas",
   "ringkas": "Tampilan lapisan peta khusus TNI seperti posisi satuan dan zona aman.",
   "sumber_rn": "",
@@ -1750,6 +1772,7 @@
  {
   "id": "pengamanan-wilayah",
   "instansi": "tni",
+  "kelompok": "komando",
   "judul": "Pengamanan Wilayah & Lalu Lintas (POLRI)",
   "ringkas": "Pengamanan posko, gudang, jalur distribusi, dan pengaturan lalu lintas di wilayah bencana.",
   "sumber_rn": "akses",
@@ -1828,6 +1851,7 @@
  {
   "id": "identifikasi-dvi",
   "instansi": "tni",
+  "kelompok": "data",
   "judul": "Identifikasi Korban (DVI POLRI)",
   "ringkas": "Rekap proses identifikasi korban meninggal oleh tim DVI: jumlah kantong jenazah, teridentifikasi, diserahkan ke keluarga (tanpa data pribadi).",
   "sumber_rn": "pencarian",
@@ -1894,6 +1918,7 @@
  {
   "id": "satgana-relawan",
   "instansi": "pmi",
+  "kelompok": "personel",
   "judul": "Satgana & Pengerahan Relawan",
   "ringkas": "Manajemen pengerahan KSR/TSR/SIBAT, shift, dan asal markas.",
   "sumber_rn": "relawan-rn",
@@ -1992,6 +2017,7 @@
  {
   "id": "asesmen-cepat-pmi",
   "instansi": "pmi",
+  "kelompok": "data",
   "judul": "Asesmen Cepat PMI",
   "ringkas": "Pendataan kebutuhan 24-72 jam pertama di lokasi bencana.",
   "sumber_rn": "kebutuhan",
@@ -2067,6 +2093,7 @@
  {
   "id": "kesehatan-ambulans",
   "instansi": "pmi",
+  "kelompok": "layanan",
   "judul": "Layanan Kesehatan & Ambulans",
   "ringkas": "Pendataan pos kesehatan, ambulans, pasien, dan rujukan.",
   "sumber_rn": "medis",
@@ -2148,6 +2175,7 @@
  {
   "id": "donor-darah",
   "instansi": "pmi",
+  "kelompok": "layanan",
   "judul": "Donor Darah (UDD)",
   "ringkas": "Manajemen stok darah, permintaan rumah sakit, dan mobil unit.",
   "sumber_rn": "",
@@ -2222,6 +2250,7 @@
  {
   "id": "dukungan-psikososial",
   "instansi": "pmi",
+  "kelompok": "layanan",
   "judul": "Dukungan Psikososial (PSP)",
   "ringkas": "Pendataan sesi dan penerima layanan psikososial.",
   "sumber_rn": "",
@@ -2301,6 +2330,7 @@
  {
   "id": "rfl",
   "instansi": "pmi",
+  "kelompok": "data",
   "judul": "Pemulihan Hubungan Keluarga (RFL)",
   "ringkas": "Proses pencarian orang hilang dan reunifikasi keluarga.",
   "sumber_rn": "pencarian",
@@ -2385,6 +2415,7 @@
  {
   "id": "wash",
   "instansi": "pmi",
+  "kelompok": "layanan",
   "judul": "Air & Sanitasi (WASH)",
   "ringkas": "Pendataan distribusi air, toilet darurat, dan promosi kebersihan.",
   "sumber_rn": "",
@@ -2453,6 +2484,7 @@
  {
   "id": "shelter-paket-bantuan",
   "instansi": "pmi",
+  "kelompok": "layanan",
   "judul": "Shelter & Paket Bantuan",
   "ringkas": "Distribusi tenda, hygiene kit, dan paket keluarga untuk penyintas.",
   "sumber_rn": "shelter",
@@ -2529,6 +2561,7 @@
  {
   "id": "gudang-regional-pmi",
   "instansi": "pmi",
+  "kelompok": "sumberdaya",
   "judul": "Gudang Regional PMI",
   "ringkas": "Manajemen stok, keluar masuk barang, dan mutasi antar markas.",
   "sumber_rn": "posko-logistik",
@@ -2606,6 +2639,7 @@
  {
   "id": "mitra-gerakan",
   "instansi": "pmi",
+  "kelompok": "koordinasi",
   "judul": "Mitra Gerakan",
   "ringkas": "Pendataan IFRC/ICRC/PNS mitra dan bantuan yang masuk.",
   "sumber_rn": "donor",
@@ -2672,6 +2706,7 @@
  {
   "id": "dukungan-sumber-daya-kl",
   "instansi": "kementerian",
+  "kelompok": "sumberdaya",
   "judul": "Dukungan Sumber Daya K/L",
   "ringkas": "Pengerahan personel, peralatan, dan bantuan dari Kementerian/Lembaga ke daerah bencana.",
   "sumber_rn": "kebutuhan",
@@ -2756,6 +2791,7 @@
  {
   "id": "kebijakan-regulasi-darurat",
   "instansi": "kementerian",
+  "kelompok": "koordinasi",
   "judul": "Kebijakan & Regulasi Darurat",
   "ringkas": "Surat edaran, keputusan menteri, relaksasi aturan, dan kebijakan khusus selama status darurat.",
   "sumber_rn": "bencana",
@@ -2829,6 +2865,7 @@
  {
   "id": "pendampingan-klaster-kl",
   "instansi": "kementerian",
+  "kelompok": "koordinasi",
   "judul": "Pendampingan Klaster oleh K/L",
   "ringkas": "Kegiatan Kementerian/Lembaga pengampu klaster: kunjungan, bantuan teknis, dan tindak lanjut di daerah.",
   "sumber_rn": "sitrep",
@@ -2905,6 +2942,7 @@
  {
   "id": "rapat-koordinasi",
   "instansi": "bersama",
+  "kelompok": "koordinasi",
   "judul": "Rapat Koordinasi & Keputusan",
   "ringkas": "Catatan agenda, notulen, dan tindak lanjut hasil rapat lintas instansi.",
   "sumber_rn": "",
@@ -2983,6 +3021,7 @@
  {
   "id": "bantuan-antarinstansi",
   "instansi": "bersama",
+  "kelompok": "koordinasi",
   "judul": "Permintaan Bantuan Antarinstansi",
   "ringkas": "Permintaan dukungan resmi ke instansi lain. Instansi tujuan menerima permintaan di menunya, lalu menyetujui, menolak, atau mengabarkan pengiriman.",
   "sumber_rn": "",
@@ -3074,6 +3113,7 @@
  {
   "id": "klasifikasi-informasi",
   "instansi": "bersama",
+  "kelompok": "koordinasi",
   "judul": "Klasifikasi Informasi",
   "ringkas": "Penandaan klasifikasi keamanan informasi untuk setiap catatan.",
   "sumber_rn": "",
@@ -3151,6 +3191,7 @@
  {
   "id": "komunikasi",
   "instansi": "bersama",
+  "kelompok": "koordinasi",
   "judul": "Komunikasi",
   "ringkas": "Daftar frekuensi radio, nomor telepon satelit, dan kanal komunikasi darurat.",
   "sumber_rn": "komunikasi",
@@ -3223,6 +3264,7 @@
  {
   "id": "anggaran-btt",
   "instansi": "pemda",
+  "kelompok": "sumberdaya",
   "judul": "Anggaran Belanja Tidak Terduga (BTT)",
   "ringkas": "Alokasi dan realisasi BTT/APBD serta dana pendukung untuk penanganan darurat.",
   "sumber_rn": "",
@@ -3302,6 +3344,7 @@
  {
   "id": "tugas-perangkat-daerah",
   "instansi": "pemda",
+  "kelompok": "personel",
   "judul": "Pembagian Tugas Perangkat Daerah",
   "ringkas": "Tugas tiap dinas/OPD per klaster penanganan, penanggung jawab, target, dan kendala.",
   "sumber_rn": "",
@@ -3397,6 +3440,7 @@
  {
   "id": "rekap-pengungsi-desa",
   "instansi": "pemda",
+  "kelompok": "layanan",
   "judul": "Rekap Pengungsi per Desa",
   "ringkas": "Jumlah KK dan jiwa pengungsi per desa dan lokasi pengungsian, termasuk kelompok rentan (tanpa data pribadi).",
   "sumber_rn": "pengungsi-desa",
@@ -3491,6 +3535,7 @@
  {
   "id": "layanan-dasar-daerah",
   "instansi": "pemda",
+  "kelompok": "layanan",
   "judul": "Status Layanan Dasar Daerah",
   "ringkas": "Kondisi jalan, jembatan, listrik, air bersih, telekomunikasi, sekolah, dan faskes beserta perkiraan pulih.",
   "sumber_rn": "akses",
@@ -3572,6 +3617,7 @@
  {
   "id": "dapur-umum-daerah",
   "instansi": "pemda",
+  "kelompok": "layanan",
   "judul": "Dapur Umum & Permakanan",
   "ringkas": "Produksi porsi dan jiwa yang dilayani dapur umum (Dinsos/Tagana/PMI) per hari.",
   "sumber_rn": "dapur",

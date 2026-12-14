@@ -338,3 +338,47 @@ def archive_record(name, organization=None):
     doc.updated_by_account = actor.name
     doc.save(ignore_permissions=True)
     return {"name": doc.name, "status": doc.status}
+
+
+# Struktur menu DMS bagian B (owner 14 Des 2026): "grouping posko yang dibuka ke publik". Baca saja; saklar
+# Publik/Tertutup tetap lewat api_privacy.update_posko (cek izin + alur persetujuan pusat ada di sana).
+_POSKO_FIELDS = ("name", "title", "posko_type", "operational_status", "disaster_event", "address",
+                 "rn_fn_logistics", "rn_fn_shelter", "rn_fn_kitchen", "public_detail", "public_participation",
+                 "accept_volunteers", "accept_goods", "accept_donations", "accept_partners",
+                 "public_service_access", "public_verified_badge", "modified")
+
+
+@frappe.whitelist(methods=["GET"])
+def org_public_poskos(organization=None):
+    """Posko milik organisasi tertutup pemanggil + status publik efektif, untuk halaman Posko & Aktivitas Publik."""
+    from rescue_net.access_policy import can_manage_posko, public_posko_allowed
+
+    actor = rn_actor()
+    org, _template, manager, role = _org_context(actor, organization)
+    rows = frappe.get_all("RN Posko", filters={"organization": org.name}, fields=list(_POSKO_FIELDS),
+                          order_by="title asc", limit_page_length=300)
+    events = {}
+    for ev in {r.disaster_event for r in rows if r.disaster_event}:
+        events[ev] = frappe.db.get_value("RN Disaster Event", ev, "title") or ev
+    poskos = []
+    for r in rows:
+        functions = [k for k, f in (("logistics", "rn_fn_logistics"), ("shelter", "rn_fn_shelter"),
+                                    ("kitchen", "rn_fn_kitchen")) if cint(r.get(f))]
+        poskos.append({
+            "posko": r.name, "title": r.title or r.name, "posko_type": r.posko_type or "",
+            "functions": functions, "status": r.operational_status or "", "address": r.address or "",
+            "disaster_event": r.disaster_event or "", "event_title": events.get(r.disaster_event, ""),
+            "public_detail": r.public_detail or "inherit", "publik": bool(public_posko_allowed(r.name)),
+            "public_participation": cint(r.public_participation), "accept_volunteers": cint(r.accept_volunteers),
+            "accept_goods": cint(r.accept_goods), "accept_donations": cint(r.accept_donations),
+            "accept_partners": cint(r.accept_partners), "public_service_access": cint(r.public_service_access),
+            "verified": cint(r.public_verified_badge), "updated": str(r.modified or ""),
+            "can_manage": bool(manager or can_manage_posko(actor, r.name)),
+        })
+    return {
+        "organization": org.name,
+        "org_title": _org_title(org.name),
+        "allow_public_choice": cint(frappe.db.get_value("RN Organization", org.name, "allow_posko_public_choice")),
+        "org_manager": bool(manager or role in MANAGER_ROLES),
+        "poskos": poskos,
+    }

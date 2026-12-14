@@ -319,5 +319,17 @@
     } };
   };
   adapters.RN.myOrganizations = () => read("api_org_profile.my_operation_template");
+  // Struktur menu DMS bagian B (owner 14 Des 2026): posko instansi + upaya publik di lokasi bencana.
+  adapters.RN.orgPublicPoskos = () => read("api_dms.org_public_poskos");
+  adapters.RN.setPoskoPublic = (p, publik) => post("api_privacy.update_posko", {
+    posko: p.posko, public_detail: publik ? "public" : "private",
+    public_participation: p.public_participation ? 1 : 0, accept_volunteers: p.accept_volunteers ? 1 : 0,
+    accept_goods: p.accept_goods ? 1 : 0, accept_donations: p.accept_donations ? 1 : 0,
+    accept_partners: p.accept_partners ? 1 : 0, public_service_access: p.public_service_access ? 1 : 0
+  });
+  adapters.RN.publicEfforts = async () => {
+    const event = await currentEvent();
+    return { event, points: event ? await eventPoints(event) : [] };
+  };
   window.RNEdisiData = adapters.RN;
 })();

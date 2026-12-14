@@ -216,3 +216,57 @@ class TestDMSTahap1(RNTestCase):
                 dms.respond_request(saved["name"], "Disetujui")
         with as_guest(), self.assertRaises(frappe.ValidationError):
             dms.respond_request(saved["name"], "Disetujui")
+
+
+class TestDMSOrgPublicPoskos(RNTestCase):
+    """Struktur menu DMS bagian B (owner 14 Des 2026): posko instansi + status publik, hanya anggota."""
+
+    def test_member_sees_own_poskos_with_public_status(self):
+        from rescue_net.tests.factories import make_posko
+
+        org = _org("bnpb")
+        frappe.db.set_value("RN Organization", org.name, "allow_posko_public_choice", 1)
+        open_p = make_posko(org=org, posko_type="kitchen", public_detail="public", public_participation=1)
+        closed_p = make_posko(org=org, posko_type="medical", public_detail="private")
+        pmi = _org("pmi")
+        frappe.db.set_value("RN Organization", pmi.name, "allow_posko_public_choice", 1)
+        other = make_posko(org=pmi, public_detail="public")
+        user = make_actor(org=org)
+        with as_user(user.user):
+            r = dms.org_public_poskos(organization=org.name)
+        by = {p["posko"]: p for p in r["poskos"]}
+        self.assertEqual(set(by), {open_p.name, closed_p.name})
+        self.assertNotIn(other.name, by)
+        self.assertTrue(by[open_p.name]["publik"])
+        self.assertFalse(by[closed_p.name]["publik"])
+        self.assertEqual(by[open_p.name]["public_participation"], 1)
+        self.assertFalse(by[open_p.name]["can_manage"])  # anggota biasa tanpa penugasan posko
+        self.assertFalse(r["org_manager"])
+        self.assertEqual(r["allow_public_choice"], 1)
+
+    def test_org_off_means_not_public(self):
+        from rescue_net.tests.factories import make_posko
+
+        org = _org("bnpb")
+        frappe.db.set_value("RN Organization", org.name, "allow_posko_public_choice", 1)
+        p = make_posko(org=org, public_detail="public")
+        # pusat lalu mematikan pilihan publik: posko lama yang "public" tidak lagi tampil ke publik
+        frappe.db.set_value("RN Organization", org.name, "allow_posko_public_choice", 0)
+        user = make_actor(org=org, org_role="owner")
+        with as_user(user.user):
+            r = dms.org_public_poskos(organization=org.name)
+        self.assertFalse(r["poskos"][0]["publik"])
+        self.assertTrue(r["org_manager"])
+        self.assertEqual(r["poskos"][0]["posko"], p.name)
+
+    def test_guest_outsider_and_open_org_rejected(self):
+        org = _org("bnpb")
+        with as_guest(), self.assertRaises(frappe.ValidationError):
+            dms.org_public_poskos(organization=org.name)
+        outsider = make_actor(org=_org("pmi"))
+        with as_user(outsider.user), self.assertRaises(frappe.PermissionError):
+            dms.org_public_poskos(organization=org.name)
+        open_org = _org("bnpb", privacy="open")
+        member = make_actor(org=open_org)
+        with as_user(member.user), self.assertRaises(frappe.PermissionError):
+            dms.org_public_poskos(organization=open_org.name)

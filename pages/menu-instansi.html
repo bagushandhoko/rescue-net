@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Menu Instansi · Rescue-Net</title>
-  <link rel="stylesheet" href="../assets/css/rn-dms-module.css?v=dms-20261214">
+  <link rel="stylesheet" href="../assets/css/rn-dms-module.css?v=dms-20261214b">
 </head>
 <body class="dms-module">
   <main class="dms-module-main">
@@ -21,11 +21,17 @@
       <div class="dms-mi-angka" data-mi-angka hidden></div>
       <p><small data-mi-angka-sumber></small></p>
     </section>
+    <section class="dms-module-panel dms-mi-publik" data-mi-publik>
+      <h2>B. Posko &amp; Aktivitas Publik</h2>
+      <p>Posko instansi yang dibuka ke masyarakat (dikelompokkan per layanan, saklar Publik/Tertutup) dan pantauan upaya publik lain di lokasi bencana: komunitas, relawan, dan posko organisasi lain dari Rescue-Net.</p>
+      <p><a class="dms-mi-tombol" href="posko-publik.html">Buka Posko &amp; Aktivitas Publik</a></p>
+      <p><small>Label TERBUKA pada menu di bawah artinya boleh dilihat instansi lain, bukan tampil ke masyarakat.</small></p>
+    </section>
     <div data-mi-groups></div>
   </main>
   <script>window.RN_DMS_STRICT = true;</script>
-  <script src="../assets/js/rn-dms-menus.js?v=dms-org-20261214"></script>
-  <script src="../assets/js/rn-edisi-data.js?v=dms-org-20261214b"></script>
+  <script src="../assets/js/rn-dms-menus.js?v=dms-org-20261214b"></script>
+  <script src="../assets/js/rn-edisi-data.js?v=dms-org-20261214c"></script>
   <script>
   (async () => {
     "use strict";
@@ -91,14 +97,32 @@
       if (selection.managed && selection.value === "umum") {
         status.textContent += " Menu khusus BNPB/TNI/PMI hanya untuk organisasi Tertutup; pemilik organisasi dapat mengganti template.";
       }
-      for (const inst of [selection.value, "bersama"]) {
-        const items = list.filter((m) => (inst === "bersama") === (m.instansi === "bersama"));
+      // Owner 14 Des 2026: struktur menu DMS = A. Pengelolaan Aktivitas Organisasi (kelompok di bawah),
+      // B. Posko & Aktivitas Publik (posko-publik.html). Kartu dikelompokkan per "kelompok" katalog.
+      const KELOMPOK = [
+        ["komando", "Komando & Rencana", "Status darurat, struktur komando, rencana operasi harian."],
+        ["personel", "Personel & Penugasan", "Relawan/personel, penempatan (BKO), kesiapan, tugas perangkat."],
+        ["layanan", "Operasi & Layanan Lapangan", "Catatan internal layanan lapangan; posko yang dibuka ke publik dikelola di bagian B."],
+        ["sumberdaya", "Sumber Daya & Anggaran", "Gudang, stok, armada, alat berat, dana."],
+        ["data", "Data & Laporan", "Pusdalops, kaji cepat, data korban, SITREP, pemulihan."],
+        ["koordinasi", "Koordinasi Antarinstansi", "Rapat, permintaan bantuan antarinstansi, klaster, komunikasi."]
+      ];
+      const judulA = document.createElement("h2");
+      judulA.className = "dms-mi-bagian";
+      judulA.textContent = "A. Pengelolaan Aktivitas Organisasi";
+      groups.append(judulA);
+      for (const [key, judul, ket] of KELOMPOK) {
+        const items = list.filter((m) => (m.kelompok || "koordinasi") === key);
         if (!items.length) continue;
         const section = document.createElement("section");
         section.className = "dms-module-panel";
+        section.dataset.kelompok = key;
         const h = document.createElement("h2");
-        h.textContent = labels[inst];
-        section.append(h);
+        h.textContent = judul;
+        const p = document.createElement("p");
+        p.className = "dms-mi-ket";
+        p.textContent = ket;
+        section.append(h, p);
         const grid = document.createElement("div");
         grid.className = "dms-mi-grid";
         for (const m of items) {

@@ -78,3 +78,27 @@ html.rn-dms-tema .dms-classification[data-level="TERBUKA"] { color: #166534 !imp
 .dms-mi-tile { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid rgba(127,140,155,.4); border-radius: 10px; }
 .dms-mi-tile b { font-size: 1.4rem; line-height: 1.2; }
 .dms-mi-tile span { font-size: .82rem; line-height: 1.3; }
+/* Struktur menu DMS A/B (owner 14 Des 2026) */
+.dms-mi-bagian { margin: 22px 0 8px; font-size: 1.25rem; }
+.dms-mi-ket { margin: -4px 0 10px; font-size: .88rem; opacity: .85; }
+.dms-mi-publik { border-left: 4px solid #f59e0b; }
+.dms-module a.dms-mi-tombol { display: inline-block; padding: 9px 16px; border-radius: 8px; background: #f59e0b; color: #111a24;
+  font-weight: 700; text-decoration: none; min-height: 44px; box-sizing: border-box; line-height: 26px; }
+.dms-module a.dms-mi-tombol:hover, .dms-module a.dms-mi-tombol:focus-visible { background: #fbbf24; }
+/* Posko & Aktivitas Publik */
+.dms-pp-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.dms-pp-tabs button { min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(127,140,155,.5); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.dms-pp-tabs button[aria-selected="true"] { background: #f59e0b; color: #111a24; border-color: #f59e0b; font-weight: 700; }
+.dms-pp-kel { margin: 0 0 14px; }
+.dms-pp-kel h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.dms-pp-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px 12px; margin: 0 0 8px;
+  border: 1px solid rgba(127,140,155,.4); border-radius: 10px; }
+.dms-pp-row small { display: block; opacity: .85; font-size: .84rem; line-height: 1.4; }
+.dms-pp-status { font-size: .78rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.dms-pp-status[data-publik="1"] { color: #9be3b4; border-color: #4f8f66; }
+.dms-pp-status[data-publik="0"] { color: #fca5a5; border-color: #b45454; }
+html.rn-dms-tema .dms-pp-status[data-publik="1"] { color: #166534 !important; background: #f0fdf4 !important; border-color: #86efac !important; }
+html.rn-dms-tema .dms-pp-status[data-publik="0"] { color: #991b1b !important; background: #fef2f2 !important; border-color: #fca5a5 !important; }
+.dms-pp-aksi { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.dms-pp-aksi a, .dms-pp-aksi button { min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(127,140,155,.5);
+  background: transparent; color: inherit; font: inherit; font-size: .88rem; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; }

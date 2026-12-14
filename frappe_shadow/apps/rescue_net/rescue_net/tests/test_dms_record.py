@@ -270,3 +270,90 @@ class TestDMSOrgPublicPoskos(RNTestCase):
         member = make_actor(org=open_org)
         with as_user(member.user), self.assertRaises(frappe.PermissionError):
             dms.org_public_poskos(organization=open_org.name)
+
+
+class TestDMSPoskoMenu(RNTestCase):
+    """Struktur menu DMS bagian C (owner 14 Des 2026): menu per posko C1-C7 + aktivitas publik C8."""
+
+    def _world(self):
+        from rescue_net.tests.factories import _insert, make_event, make_posko
+
+        org = _org("bnpb")
+        frappe.db.set_value("RN Organization", org.name, "allow_posko_public_choice", 1)
+        ev = make_event()
+        p = make_posko(event=ev, org=org, posko_type="shelter", public_detail="public", public_participation=1,
+                       accept_volunteers=1, public_service_access=1, officer_in_charge_phone="6281100000001",
+                       public_not_needed="Pakaian bekas")
+        _insert("RN Logistic Need", title="Air", item_name="Air mineral", posko=p.name, disaster_event=ev.name,
+                quantity=10, unit="dus", urgency="critical", need_status="open")
+        done = _insert("RN Logistic Need", title="Beras", item_name="Beras", posko=p.name, disaster_event=ev.name,
+                       quantity=5, unit="karung", urgency="normal")
+        frappe.db.set_value("RN Logistic Need", done.name, "need_status", "fulfilled")
+        rep = _insert("RN Community Report", title="Atap bocor", disaster_event=ev.name, posko=p.name,
+                      reporter_name="Pelapor Sentinel", reporter_phone="081299990000", description="uji")
+        # tanggapan posko: lewati validasi penulis (dites di test_reports), cukup barisnya ada
+        frappe.get_doc({"doctype": "RN Community Report Update", "report": rep.name, "update_type": "info",
+                        "body": "Tim menuju lokasi", "posted_at": frappe.utils.now_datetime()}).db_insert()
+        return org, ev, p
+
+    def test_member_reads_menu_without_reporter_identity(self):
+        org, ev, p = self._world()
+        user = make_actor(org=org)
+        with as_user(user.user):
+            r = dms.org_posko_menu(p.name, organization=org.name)
+        self.assertEqual(r["info"]["contact"], "6281100000001")
+        self.assertEqual(r["kebutuhan"]["open_count"], 1)
+        self.assertEqual(r["kebutuhan"]["urgent_count"], 1)
+        self.assertEqual(r["kebutuhan"]["not_needed"], "Pakaian bekas")
+        self.assertFalse(r["kebutuhan"]["can_edit_notes"])  # anggota biasa tanpa penugasan posko
+        self.assertEqual(r["relawan"]["accept_volunteers"], 1)
+        self.assertEqual(r["pengumuman"]["event"]["event"], ev.name)
+        self.assertEqual(r["laporan"]["total"], 1)
+        self.assertEqual(r["laporan"]["items"][0]["reply"]["body"], "Tim menuju lokasi")
+        blob = json.dumps(r, default=str)
+        self.assertNotIn("Pelapor Sentinel", blob)
+        self.assertNotIn("081299990000", blob)
+
+    def test_early_warning_for_this_posko(self):
+        org, _ev, p = self._world()
+        from rescue_net.tests.factories import _insert
+
+        now = frappe.utils.now_datetime()
+        _insert("RN Early Warning", source="BMKG", identifier="uji-" + p.name, kind="earthquake", severity="high",
+                title="Gempa M5.8 uji", issued_at=now, expires_at=frappe.utils.add_days(now, 1), status="new",
+                nearby_poskos=json.dumps([{"posko": p.name, "title": p.title, "km": 12.5}], ensure_ascii=False))
+        user = make_actor(org=org, org_role="owner")
+        with as_user(user.user):
+            r = dms.org_posko_menu(p.name, organization=org.name)
+        self.assertEqual([w["title"] for w in r["pengumuman"]["warnings"]], ["Gempa M5.8 uji"])
+        self.assertEqual(r["pengumuman"]["warnings"][0]["km"], 12.5)
+        self.assertTrue(r["kebutuhan"]["can_edit_notes"])
+        self.assertTrue(r["can_manage"])
+
+    def test_other_org_posko_and_guest_rejected(self):
+        org, _ev, p = self._world()
+        outsider = make_actor(org=_org("pmi"))
+        with as_user(outsider.user), self.assertRaises(frappe.PermissionError):
+            dms.org_posko_menu(p.name)
+        pmi = _org("pmi")
+        member = make_actor(org=pmi)
+        with as_user(member.user), self.assertRaises(frappe.PermissionError):
+            dms.org_posko_menu(p.name, organization=pmi.name)
+        with as_guest(), self.assertRaises(frappe.ValidationError):
+            dms.org_posko_menu(p.name)
+
+    def test_public_activities_only_own_org(self):
+        from rescue_net.tests.factories import _insert, make_posko
+
+        org, ev, p = self._world()
+        _insert("RN Distribution Round", title="Putaran 1", posko=p.name, disaster_event=ev.name, round_status="open",
+                opens_at=frappe.utils.now_datetime())
+        pmi = _org("pmi")
+        q = make_posko(event=ev, org=pmi)
+        _insert("RN Distribution Round", title="Putaran PMI", posko=q.name, disaster_event=ev.name, round_status="open",
+                opens_at=frappe.utils.now_datetime())
+        user = make_actor(org=org)
+        with as_user(user.user):
+            r = dms.org_public_activities(organization=org.name)
+        self.assertEqual([d["title"] for d in r["distribusi"]], ["Putaran 1"])
+        self.assertIn("sosialisasi/edukasi", r["belum_ada_data"])

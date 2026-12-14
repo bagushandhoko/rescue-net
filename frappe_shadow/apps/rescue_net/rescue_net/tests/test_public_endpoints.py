@@ -51,6 +51,10 @@ GUEST_ENDPOINTS = {
     "api_ai.ai_providers", "api_ai.public_active_disasters", "api_ai.public_context", "api_ai.public_map_context",
     "api_auth.register", "api_auth.session_info", "api_auth.social_login_url",
     "api_auth.account_status",  # reviewed 2026-11-12: guest gets only {"logged_in": False}
+    # reviewed 2026-12-14 (Ming Ming): lupa password. Keduanya POST + rate_limit 10/jam, jawaban hanya {ok, message}.
+    # lupa_password: "Email tidak terdaftar" sengaja (owner 2026-12-01); kunci hanya dikirim ke email, disimpan sha256.
+    # reset_password_key: butuh kunci rahasia 1 jam sekali pakai dari email; tidak mengembalikan data akun (test_lupa_password).
+    "api_auth.lupa_password", "api_auth.reset_password_key",
     # reviewed 2026-11-24 (Ming Ming): login Google DMS. google_url -> hanya URL Google + cookie nonce acak;
     # start -> selalu redirect ke DMS_ORIGIN (bukan open redirect), tamu dapat sso_error; claim -> butuh tiket
     # sekali pakai 120 dtk + cookie nonce peramban yang sama. Ketiganya dibatasi rate_limit.
@@ -137,6 +141,7 @@ NOT_SWEPT = {
     "api_saran.submit_suggestion", "api_saran.support_suggestion",
     "api_files.file",  # needs a file url; covered by test_api_files
     "api_auth.dms_sso_google_url", "api_auth.dms_sso_start", "api_auth.dms_sso_claim",  # cookie/redirect/tiket: test_dms_sso
+    "api_auth.lupa_password", "api_auth.reset_password_key",  # menulis kunci/password: test_lupa_password
 }
 
 SECRETS = {

@@ -331,5 +331,20 @@
     const event = await currentEvent();
     return { event, points: event ? await eventPoints(event) : [] };
   };
+  // Bagian C (owner 14 Des 2026): menu per posko C1-C7 + aktivitas publik non-posko C8.
+  adapters.RN.orgPoskoMenu = (posko) => read("api_dms.org_posko_menu", { posko });
+  adapters.RN.orgPublicActivities = () => read("api_dms.org_public_activities");
+  adapters.RN.setPublicNotes = (posko, notNeeded, packaging) => post("api_public_needs.set_public_notes", {
+    posko, not_needed: notNeeded || "", not_accepted_packaging: packaging || ""
+  });
+  // Ubah satu saklar (relawan/layanan warga) tanpa mengubah status publik posko.
+  adapters.RN.setPoskoFlags = (m, changes) => {
+    const cur = { public_participation: m.relawan.public_participation, accept_volunteers: m.relawan.accept_volunteers,
+      accept_goods: m.kebutuhan.accept_goods, accept_donations: m.kebutuhan.accept_donations,
+      accept_partners: m.relawan.accept_partners, public_service_access: m.layanan.public_service_access, ...changes };
+    const args = { posko: m.posko, public_detail: m.public_detail || "inherit" };
+    for (const [k, v] of Object.entries(cur)) args[k] = v ? 1 : 0;
+    return post("api_privacy.update_posko", args);
+  };
   window.RNEdisiData = adapters.RN;
 })();

@@ -382,3 +382,205 @@ def org_public_poskos(organization=None):
         "org_manager": bool(manager or role in MANAGER_ROLES),
         "poskos": poskos,
     }
+
+
+# Struktur menu DMS bagian C (owner 14 Des 2026): menu per posko yang dibuka ke publik. Satu bacaan gabungan
+# C1-C7 untuk SATU posko milik organisasi tertutup pemanggil. Hanya baca; ubahan tetap lewat endpoint asal
+# (api_public_needs.set_public_notes, api_privacy.update_posko). Data pelapor (nama/HP/email) tidak dikirim.
+_OPEN_NEEDS = ("open", "in_progress", "needs_review")
+_URGENCY_ORDER = {"critical": 0, "urgent": 1, "high": 2, "medium": 3, "normal": 4, "low": 5}
+
+
+def _own_posko(posko, organization):
+    actor = rn_actor()
+    if not posko or not frappe.db.exists("RN Posko", posko):
+        frappe.throw("Posko tidak ditemukan.", frappe.DoesNotExistError)
+    org, _template, manager, role = _org_context(actor, organization
+                                                 or frappe.db.get_value("RN Posko", posko, "organization"))
+    if frappe.db.get_value("RN Posko", posko, "organization") != org.name:
+        frappe.throw("Posko ini bukan milik organisasi Anda.", frappe.PermissionError)
+    return actor, org, manager, role
+
+
+def _like(text):
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+@frappe.whitelist(methods=["GET"])
+def org_posko_menu(posko, organization=None):
+    from rescue_net.access_policy import can_manage_posko, public_posko_allowed
+    from rescue_net.api_public_needs import _can_edit_notes
+
+    actor, org, manager, role = _own_posko(posko, organization)
+    p = frappe.get_doc("RN Posko", posko)
+    now = frappe.utils.now_datetime()
+    ev = p.disaster_event or ""
+    functions = [k for k, f in (("logistics", "rn_fn_logistics"), ("shelter", "rn_fn_shelter"),
+                                ("kitchen", "rn_fn_kitchen")) if cint(p.get(f))]
+
+    # C1 Info layanan
+    shelter = frappe.get_all("RN Shelter Occupancy", filters={"posko": posko},
+                             fields=["capacity_total", "current_occupancy", "families_count", "observed_at"],
+                             order_by="observed_at desc, modified desc", limit_page_length=1)
+    porsi = sum(cint(r.portions) for r in frappe.get_all(
+        "RN Kitchen Production", filters={"posko": posko, "production_time": [">=", frappe.utils.getdate(now)]},
+        fields=["portions"], limit_page_length=500))
+    info = {
+        "title": p.title or p.name, "posko_type": p.posko_type or "", "functions": functions,
+        "status": p.operational_status or "", "address": p.address or "",
+        "wilayah": ", ".join(x for x in (p.village_name, p.district_name, p.city_name, p.province_name) if x),
+        "latitude": p.latitude, "longitude": p.longitude,
+        "active_from": str(p.active_from or ""), "active_until": str(p.active_until or ""),
+        "facilities": p.facilities or "",
+        "officer_name": p.officer_in_charge_name or "", "officer_role": p.officer_in_charge_role or "",
+        "contact": p.officer_in_charge_whatsapp or p.officer_in_charge_phone or "",
+        "emergency_contact": p.emergency_contact or "",
+        "beneficiaries": cint(p.rn_beneficiary_count),
+        "capacity": cint(shelter[0].capacity_total) if shelter else 0,
+        "occupancy": cint(shelter[0].current_occupancy) if shelter else 0,
+        "families": cint(shelter[0].families_count) if shelter else 0,
+        "occupancy_at": str(shelter[0].observed_at or "") if shelter else "",
+        "portions_today": porsi,
+        "verified": cint(p.public_verified_badge),
+    }
+
+    # C2 Kebutuhan & bantuan
+    needs = frappe.get_all("RN Logistic Need", filters={"posko": posko, "need_status": ["in", list(_OPEN_NEEDS)]},
+                           fields=["name", "item_name", "title", "quantity", "unit", "urgency", "need_status",
+                                   "needed_before", "modified"],
+                           order_by="modified desc", limit_page_length=200)
+    needs.sort(key=lambda n: (_URGENCY_ORDER.get((n.urgency or "").lower(), 9), str(n.needed_before or "9999")))
+    kebutuhan = {
+        "open_count": len(needs),
+        "urgent_count": sum(1 for n in needs if (n.urgency or "").lower() in ("critical", "urgent")),
+        "items": [{"item": n.item_name or n.title or n.name, "quantity": n.quantity, "unit": n.unit or "",
+                   "urgency": n.urgency or "", "status": n.need_status or "",
+                   "needed_before": str(n.needed_before or "")} for n in needs[:15]],
+        "not_needed": p.public_not_needed or "", "not_accepted_packaging": p.public_not_accepted_packaging or "",
+        "notes_updated": str(p.public_notes_updated or ""),
+        "accept_goods": cint(p.accept_goods), "accept_donations": cint(p.accept_donations),
+        "can_edit_notes": bool(_can_edit_notes(actor, posko)),
+    }
+
+    # C3 Layanan warga, C4 Ajakan relawan
+    layanan = {"public_service_access": cint(p.public_service_access), "functions": functions,
+               "posko_type": p.posko_type or ""}
+    relawan_needs = []
+    if ev:
+        relawan_needs = frappe.get_all(
+            "RN Recovery Volunteer Need", filters={"disaster_event": ev, "need_status": "open"},
+            fields=["role_needed", "people_needed", "date_from", "date_to", "location", "requirements"],
+            order_by="modified desc", limit_page_length=10)
+    relawan = {"public_participation": cint(p.public_participation), "accept_volunteers": cint(p.accept_volunteers),
+               "accept_partners": cint(p.accept_partners),
+               "event_needs": [{k: str(v or "") if k in ("date_from", "date_to") else v for k, v in r.items()}
+                               for r in relawan_needs]}
+
+    # C5 Pengumuman resmi: status bencana + peringatan dini BMKG yang menyebut posko ini
+    pengumuman = {"event": None, "warnings": []}
+    if ev:
+        e = frappe.db.get_value("RN Disaster Event", ev, ["name", "title", "event_status", "severity", "event_type",
+                                                         "location_summary", "started_at", "is_drill"], as_dict=True)
+        if e:
+            pengumuman["event"] = {"event": e.name, "title": e.title, "status": e.event_status or "",
+                                   "severity": e.severity or "", "type": e.event_type or "",
+                                   "location": e.location_summary or "", "started_at": str(e.started_at or ""),
+                                   "drill": cint(e.is_drill)}
+    warns = frappe.get_all("RN Early Warning",
+                           filters={"nearby_poskos": ["like", '%%"posko": "%s"%%' % _like(posko)],
+                                    "status": ["!=", "dismissed"], "expires_at": [">", now]},
+                           fields=["title", "kind", "severity", "area_desc", "potential", "issued_at",
+                                   "expires_at", "nearby_poskos"],
+                           order_by="issued_at desc", limit_page_length=5)
+    for w in warns:
+        km = next((x.get("km") for x in json.loads(w.nearby_poskos or "[]") if x.get("posko") == posko), None)
+        pengumuman["warnings"].append({"title": w.title, "kind": w.kind, "severity": w.severity or "",
+                                       "area": w.area_desc or "", "potential": w.potential or "",
+                                       "issued_at": str(w.issued_at or ""), "expires_at": str(w.expires_at or ""),
+                                       "km": km})
+
+    # C6 Laporan masyarakat ke posko ini + tanggapan terakhir (tanpa identitas pelapor)
+    reports = frappe.get_all("RN Community Report", filters={"posko": posko},
+                             fields=["name", "title", "report_type", "priority", "status", "location_text",
+                                     "affected_people_count", "creation"],
+                             order_by="creation desc", limit_page_length=10)
+    laporan_total = frappe.db.count("RN Community Report", {"posko": posko})
+    laporan = []
+    for r in reports:
+        upd = frappe.get_all("RN Community Report Update", filters={"report": r.name},
+                             fields=["update_type", "body", "author_role", "posted_at"],
+                             order_by="posted_at desc", limit_page_length=1)
+        laporan.append({"report": r.name, "title": r.title or "", "type": r.report_type or "",
+                        "priority": r.priority or "", "status": r.status or "",
+                        "location": r.location_text or "", "affected": cint(r.affected_people_count),
+                        "created": str(r.creation or ""),
+                        "reply": ({"type": upd[0].update_type, "body": (upd[0].body or "")[:300],
+                                   "role": upd[0].author_role or "", "at": str(upd[0].posted_at or "")}
+                                  if upd else None)})
+
+    # C7 Bukti lapangan
+    bukti_rows = frappe.get_all("RN Operational Evidence", filters={"posko": posko},
+                                fields=["evidence_type", "caption", "observed_at", "uploaded_at",
+                                        "verification_status", "visibility_scope", "file_url"],
+                                order_by="uploaded_at desc", limit_page_length=12)
+    bukti = {"total": frappe.db.count("RN Operational Evidence", {"posko": posko}),
+             "public_total": frappe.db.count("RN Operational Evidence", {"posko": posko, "visibility_scope": "public"}),
+             "items": [{"type": b.evidence_type or "", "caption": b.caption or "",
+                        "at": str(b.observed_at or b.uploaded_at or ""),
+                        "verification": b.verification_status or "", "public": b.visibility_scope == "public",
+                        "file_url": b.file_url or ""} for b in bukti_rows]}
+
+    return {
+        "posko": p.name, "organization": org.name, "org_title": _org_title(org.name),
+        "disaster_event": ev, "publik": bool(public_posko_allowed(p.name)), "public_detail": p.public_detail or "inherit",
+        "can_manage": bool(manager or role in MANAGER_ROLES or can_manage_posko(actor, p.name)),
+        "info": info, "kebutuhan": kebutuhan, "layanan": layanan, "relawan": relawan,
+        "pengumuman": pengumuman, "laporan": {"total": laporan_total, "items": laporan}, "bukti": bukti,
+    }
+
+
+# C8 aktivitas publik non-posko: hanya data RN yang SUDAH ada (putaran distribusi, program khusus/donasi,
+# kiriman dapur umum). Layanan keliling & sosialisasi belum punya data sendiri -> usulan, butuh izin owner.
+@frappe.whitelist(methods=["GET"])
+def org_public_activities(organization=None):
+    actor = rn_actor()
+    org, _template, _manager, _role = _org_context(actor, organization)
+    poskos = {r.name: r.title or r.name for r in frappe.get_all("RN Posko", filters={"organization": org.name},
+                                                               fields=["name", "title"], limit_page_length=500)}
+    names = list(poskos) or ["__none__"]
+    rounds = frappe.get_all("RN Distribution Round", filters={"posko": ["in", names]},
+                            fields=["title", "posko", "item_note", "round_status", "opens_at", "closes_at"],
+                            order_by="opens_at desc", limit_page_length=20)
+    programs = frappe.get_all("RN Donor Program",
+                              filters={"owner_type": "organization", "owner_id": org.name,
+                                       "status": ["in", ["planned", "active"]]},
+                              fields=["name", "program_name", "program_type", "status", "location", "target_location",
+                                      "public_visibility", "start_date", "end_date"],
+                              order_by="modified desc", limit_page_length=20)
+    programs += frappe.get_all("RN Donor Program",
+                               filters={"owner_type": "posko", "owner_id": ["in", names],
+                                        "status": ["in", ["planned", "active"]]},
+                               fields=["name", "program_name", "program_type", "status", "location", "target_location",
+                                       "public_visibility", "start_date", "end_date"],
+                               order_by="modified desc", limit_page_length=20)
+    since = frappe.utils.add_days(frappe.utils.now_datetime(), -7)
+    dapur = frappe.get_all("RN Kitchen Production",
+                           filters={"posko": ["in", names], "target_distribution_location": ["is", "set"],
+                                    "production_time": [">=", since]},
+                           fields=["posko", "meal_name", "portions", "production_time", "target_distribution_location",
+                                   "production_status"],
+                           order_by="production_time desc", limit_page_length=20)
+    s = lambda v: str(v or "")
+    return {
+        "organization": org.name, "org_title": _org_title(org.name),
+        "distribusi": [{"title": r.title, "posko": r.posko, "posko_title": poskos.get(r.posko, r.posko),
+                        "items": r.item_note or "", "status": r.round_status, "opens_at": s(r.opens_at),
+                        "closes_at": s(r.closes_at)} for r in rounds],
+        "program": [{"program": r.name, "title": r.program_name, "type": r.program_type or "", "status": r.status,
+                     "location": r.target_location or r.location or "", "visibility": r.public_visibility or "",
+                     "start": s(r.start_date), "end": s(r.end_date)} for r in programs],
+        "dapur_keliling": [{"posko_title": poskos.get(r.posko, r.posko), "meal": r.meal_name or "",
+                            "portions": cint(r.portions), "at": s(r.production_time),
+                            "to": r.target_distribution_location, "status": r.production_status or ""} for r in dapur],
+        "belum_ada_data": ["layanan keliling (klinik keliling)", "sosialisasi/edukasi"],
+    }

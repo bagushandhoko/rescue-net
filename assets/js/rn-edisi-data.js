@@ -159,7 +159,7 @@
       const boards = await perPosko(kitchens, (pt) => read("api_kitchen.kitchen_board", { posko: pt.posko_id || pt.id, disaster_event: event.event_id }));
       return kitchens.slice(0, 15).map((pt, i) => {
         const t = boards[i]?.totals || {};
-        return { nama: pt.name, porsi: angka(t.produksi_hari_ini), jiwa: angka(t.jiwa_dilayani), status: st(pt.status) };
+        return { nama: pt.name, porsi: angka(t.produksi_hari_ini) + (Number(t.kapasitas_porsi_hari) > 0 ? " dari kapasitas " + angka(t.kapasitas_porsi_hari) : ""), jiwa: angka(t.jiwa_dilayani), status: st(pt.status) };
       });
     }),
     // Pasien per posko medis dari daftar pasien publik (hanya hitungan; nama tidak ditampilkan).

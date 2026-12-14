@@ -13,7 +13,8 @@
     ["kesehatan", "Layanan Kesehatan"], ["bantuan", "Titik Penerimaan & Penyaluran Bantuan"], ["air", "Air Bersih & Sanitasi"],
     ["pencarian", "Pencarian Orang Hilang"], ["akses", "Layanan Dasar & Akses"], ["lain", "Lainnya"]
   ];
-  const STATUS = { active: "aktif", inactive: "tidak aktif", closed: "ditutup", full: "penuh", standby: "siaga", planned: "direncanakan" };
+  const STATUS = { active: "aktif", inactive: "tidak aktif", closed: "ditutup", full: "penuh", standby: "siaga", planned: "direncanakan",
+    urgent: "mendesak", critical: "kritis", warning: "waspada", safe: "aman", operational: "beroperasi" };
 
   function kelompok(p) {
     const t = String(p.posko_type || "").toLowerCase();

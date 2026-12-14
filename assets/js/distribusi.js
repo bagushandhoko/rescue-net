@@ -710,8 +710,12 @@ async function loadDistributionFlows() {
       { posko: null }
     );
 
-    const flows =
-      ctx.flows || [];
+    // Owner 14 Des 2026: Riwayat menampilkan kiriman MASUK (flows) dan KELUAR (flows_out).
+    const flows = [
+      ...(ctx.flows || []).map(f => ({ ...f, arah: "masuk" })),
+      ...(ctx.flows_out || []).map(f => ({ ...f, arah: "keluar" })),
+    ].sort((a, b) => String(b.modified || "").localeCompare(String(a.modified || "")));
+    const label = s => (window.RNUI && RNUI.statusLabel ? RNUI.statusLabel(s) : s);
 
     target.innerHTML =
       flows.length
@@ -719,35 +723,27 @@ async function loadDistributionFlows() {
           <article class="event-card">
             <div class="event-main">
               <div>
-                <h4>${safe(rowId(f))}</h4>
+                <h4>${safe(f.item_name || f.title || rowId(f))} — ${safe(f.quantity)} ${safe(f.unit)}</h4>
                 <p>
-                  Item: ${safe(f.item_name)}
-                  · Quantity:
-                  ${safe(f.quantity)}
-                  ${safe(f.unit)}
+                  Dari: ${safe(f.source_title || f.source_posko || "-")}
+                  → Ke: ${safe(f.destination_title || f.destination_posko || "-")}
                 </p>
-                <p>
-                  Source:
-                  ${safe(f.source_posko)}
-                  · Destination:
-                  ${safe(f.destination_posko)}
-                  · ETA:
-                  ${safe(f.eta_final)}
+                <p class="rn-muted">
+                  ${safe(rowId(f))}${f.eta_final ? " · Perkiraan tiba: " + safe(f.eta_final) : ""}${f.received_quantity ? " · Diterima: " + safe(f.received_quantity) + " " + safe(f.received_unit || f.unit) : ""}
                 </p>
               </div>
               <div class="chips">
-                <span class="chip ${chipClass(f.flow_status)}">
-                  ${safe(window.RNUI && RNUI.statusLabel ? RNUI.statusLabel(f.flow_status) : f.flow_status)}
-                </span>
+                <span class="chip ${f.arah === "keluar" ? "warning" : "good"}">${f.arah === "keluar" ? "Keluar" : "Masuk"}</span>
+                <span class="chip ${chipClass(f.flow_status)}">${safe(label(f.flow_status))}</span>
               </div>
             </div>
           </article>
         `).join("")
         : `
           <article class="event-card">
-            <h4>Belum ada flow</h4>
+            <h4>Belum ada kiriman</h4>
             <p>
-              Belum ada Distribution Flow.
+              Belum ada kiriman masuk atau keluar di posko yang Anda kelola.
             </p>
           </article>
         `;

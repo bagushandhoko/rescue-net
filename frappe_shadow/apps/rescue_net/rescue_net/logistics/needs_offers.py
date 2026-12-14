@@ -53,6 +53,7 @@ def dashboard(posko=None):
             "stocks":[],
             "offers":[],
             "flows":[],
+            "flows_out":[],
             "transports":[],
         }
 
@@ -142,23 +143,43 @@ def dashboard(posko=None):
         limit_page_length=1000,
     )
 
+    flow_fields = [
+        "name","title","source_posko","destination_posko",
+        "item_name","quantity","unit","quantity_mode",
+        "canonical_group","flow_status","eta_final",
+        "transport_space",
+        "received_quantity","received_unit",
+        "source_updated_at","observed_at",
+        "freshness_policy_minutes","modified",
+    ]
     flows = frappe.get_all(
         "RN Distribution Flow",
         filters=[
             ["RN Distribution Flow","destination_posko","in",allowed],
         ],
-        fields=[
-            "name","title","source_posko","destination_posko",
-            "item_name","quantity","unit","quantity_mode",
-            "canonical_group","flow_status","eta_final",
-            "transport_space",
-            "received_quantity","received_unit",
-            "source_updated_at","observed_at",
-            "freshness_policy_minutes","modified",
-        ],
+        fields=flow_fields,
         order_by="creation desc",
         limit_page_length=1000,
     )
+    # Owner 14 Des 2026: Riwayat distribusi juga menampilkan kiriman KELUAR dari posko yang boleh diakses
+    # (tujuan di luar daftar itu; yang tujuannya juga milik akun sudah ada di `flows`). Kunci terpisah agar
+    # pemakai `flows` lama (penerimaan/Terima) tidak berubah.
+    flows_out = frappe.get_all(
+        "RN Distribution Flow",
+        filters=[
+            ["RN Distribution Flow","source_posko","in",allowed],
+            ["RN Distribution Flow","destination_posko","not in",allowed],
+        ],
+        fields=flow_fields,
+        order_by="creation desc",
+        limit_page_length=1000,
+    )
+    names = {r.get(k) for r in flows + flows_out for k in ("source_posko", "destination_posko")} - {None, ""}
+    titles = dict(frappe.get_all("RN Posko", filters={"name": ["in", list(names)]}, fields=["name", "title"],
+                                 as_list=True)) if names else {}
+    for row in flows + flows_out:
+        row["source_title"] = titles.get(row.get("source_posko")) or row.get("source_posko")
+        row["destination_title"] = titles.get(row.get("destination_posko")) or row.get("destination_posko")
 
     for collection, kind in [
         (needs, "need"),
@@ -166,6 +187,7 @@ def dashboard(posko=None):
         (offers, "stock"),
         (transports, "stock"),
         (flows, "stock"),
+        (flows_out, "stock"),
     ]:
         for row in collection:
             row["freshness"] = freshness(
@@ -183,6 +205,7 @@ def dashboard(posko=None):
         "offers":offers,
         "transports":transports,
         "flows":flows,
+        "flows_out":flows_out,
     }
 
 

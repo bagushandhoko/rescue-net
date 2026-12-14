@@ -39,6 +39,7 @@
   // Status mentah dari server (Inggris) -> label Indonesia untuk tampilan (audit 14 Nov).
   var STATUS_ID = { available: "Tersedia", need_pickup: "Perlu Jemput", ready: "Siap", offered: "Ditawarkan",
     matched: "Cocok", pledged: "Dijanjikan", dispatched: "Dalam Perjalanan", in_transit: "Dalam Perjalanan",
+    delivered: "Terkirim", picked_up: "Sudah Dijemput", rejected: "Ditolak",
     transit: "Dalam Perjalanan", arrived: "Tiba", arrived_at_posko: "Tiba di Tujuan",
     partially_received: "Diterima Sebagian", received: "Diterima", received_verified: "Diterima (terverifikasi)",
     stock_transferred: "Masuk Stok", completed: "Selesai", closed: "Ditutup", cancelled: "Batal", pending: "Menunggu",

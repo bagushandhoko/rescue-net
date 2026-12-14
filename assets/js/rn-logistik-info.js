@@ -36,7 +36,9 @@ window.RNLogistikInfo = (function () {
     let cls = "neutral";
     if (/(received|completed|diterima|closed|arrived)/.test(s)) cls = "good";
     else if (/(transit|dispatch|jalan|pickup)/.test(s)) cls = "warning";
-    return `<span class="chip ${cls}">${safe(text || (window.RNUI && RNUI.statusLabel ? RNUI.statusLabel(status) : status))}</span>`;
+    const mapped = window.RNUI && RNUI.statusLabel ? RNUI.statusLabel(status) : status;
+    const shown = text && String(text).toLowerCase() !== String(status || "").toLowerCase() ? text : mapped;
+    return `<span class="chip ${cls}">${safe(shown)}</span>`;
   }
 
   /* "Daftar Barang" (owner 2026-10-25/26): one row per item — its stock card

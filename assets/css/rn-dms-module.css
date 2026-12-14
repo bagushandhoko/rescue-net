@@ -102,3 +102,6 @@ html.rn-dms-tema .dms-pp-status[data-publik="0"] { color: #991b1b !important; ba
 .dms-pp-aksi { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .dms-pp-aksi a, .dms-pp-aksi button { min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(127,140,155,.5);
   background: transparent; color: inherit; font: inherit; font-size: .88rem; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; }
+/* Tema DMS mewarnai semua tombol oranye: tab yang tidak aktif dibuat netral agar tab aktif terlihat */
+html.rn-dms-tema .dms-pp-tabs button[aria-selected="false"] { background: #fff !important; color: #1f2937 !important; border: 1px solid #94a3b8 !important; }
+html.rn-dms-tema .dms-pp-aksi button { background: #fff !important; color: #9a3412 !important; border: 1px solid #fdba74 !important; }

@@ -629,7 +629,7 @@
         '<input type="checkbox" class="koVisChoice"' + (choice ? " checked" : "") + "> " +
         'Izinkan posko tertentu tetap tampil publik sendiri (mis. kapal bersama) meski organisasi tertutup' +
       "</label>" +
-      '<label style="display:block;margin-top:10px;font-size:13px">Template operasi (menu khusus, berlaku bila Tertutup) ' +
+      '<label data-rn-instansi style="display:block;margin-top:10px;font-size:13px">Template operasi (menu khusus, berlaku bila Tertutup) ' +
         '<select class="koTplSelect">' +
         [["umum", "Umum"], ["bnpb", "BNPB / BPBD"], ["tni", "TNI/POLRI"], ["pmi", "PMI"], ["kementerian", "Kementerian / Lembaga"], ["pemda", "Pemerintah Daerah"]]
           .map(function (t) { return '<option value="' + t[0] + '"' + (((p && p.operation_template) || "umum") === t[0] ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") +

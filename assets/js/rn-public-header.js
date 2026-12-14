@@ -5,6 +5,8 @@
   // Dua bahasa ID/EN (rn-i18n.js): dimuat sekali untuk semua halaman yang memakai header publik.
   if (!document.querySelector('script[src*="rn-i18n.js"]')) { const s18 = document.createElement("script"); s18.src = `${prefix}assets/js/rn-i18n.js?v=warna-20261122`; document.head.appendChild(s18); }
   if (!document.querySelector('script[src*="rn-mode-toggle.js"]')) { const sMt = document.createElement("script"); sMt.src = "/rescue-net/assets/js/rn-mode-toggle.js?v=warna-20261122"; document.head.appendChild(sMt); }  // 2026-11-18 tombol simulasi/riil
+  // owner 14 Des 2026: instansi resmi ke DMS, RN hanya ormas & komunitas (hanya berlaku di rescue-net.online)
+  if (!document.querySelector('script[src*="rn-arah-dms.js"]')) { const sAd = document.createElement("script"); sAd.src = `${prefix}assets/js/rn-arah-dms.js?v=arah-20261214`; document.head.appendChild(sAd); }
   const LOGIN_LINK = { label: "Login/registrasi", href: `${prefix}pages/auth.html`, className: "rn-public-login" };
 
   const RN_EVENT_DEFAULT = "event-sim-001";

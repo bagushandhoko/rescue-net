@@ -540,7 +540,7 @@ function renderOffer(a) {
         </div>
         <div class="chips">
           <span class="chip ${chipClass(a.offer_status)}">
-            ${safe(a.offer_status)}
+            ${safe(window.RNUI && RNUI.statusLabel ? RNUI.statusLabel(a.offer_status) : a.offer_status)}
           </span>
         </div>
       </div>
@@ -669,7 +669,7 @@ async function loadTransportSpaces() {
               </div>
               <div class="chips">
                 <span class="chip neutral">
-                  ${safe(t.transport_status)}
+                  ${safe(window.RNUI && RNUI.statusLabel ? RNUI.statusLabel(t.transport_status) : t.transport_status)}
                 </span>
                 <span class="chip neutral">
                   ${safe(rowId(t))}
@@ -702,9 +702,13 @@ async function loadDistributionFlows() {
   if (!target) return;
 
   try {
-    const ctx =
-      DISTRIBUTION_CACHE ||
-      await dashboard();
+    // Riwayat harus lintas semua posko yang boleh dilihat operator. Cache
+    // dashboard lama dibatasi ke posko fallback sehingga kiriman yang sudah
+    // diterima di posko lain tidak pernah muncul.
+    const ctx = await RN_FRAPPE.call(
+      "rescue_net.api_logistics.dashboard",
+      { posko: null }
+    );
 
     const flows =
       ctx.flows || [];

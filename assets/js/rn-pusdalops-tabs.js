@@ -28,7 +28,10 @@
 
   // Siapa yang login menentukan tab. Disimpan 5 menit per sesi agar pindah tab tidak memanggil server lagi.
   async function access() {
-    const key = "rn_pusdalops_tabs";
+    // Cache per akun (cookie user_id dari Frappe): hasil saat belum login tidak boleh terbawa setelah login.
+    const uid = (document.cookie.match(/(?:^|; )user_id=([^;]*)/) || [])[1] || "Guest";
+    if (uid === "Guest") return { instansi: false, piket: false, pusat: false };
+    const key = "rn_pusdalops_tabs:" + uid;
     try {
       const saved = JSON.parse(sessionStorage.getItem(key) || "null");
       if (saved && Date.now() - saved.t < 300000) return saved.v;
@@ -43,7 +46,8 @@
       piket: !!(tpl && tpl.template && tpl.template !== "umum"),
       pusat: !!(cmd && ((cmd.owned_centers || []).length || cmd.is_system_manager))
     };
-    try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), v })); } catch (_) {}
+    // Jangan simpan bila ada panggilan gagal: coba lagi di halaman berikutnya.
+    if (orgs && cmd && tpl) { try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), v })); } catch (_) {} }
     return v;
   }
 
@@ -65,7 +69,7 @@
   async function render() {
     let v;
     try { v = await access(); } catch (_) { return; }
-    const shown = TABS.filter((t) => t.key === "bencana" || v[t.key] || t.pages.includes(page));
+    const shown = TABS.filter((t) => t.key === "bencana" || v[t.key]);  // tab tanpa hak tidak tampil, juga di halamannya sendiri
     if (shown.length < 2) return;  // tamu / akun tanpa organisasi: cukup halaman Situasi Bencana
     style();
     const box = document.createElement("section");

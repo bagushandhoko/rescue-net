@@ -131,10 +131,10 @@
       say("kpNeedMsg", "Menyimpan…");
       try {
         await call("rescue_net.api_logistics.create_need", { posko: POSKO, item_text: nf.item_text.value.trim(), quantity: nf.quantity.value,
-          unit: nf.unit.value.trim(), quantity_mode: "exact", urgency: nf.urgency.value, needed_before: nf.needed_before.value.trim(),
+          unit: nf.unit.value.trim(), quantity_mode: "exact", urgency: nf.urgency.value, needed_before: (function (v) { v = String(v || "").trim(); return v ? v.replace("T", " ") + (v.length === 16 ? ":00" : "") : null; })(nf.needed_before.value),
           jiwa_terdampak: nf.jiwa_terdampak.value || null }, true);
         say("kpNeedMsg", "Kebutuhan tersimpan."); nf.reset(); loadWorkbench();
-      } catch (err) { say("kpNeedMsg", "Gagal: " + ((err && err.message) || err)); }
+      } catch (err) { say("kpNeedMsg", "Gagal: " + String((err && err.message) || err).replace(/frappe\.exceptions\.\w+:\s*/g, "")); }
     });
     var sf = $("kpStockForm");
     if (sf) sf.addEventListener("submit", async function (e) {
@@ -143,7 +143,7 @@
         await call("rescue_net.api_logistics.create_stock_observation", { posko: POSKO, item_text: sf.item_text.value.trim(),
           quantity: sf.quantity.value, unit: sf.unit.value.trim(), quantity_mode: "exact" }, true);
         say("kpStockMsg", "Stok tersimpan."); sf.reset(); loadWorkbench();
-      } catch (err) { say("kpStockMsg", "Gagal: " + ((err && err.message) || err)); }
+      } catch (err) { say("kpStockMsg", "Gagal: " + String((err && err.message) || err).replace(/frappe\.exceptions\.\w+:\s*/g, "")); }
     });
   }
 

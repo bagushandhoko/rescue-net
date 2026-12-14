@@ -33,7 +33,13 @@
   function call(method, args, write) {
     return window.RN_FRAPPE.call(API + method, args || {}, write ? { method: "POST" } : {});
   }
-  function errText(e) { return (e && e.message) || String(e || "Terjadi kesalahan"); }
+  // Owner 14 Des 2026 (temuan simulasi): jangan tampilkan awalan teknis "frappe.exceptions.X:" / galat database mentah.
+  function errText(e) {
+    var t = String((e && e.message) || e || "Terjadi kesalahan").replace(/frappe\.exceptions\.\w+:\s*/g, "");
+    if (/Duplicate entry .*mobile_no/i.test(t)) return "Nomor HP ini sudah dipakai akun lain. Kosongkan atau pakai nomor lain.";
+    if (/Duplicate entry/i.test(t)) return "Data yang sama sudah ada (email/username/nomor HP). Periksa lalu coba lagi.";
+    return t;
+  }
   function fmtDt(v) { return v ? String(v).slice(0, 16).replace("T", " ") : "-"; }
   function tag(kind, text) { return '<span class="kp-tag ' + kind + '">' + esc(text) + "</span>"; }
   function setMsg(el, text, bad) { el.textContent = text || ""; el.style.color = bad ? "var(--red, #c0392b)" : ""; }

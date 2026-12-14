@@ -797,7 +797,7 @@ async function loadMedical() {
     getMedicalPoskoId();
 
   statusMsg(
-    "Loading medical context..."
+    "Memuat data posko medis…"
   );
 
   // Try the posko in the URL first. If it is forbidden or empty for this
@@ -961,6 +961,22 @@ async function loadMedical() {
   );
 }
 
+// Owner 14 Des 2026 (temuan simulasi): pesan hasil simpan di samping tombol, berbahasa Indonesia, tanpa awalan teknis.
+function rnPesanGagal(err) {
+  var t = String((err && err.message) || err || "");
+  if (!t || /^Frappe HTTP/.test(t)) { try { t = JSON.parse(JSON.parse((err.payload || {})._server_messages)[0]).message || t; } catch (_) {} }
+  t = t.replace(/frappe\.exceptions\.\w+:\s*/g, "").replace(/dateutil\.parser\.\S+:\s*Unknown string format:.*/, "format tanggal-jam tidak dikenali");
+  return "Gagal menyimpan: " + (t || "periksa koneksi lalu coba lagi.");
+}
+function rnJam(v) { v = String(v || "").trim(); return v ? v.replace("T", " ") + (v.length === 16 ? ":00" : "") : ""; }
+async function rnSimpan(form, msgId, kerja, okText) {
+  var msg = document.getElementById(msgId), btn = form.querySelector("button[type=submit]");
+  function say(t, bad) { if (msg) { msg.textContent = t; msg.style.color = bad ? "var(--red, #c0392b)" : ""; } }
+  if (btn) btn.disabled = true; say("Menyimpan…");
+  try { await kerja(); } catch (err) { say(rnPesanGagal(err), true); if (btn) btn.disabled = false; return false; }
+  if (btn) btn.disabled = false; say(okText); return true;
+}
+
 function setupCaseForm() {
   const form =
     document.getElementById(
@@ -974,7 +990,8 @@ function setupCaseForm() {
     async e => {
       e.preventDefault();
 
-      const result =
+      let result = null;
+      const ok = await rnSimpan(form, "caseMsg", async () => { result =
         await RN_FRAPPE.call(
           "rescue_net.api_medical.create_case",
           {
@@ -1028,11 +1045,8 @@ function setupCaseForm() {
         useForm.medical_case_id.value =
           result.medical_case || "";
       }
-
-      statusMsg(
-        "Medical case saved."
-      );
-
+      }, "Kasus pasien tersimpan.");
+      if (!ok) return;
       form.hidden = true;
       await loadMedical();
     }
@@ -1052,7 +1066,7 @@ function setupSupplyUseForm() {
     async e => {
       e.preventDefault();
 
-      await RN_FRAPPE.call(
+      const ok = await rnSimpan(form, "supplyMsg", () => RN_FRAPPE.call(
         "rescue_net.api_medical.record_supply_use",
         {
           posko:
@@ -1079,15 +1093,8 @@ function setupSupplyUseForm() {
           notes:
             form.notes.value.trim()
         },
-        {
-          method: "POST"
-        }
-      );
-
-      statusMsg(
-        "Medical supply use saved."
-      );
-
+        { method: "POST" }), "Pemakaian obat/alat tersimpan.");
+      if (!ok) return;
       form.hidden = true;
       await loadMedical();
     }

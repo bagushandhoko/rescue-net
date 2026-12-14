@@ -296,6 +296,10 @@ def create_account(organization, full_name, email, posko=None, role="posko_opera
         frappe.throw("Akun operator harus ditempatkan pada satu posko.")
     if frappe.db.exists("User", email):
         frappe.throw("Email sudah terdaftar sebagai pengguna.")
+    phone = (phone or "").strip()
+    if phone and frappe.db.exists("User", {"mobile_no": phone}):
+        # owner 14 Des 2026: dulu galat database mentah (Duplicate entry ... mobile_no)
+        frappe.throw("Nomor HP %s sudah dipakai akun lain. Kosongkan atau pakai nomor lain." % phone)
 
     temporary = None
     if (password or "").strip():

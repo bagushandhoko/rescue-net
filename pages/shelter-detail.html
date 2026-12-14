@@ -229,24 +229,10 @@
           <label>Titik Air Bersih Berfungsi
             <input name="water_point_functional" type="number" min="0">
           </label>
-          <label>Status Sanitasi
-            <input placeholder="mis. limited" name="sanitation_status">
-          </label>
-          <label>Status Air
-            <input placeholder="mis. needs_supply" name="water_status">
-          </label>
-          <label>Status Listrik
-            <input placeholder="mis. partial" name="electricity_status">
-          </label>
-          <label>Status Keamanan
-            <input placeholder="mis. safe" name="safety_status">
-          </label>
-          <label>Catatan
-            <input placeholder="mis. Shelter aktif, butuh air dan selimut." name="notes">
-          </label>
         </div>
         <div class="form-actions">
           <button class="btn primary" type="submit">Simpan Okupansi</button>
+          <span class="form-message" id="occMsg" role="status" aria-live="polite"></span>
           <button class="btn" type="button" id="refreshShelter">Muat Ulang</button>
         </div>
       </form>
@@ -281,13 +267,14 @@
               </select>
             </label>
             <label>Dibutuhkan Sebelum
-              <input placeholder="mis. Besok pagi" name="needed_before">
+              <input name="needed_before" type="datetime-local">
             </label>
             <label>Catatan
               <input placeholder="mis. Untuk anak-anak dan lansia." name="notes">
             </label>
             <div class="form-actions">
               <button class="btn primary" type="submit">Simpan Kebutuhan Shelter</button>
+              <span class="form-message" id="shelterNeedMsg" role="status" aria-live="polite"></span>
             </div>
           </form>
         </aside>
@@ -330,7 +317,7 @@
 <script src="../assets/js/rn-armada-settings.js?v=orang2-20261213"></script>
 <script src="../assets/js/rn-posko-events-settings.js?v=dua-20261123"></script>
 <script src="../assets/js/rn-posko-settings.js?v=pelacak2-20261213"></script>
-<script src="../assets/js/shelter-detail.js?v=fix-20261120c"></script>
+<script src="../assets/js/shelter-detail.js?v=temuan-20261214"></script>
 <script src="../assets/js/session-role.js?v=pill-20261201"></script>
 <script src="../assets/js/rn-public-header.js?v=arah-20261214"></script>
 <script src="../assets/js/rn-layout-mode.js?v=huruf100-20261111"></script>

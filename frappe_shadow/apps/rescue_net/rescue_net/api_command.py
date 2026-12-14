@@ -244,6 +244,8 @@ def request_command_account(organization, full_name, email, posko=None, role="po
             frappe.throw("Posko tersebut bukan milik organisasi ini.")
     if frappe.db.exists("User", (email or "").strip().lower()):
         frappe.throw("Email sudah terdaftar sebagai pengguna.")
+    if (phone or "").strip() and frappe.db.exists("User", {"mobile_no": phone.strip()}):
+        frappe.throw("Nomor HP %s sudah dipakai akun lain. Kosongkan atau pakai nomor lain." % phone.strip())
     return command.file_request(
         actor, organization, "create_account",
         {"full_name": full_name, "email": email, "posko": posko, "role": role,

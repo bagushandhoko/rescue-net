@@ -1300,7 +1300,7 @@ function setupLogisticNeedForm() {
           unit: form.unit.value.trim(),
           quantity_mode: "exact",
           urgency: form.priority.value,
-          needed_before: form.needed_before.value.trim(),
+          needed_before: (function (v) { v = String(v || "").trim(); return v ? v.replace("T", " ") + (v.length === 16 ? ":00" : "") : null; })(form.needed_before.value),
           jiwa_terdampak: jiwa || null
         },
         { method: "POST" }

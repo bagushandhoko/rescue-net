@@ -446,12 +446,28 @@
     if (form && form.posko_id) form.posko_id.value = poskoId;
   }
 
+  // Owner 14 Des 2026 (temuan simulasi): pesan hasil simpan di samping tombol, berbahasa Indonesia, tanpa awalan teknis.
+  function rnPesanGagal(err) {
+    var t = String((err && err.message) || err || "");
+    if (!t || /^Frappe HTTP/.test(t)) { try { t = JSON.parse(JSON.parse((err.payload || {})._server_messages)[0]).message || t; } catch (_) {} }
+    t = t.replace(/frappe\.exceptions\.\w+:\s*/g, "").replace(/dateutil\.parser\.\S+:\s*Unknown string format:.*/, "format tanggal-jam tidak dikenali");
+    return "Gagal menyimpan: " + (t || "periksa koneksi lalu coba lagi.");
+  }
+  function rnJam(v) { v = String(v || "").trim(); return v ? v.replace("T", " ") + (v.length === 16 ? ":00" : "") : ""; }
+  async function rnSimpan(form, msgId, kerja, okText) {
+    var msg = document.getElementById(msgId), btn = form.querySelector("button[type=submit]");
+    function say(t, bad) { if (msg) { msg.textContent = t; msg.style.color = bad ? "var(--red, #c0392b)" : ""; } }
+    if (btn) btn.disabled = true; say("Menyimpan…");
+    try { await kerja(); } catch (err) { say(rnPesanGagal(err), true); if (btn) btn.disabled = false; return false; }
+    if (btn) btn.disabled = false; say(okText); return true;
+  }
+
   function setupOccupancyForm() {
     var form = document.getElementById("occupancyForm");
     if (!form) return;
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
-      await window.RN_FRAPPE.call("rescue_net.api_shelter.create_occupancy", {
+      var ok = await rnSimpan(form, "occMsg", function () { return window.RN_FRAPPE.call("rescue_net.api_shelter.create_occupancy", {
         posko: form.posko_id.value.trim(),
         shelter_name: form.shelter_name.value.trim(),
         capacity_total: Number(form.capacity_total.value || 0),
@@ -466,9 +482,8 @@
         toilet_functional: form.toilet_functional && form.toilet_functional.value !== "" ? Number(form.toilet_functional.value) : null,
         water_point_total: form.water_point_total && form.water_point_total.value !== "" ? Number(form.water_point_total.value) : null,
         water_point_functional: form.water_point_functional && form.water_point_functional.value !== "" ? Number(form.water_point_functional.value) : null,
-      }, { method: "POST" });
-      statusMsg("Shelter occupancy saved.");
-      await refreshAll();
+      }, { method: "POST" }); }, "Okupansi pengungsian tersimpan.");
+      if (ok) await refreshAll();
     });
   }
 
@@ -477,18 +492,17 @@
     if (!form) return;
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
-      await window.RN_FRAPPE.call("rescue_net.api_shelter.create_need", {
+      var ok = await rnSimpan(form, "shelterNeedMsg", function () { return window.RN_FRAPPE.call("rescue_net.api_shelter.create_need", {
         posko: getShelterPoskoId(),
         item_name: form.item_name.value.trim(),
         quantity_mode: "exact",
         quantity_needed: Number(form.quantity_needed.value || 0),
         unit: form.unit.value.trim(),
         priority: form.priority.value,
-        needed_before: form.needed_before.value.trim(),
+        needed_before: rnJam(form.needed_before.value) || null,
         notes: form.notes.value.trim(),
-      }, { method: "POST" });
-      statusMsg("Shelter need saved.");
-      await refreshAll();
+      }, { method: "POST" }); }, "Kebutuhan pengungsian tersimpan.");
+      if (ok) { form.reset(); await refreshAll(); }
     });
   }
 

@@ -109,6 +109,24 @@ class TestDMSRecord(RNTestCase):
         with as_user(owner.user):
             self.assertEqual(dms.list_records("data-korban", organization=org.name)["records"], [])
 
+    def test_secret_choice_raises_record_level(self):
+        """Owner 14 Des 2026: RAHASIA di isian Klasifikasi Informasi menaikkan tingkat catatan & menyembunyikannya
+        dari anggota biasa."""
+        org = _org("bnpb")
+        member = make_actor(org=org, org_role="member")
+        owner = make_actor(org=org, org_role="owner")
+        base = {"referensi": "R-1", "nama_catatan": "uji", "tanggal": "2026-12-14"}
+        with as_user(owner.user):
+            secret = dms.save_record("klasifikasi-informasi", json.dumps(dict(base, klasifikasi="RAHASIA")), organization=org.name)
+            open_ = dms.save_record("klasifikasi-informasi", json.dumps(dict(base, klasifikasi="TERBUKA")), organization=org.name)
+            owner_rows = {r["name"] for r in dms.list_records("klasifikasi-informasi", organization=org.name)["records"]}
+        self.assertEqual(secret["classification"], "RAHASIA")
+        self.assertEqual(open_["classification"], dms._catalog()["klasifikasi-informasi"]["klasifikasi"])
+        self.assertEqual(owner_rows, {secret["name"], open_["name"]})
+        with as_user(member.user):
+            member_rows = {r["name"] for r in dms.list_records("klasifikasi-informasi", organization=org.name)["records"]}
+        self.assertEqual(member_rows, {open_["name"]})
+
     def test_validation(self):
         org = _org("bnpb")
         user = make_actor(org=org)

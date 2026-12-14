@@ -75,6 +75,23 @@ def _org_context(actor, organization):
     return org, (org.operation_template or "umum"), manager, role
 
 
+LEVELS = ("TERBUKA", "TERBATAS", SECRET)
+
+
+def _record_level(menu, clean):
+    """Owner 14 Des 2026 (temuan simulasi): isian "klasifikasi" (mis. menu Klasifikasi Informasi) boleh MENAIKKAN tingkat
+    catatan dari tingkat menu, tidak pernah menurunkan. Dulu RAHASIA di isian tetap tersimpan TERBUKA."""
+    level = menu["klasifikasi"] if menu["klasifikasi"] in LEVELS else LEVELS[0]
+    chosen = str((clean or {}).get("klasifikasi") or "").strip().upper()
+    if chosen in LEVELS and LEVELS.index(chosen) > LEVELS.index(level):
+        level = chosen
+    return level
+
+
+def _can_see(doc, manager, role):
+    return doc.classification != SECRET or manager or role in SECRET_ROLES
+
+
 def _check_menu(menu, template, manager, role):
     if not _allowed(menu, template):
         frappe.throw("Menu ini di luar template operasi organisasi Anda.", frappe.PermissionError)
@@ -205,7 +222,7 @@ def list_records(menu_id, organization=None, disaster_event=None, include_archiv
         filters["status"] = "aktif"
     limit = max(1, min(cint(limit) or 100, 500))
     names = frappe.get_all(DOCTYPE, filters=filters, pluck="name", order_by="modified desc", limit_page_length=limit)
-    docs = [frappe.get_doc(DOCTYPE, n) for n in names]
+    docs = [d for d in (frappe.get_doc(DOCTYPE, n) for n in names) if _can_see(d, manager, role)]
     if _is_flow(menu):
         docs = sorted(docs + _incoming(menu["id"], org.name, include_archived, limit),
                       key=lambda d: str(d.modified), reverse=True)[:limit]
@@ -244,7 +261,7 @@ def save_record(menu_id, data, organization=None, disaster_event=None, name=None
                       "peminta_org": org.name, "instansi_peminta": _org_title(org.name), "status": "Diajukan"})
         if not previous:
             _history(clean, org.name, "Diajukan")
-    doc.classification = menu["klasifikasi"]
+    doc.classification = _record_level(menu, clean)
     doc.disaster_event = disaster_event or doc.disaster_event
     doc.data = json.dumps(clean, ensure_ascii=False, sort_keys=True)
     doc.updated_by_account = actor.name

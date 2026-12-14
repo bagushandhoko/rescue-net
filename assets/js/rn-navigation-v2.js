@@ -192,14 +192,9 @@
         label: "Jejak Audit",
         href: "jejak-audit.html",
         icon: "verification"
-      },
-      {
-        // organisasi berskema Terpusat (mis. TNI): pusat membuat akun anggota
-        // daerah, reset/nonaktifkan, dan memutus pengajuan (owner 2026-10-25)
-        label: "Komando Pusat",
-        href: "komando-pusat.html",
-        icon: "verification"
       }
+      // "Komando Pusat" (komando-pusat.html) bukan menu tersendiri lagi (owner 14 Des 2026): dibuka dari
+      // tab "Khusus Pusat" di menu Control Centre / Pusdalops (rn-pusdalops-tabs.js), hanya untuk pemilik komando pusat.
     ]
   };
 
@@ -333,18 +328,10 @@
     });
   }
 
-  // owner 10 Des 2026: "Control Centre Organisasi" jadi menu tersendiri paling atas (dulu di grup Posko),
-  // hanya untuk pengurus organisasi (pemilik/wakil/staf) dan super admin.
-  const CC_ORG = { label: "Control Centre Organisasi", href: "cc-organisasi.html", icon: "organisasi" };
-  async function showCcOrg() {
-    const session = await window.RNAccount?.session();
-    if (!session?.user || session.user === "Guest") return false;
-    return !!(session.org_command || session.manages_org || session.is_system_manager);
-  }
-  function ccOrgHtml(prefix) {
-    return linkHtml(Object.assign({}, CC_ORG, { href: (prefix || "") + CC_ORG.href }), false)
-      .replace('class="rn-nav-v2-link', 'data-rn-cc-org="1" class="rn-nav-v2-link rn-nav-v2-top');
-  }
+  // owner 14 Des 2026: "ada 3 menu pusdalops, gabung itu, pola pakai tab, batasi data sesuai login" ->
+  // Control Centre, Control Centre Organisasi dan Komando Pusat jadi SATU menu "Control Centre" (DMS: "Pusdalops")
+  // di header umum. Di dalamnya baris tab (rn-pusdalops-tabs.js): Situasi Bencana / Organisasi / Log Piket /
+  // Khusus Pusat sesuai login. (10 Des: "Control Centre Organisasi" sempat jadi menu tersendiri paling atas.)
   // owner 10 Des 2026: supervisor / komandan / koordinator -> "Supervisi Posko" (posko di bawah kendalinya)
   const SUPERVISI = { label: "Supervisi Posko", href: "supervisi.html", icon: "clipboard-check" };
   async function showSupervisi() {
@@ -427,11 +414,9 @@
       wireAccordion(nav);
       if (window.RNIconFill) window.RNIconFill(nav);
     }).catch(() => {});
-    showCcOrg().then(show => {
-      if (!show || nav.querySelector("[data-rn-cc-org]")) return;
-      nav.insertAdjacentHTML("afterbegin", ccOrgHtml(""));
-      if (window.RNIconFill) window.RNIconFill(nav);
-    }).catch(() => {});
+    // 14 Des 2026: tidak ada lagi tautan "Control Centre Organisasi" terpisah di atas; satu-satunya pintu adalah
+    // "Control Centre" (DMS: "Pusdalops") di header umum, yang ada di setiap halaman. Organisasi / Log Piket /
+    // Khusus Pusat dibuka dari tab di dalamnya (rn-pusdalops-tabs.js).
     showSupervisi().then(show => {
       if (!show || nav.querySelector("[data-rn-supervisi]")) return;
       nav.insertAdjacentHTML("afterbegin", supervisiHtml(""));
@@ -594,10 +579,9 @@
     async accountGroupsHtml(prefix) {
       try { return drawerGroupsHtml(prefix, await accountGroups()); } catch (e) { return ""; }
     },
-    // menu HP: tautan Control Centre Organisasi (pengurus organisasi saja), ditaruh paling atas oleh rn-mobile-drawer.js
+    // menu HP: tautan Supervisi Posko, ditaruh paling atas oleh rn-mobile-drawer.js (nama lama dipertahankan)
     async ccOrgHtml(prefix) {
       let out = "";
-      try { out = (await showCcOrg()) ? ccOrgHtml(prefix) : ""; } catch (e) { out = ""; }
       try { if (await showSupervisi()) out += supervisiHtml(prefix); } catch (e) { /* menu supervisi opsional */ }
       return out;
     }

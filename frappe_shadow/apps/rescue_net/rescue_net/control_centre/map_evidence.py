@@ -496,7 +496,15 @@ def _evidence_mime(file_type, url):
 def _posko_title(posko):
     if not posko:
         return None
+    """Nama posko hanya bila boleh dilihat penonton ini (posko publik, System Manager, atau anggota organisasinya);
+    selain itu None -> tampilan tetap seperti dulu (kode posko). Tinjauan privasi 15 Des 2026."""
     try:
+        from rescue_net.access_policy import approved_member, is_system_manager, public_posko_allowed, rn_actor
+        if not (public_posko_allowed(posko) or is_system_manager()):
+            actor = rn_actor(required=False)
+            org = frappe.get_cached_value("RN Posko", posko, "organization")
+            if not (actor and actor.get("name") and org and approved_member(actor.get("name"), org)):
+                return None
         return frappe.get_cached_value("RN Posko", posko, "title")
     except Exception:
         return None

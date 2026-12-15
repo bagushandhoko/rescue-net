@@ -85,3 +85,17 @@ class TestEvidenceUploaderLokasi(RNTestCase):
         row = _ev_norm(id="x", posko=w.posko_a.name)
         self.assertEqual(row["location_text"], frappe.db.get_value("RN Posko", w.posko_a.name, "title"))
         self.assertEqual(_ev_norm(id="y", posko=w.posko_a.name, location_text="Jl. Contoh")["location_text"], "Jl. Contoh")
+
+    def test_closed_org_posko_title_hidden_from_outsiders(self):
+        from rescue_net.control_centre.map_evidence import _ev_norm
+        ev = make_event(event_status="active")
+        org = make_org(privacy_mode="closed")
+        posko = make_posko(ev, org, title="Posko Rahasia Uji")
+        anggota = make_actor(org=org, org_role="member", posko=posko)
+        orang_luar = make_actor(org=make_org(), org_role="owner")
+        with as_user(orang_luar.user):
+            self.assertNotEqual(_ev_norm(id="a", posko=posko.name)["location_text"], "Posko Rahasia Uji")
+        with as_guest():
+            self.assertNotEqual(_ev_norm(id="b", posko=posko.name)["location_text"], "Posko Rahasia Uji")
+        with as_user(anggota.user):
+            self.assertEqual(_ev_norm(id="c", posko=posko.name)["location_text"], "Posko Rahasia Uji")

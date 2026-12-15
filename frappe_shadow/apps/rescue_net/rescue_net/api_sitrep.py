@@ -54,6 +54,21 @@ def _count(doctype, scope, since, until, field="creation", extra=None):
     return frappe.db.count(doctype, f)
 
 
+def _orang_hilang(event, poskos):
+    """Owner 15 Des 2026 (Ming Ming): kotak "Orang hilang" = laporan orang hilang yang MASIH dicari
+    (RN Missing Person Report report_status=missing, subjek orang). Dulu memakai kpi jiwa_missing
+    (= jumlah posko yang belum melaporkan jumlah jiwa) sehingga SITREP menulis 0 orang hilang."""
+    sc = _scope("RN Missing Person Report", event, poskos)
+    if sc is None:
+        return None
+    base, ors = sc
+    f = dict(base)
+    f["report_status"] = "missing"
+    rows = frappe.get_all("RN Missing Person Report", filters=f, or_filters=ors or None, pluck="subject_type",
+                          limit_page_length=0, ignore_permissions=True)
+    return sum(1 for t in rows if (t or "orang") == "orang")
+
+
 def _safe(fn, default):
     try:
         return fn()
@@ -135,7 +150,7 @@ def sitrep(disaster_event, hours=24):
     situasi = {
         "jiwa_terdampak": kpi.get("jiwa"),
         "jiwa_per_layanan": kpi.get("jiwa_aspects") or {},
-        "orang_hilang": kpi.get("jiwa_missing"),
+        "orang_hilang": _safe(lambda: _orang_hilang(event, poskos), None),
         "posko_aktif": summary.get("posko_count"),
         "posko_kritis": kpi.get("posko_kritis"),
         "kebutuhan_terbuka": summary.get("open_need_count"),

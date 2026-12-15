@@ -493,6 +493,15 @@ def _evidence_mime(file_type, url):
     return _MIME_EXT.get(ext, "image")
 
 
+def _posko_title(posko):
+    if not posko:
+        return None
+    try:
+        return frappe.get_cached_value("RN Posko", posko, "title")
+    except Exception:
+        return None
+
+
 def _ev_norm(**kw):
     """Normalise one evidence record to the shape both the Control Centre
     'Bukti Lapangan' panel and the Evidence page expect."""
@@ -512,7 +521,8 @@ def _ev_norm(**kw):
         "report_type": kw.get("report_type"),
         "priority": kw.get("priority"),
         "status": kw.get("status"),
-        "location_text": kw.get("location_text"),
+        # Owner 15 Des 2026 (simulasi DMS): tanpa lokasi teks, kolom Lokasi menampilkan kode posko mentah -> nama posko
+        "location_text": kw.get("location_text") or _posko_title(kw.get("posko")),
         "latitude": kw.get("latitude"),
         "longitude": kw.get("longitude"),
         "reporter_name": kw.get("reporter_name"),

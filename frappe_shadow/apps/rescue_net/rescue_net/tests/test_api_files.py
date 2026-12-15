@@ -4,7 +4,7 @@ import frappe
 from frappe.utils.file_manager import save_file
 
 from rescue_net import api_files
-from rescue_net.tests.factories import RNTestCase, as_guest, as_user, make_actor, make_event, make_org, make_posko
+from rescue_net.tests.factories import RNTestCase, as_guest, as_user, make_actor, make_event, make_org, make_posko, make_world
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x02" * 64
 
@@ -63,3 +63,25 @@ class TestApiFiles(RNTestCase):
             self.assertEqual(self._get(url).filecontent, PNG + b"m")
         with as_user(other_org_head.user), self.assertRaises(frappe.PermissionError):
             self._get(url)
+
+
+class TestEvidenceUploaderLokasi(RNTestCase):
+    """Owner 15 Des 2026 (simulasi DMS): Evidence Center menampilkan Uploader kosong & Lokasi = kode posko mentah."""
+
+    def test_uploader_is_actor_and_location_is_posko_title(self):
+        import base64
+        from rescue_net.frontend_bridge.map_evidence import upload_evidence
+        from rescue_net.control_centre.map_evidence import _ev_norm
+        w = make_world()
+        mgr = make_actor(org=w.org_a, org_role="owner", posko=w.posko_a)
+        with as_user(mgr.user):
+            out = upload_evidence("u.png", base64.b64encode(PNG + b"u").decode(), w.event.name,
+                                  node_id=w.posko_a.name, caption="uji", uploaded_by="")
+        name = frappe.db.get_value("RN Evidence File", {"file_path": out["file_url"]}, "name") or \
+            frappe.db.get_value("RN Evidence File", {"file_url": out["file_url"]}, "name")
+        akun = frappe.db.get_value("RN User Account", {"frappe_user": mgr.user}, "name")
+        self.assertTrue(akun)
+        self.assertEqual(frappe.db.get_value("RN Evidence File", name, "uploaded_by"), akun)
+        row = _ev_norm(id="x", posko=w.posko_a.name)
+        self.assertEqual(row["location_text"], frappe.db.get_value("RN Posko", w.posko_a.name, "title"))
+        self.assertEqual(_ev_norm(id="y", posko=w.posko_a.name, location_text="Jl. Contoh")["location_text"], "Jl. Contoh")

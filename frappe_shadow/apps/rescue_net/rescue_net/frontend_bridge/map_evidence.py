@@ -540,10 +540,12 @@ def upload_evidence(
 
     _set_if(evidence, "visibility", visibility)
 
+    # Owner 15 Des 2026 (simulasi DMS): kolom Uploader di Evidence Center kosong karena form mengirim
+    # uploaded_by="" -> catat akun yang login (RN User Account); nilai dari klien hanya bila tanpa akun.
     _set_if(
         evidence,
         "uploaded_by",
-        uploaded_by,
+        getattr(actor, "name", None) or uploaded_by or None,
     )
 
     if getattr(

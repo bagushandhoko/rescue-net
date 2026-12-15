@@ -43,6 +43,17 @@ class TestSitrep(RNTestCase):
         self.assertGreaterEqual(n, 1)
 
 
+    def test_orang_hilang_counts_missing_person_reports_still_searched(self):
+        # Owner 15 Des 2026: dulu memakai jumlah posko yang belum lapor jiwa -> SITREP selalu "0 orang hilang"
+        ev = self.w.event.name
+        for kode, st, subjek in [("H1", "missing", "orang"), ("H2", "missing", None), ("H3", "reunited", "orang"),
+                                 ("H4", "missing", "hewan")]:
+            _insert("RN Missing Person Report", disaster_event=ev, posko=self.w.posko_a.name, person_code=kode,
+                    report_status=st, subject_type=subjek)
+        with as_guest():
+            r = sitrep(ev, hours=24)
+        self.assertEqual(r["situasi"]["orang_hilang"], 2)
+
 class TestWsgiEntry(RNTestCase):
     def test_wsgi_entry_imports_with_statics(self):
         import importlib
